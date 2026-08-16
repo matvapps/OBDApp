@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:layout_marginHorizontal="24dp"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:background="@drawable/bg_popup"
+    android:paddingVertical="24dp">
+
+
+    <TextView
+        android:id="@+id/txtv_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="24dp"
+        android:fontFamily="@font/montserrat_regular"
+        android:gravity="center"
+        android:textColor="@color/white"
+        android:textSize="24sp"
+        tools:text="Are You sure?" />
+
+
+    <TextView
+        android:id="@+id/txtv_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/montserrat_regular"
+        android:gravity="center"
+        android:textColor="#9EABA9"
+        tools:text="If you delete this dashbord now, it will be permanently cleared. Make sure you don`t need any data from this screen." />
+
+
+    <LinearLayout
+        android:id="@+id/btn_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:orientation="horizontal">
+
+<!--        <Button-->
+<!--            android:id="@+id/btn_main"-->
+<!--            style="@style/BtnMain.Orange"-->
+<!--            android:layout_width="0dp"-->
+<!--            android:layout_weight="1"-->
+<!--            android:text="Delete"-->
+<!--            android:layout_marginEnd="16dp"-->
+<!--            android:layout_height="wrap_content"/>-->
+
+<!--        <Button-->
+<!--            android:id="@+id/btn_cancel"-->
+<!--            style="@style/BtnMain.Stroke.Accent"-->
+<!--            android:layout_width="0dp"-->
+<!--            android:layout_weight="1"-->
+<!--            android:text="Cancel"-->
+<!--            android:layout_height="wrap_content"/>-->
+
+    </LinearLayout>
+
+
+</LinearLayout>

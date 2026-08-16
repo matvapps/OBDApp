@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1014038855035",
+    "project_id": "obd-app-6c93f",
+    "storage_bucket": "obd-app-6c93f.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1014038855035:android:2d7a573ed940a15db151de",
+        "android_client_info": {
+          "package_name": "com.matvappstudio.obdapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDlJVYBGj9C6P2E4jHs-uUZc51onj119k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

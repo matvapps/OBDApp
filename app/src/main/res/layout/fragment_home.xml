@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+
+    <com.matvappstudio.obdapp.dashboarddevices.devices.CombinedSpeedometer
+        android:id="@+id/combinedSpeedometer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/long_device_container"
+        android:layout_width="0dp"
+        android:layout_height="100dp"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="@+id/combinedSpeedometer"
+        app:layout_constraintStart_toStartOf="@+id/combinedSpeedometer"
+        app:layout_constraintTop_toBottomOf="@+id/combinedSpeedometer"/>
+
+
+    <LinearLayout
+        android:id="@+id/short_device_container"
+        android:layout_width="0dp"
+        android:layout_height="100dp"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="@+id/long_device_container"
+        app:layout_constraintStart_toStartOf="@+id/long_device_container"
+        app:layout_constraintTop_toBottomOf="@+id/long_device_container"/>
+
+
+
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

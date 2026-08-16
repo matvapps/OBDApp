@@ -1,0 +1,145 @@
+plugins {
+    id 'com.android.application'
+    id 'kotlin-android'
+    id 'kotlin-kapt'
+    id 'androidx.navigation.safeargs.kotlin'
+    id 'com.google.devtools.ksp'
+    id 'com.google.gms.google-services'
+    id 'com.google.firebase.crashlytics'
+}
+
+android {
+    namespace 'com.matvappstudio.obdapp'
+    compileSdk 34
+
+    flavorDimensions "default"
+
+    defaultConfig {
+        applicationId "com.matvappstudio.obdapp"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "0.0.1"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables {
+            useSupportLibrary true
+        }
+
+        setProperty("archivesBaseName", "OBDApp_v" + versionName)
+    }
+
+    productFlavors {
+        beta {
+            resValue "string", "app_name", "OBDApp-BETA"
+        }
+
+        prod {
+            resValue "string", "app_name", "OBDApp"
+        }
+    }
+
+
+
+    buildFeatures {
+        viewBinding true
+    }
+
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            def flavor = variant.name
+            def versionName = variant.versionName
+            outputFileName = "OBDApp_v${versionName}-${flavor}.apk"
+        }
+    }
+
+
+}
+dependencies {
+
+//    implementation project(':dragndroppager')
+    implementation project(':viewanimator')
+    implementation project(':mathparser')
+    implementation project(':convex_bottombar')
+    implementation project(':realtimeblur')
+
+
+    implementation 'androidx.core:core-ktx:1.9.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.8.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.8.10"
+    implementation 'com.google.android.gms:play-services-location:21.0.1'
+    implementation 'com.google.android.gms:play-services-maps:18.1.0'
+
+
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+
+    // Timber
+    implementation 'com.jakewharton.timber:timber:5.0.1'
+
+    // Koin for Android
+    implementation "io.insert-koin:koin-android:3.1.6"
+//    implementation "org.koin:koin-android:$koin_version"
+//    implementation "org.koin:koin-androidx-viewmodel:$koin_version"
+
+    // Room
+    implementation "androidx.room:room-runtime:$room_version"
+    implementation "androidx.room:room-rxjava2:$room_version"
+    ksp "androidx.room:room-compiler:$room_version"
+
+    // RxJava2
+    implementation "io.reactivex.rxjava2:rxkotlin:$rxkotlin_version"
+    implementation "io.reactivex.rxjava2:rxandroid:$rxandroid_version"
+
+    // Permissions
+//    implementation 'com.nabinbhandari.android:permissions:3.8'
+    implementation 'com.karumi:dexter:6.2.3'
+
+    // Navigation
+    implementation 'androidx.navigation:navigation-fragment-ktx:2.5.3'
+    implementation 'androidx.navigation:navigation-runtime-ktx:2.5.3'
+    implementation("androidx.navigation:navigation-dynamic-features-fragment:2.5.3")
+    implementation("androidx.navigation:navigation-ui-ktx:2.5.3")
+
+
+    // Import the BoM for the Firebase platform
+    implementation(platform("com.google.firebase:firebase-bom:32.3.1"))
+
+    // Add the dependencies for the Crashlytics and Analytics libraries
+    // When using the BoM, you don't specify versions in Firebase library dependencies
+    implementation("com.google.firebase:firebase-crashlytics-ktx")
+    implementation("com.google.firebase:firebase-analytics-ktx")
+
+
+    // Gson
+    implementation "com.google.code.gson:gson:2.10"
+
+    // UI utils
+    implementation 'me.relex:circleindicator:2.1.6'
+//    implementation 'com.github.florent37:viewanimator:1.1.2'
+    implementation 'io.github.everythingme:overscroll-decor-android:1.1.1'
+//    implementation 'com.github.mmin18:realtimeblurview:1.2.0'
+    implementation 'me.grantland:autofittextview:0.2.+'
+
+
+}
+
