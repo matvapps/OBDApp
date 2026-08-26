@@ -5,11 +5,10 @@ import android.util.Pair
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.matvappstudio.obdapp.utils.adapter.SRAdapter.SRViewHolder
-import com.matvappstudio.obdapp.utils.adapter.SelectionType.MULTISELECT
 import com.matvappstudio.obdapp.utils.adapter.SelectionType.NONE
-import com.matvappstudio.obdapp.utils.adapter.SelectionType.SINGLE
 
 enum class SelectionType {
     SINGLE, MULTISELECT, NONE
@@ -22,7 +21,7 @@ abstract class SRAdapter<T>(var context: Context, private var items: MutableList
     private var preHolders = getPreHolders()
     private var postHolders = getPostHolders()
     var recyclerView: RecyclerView? = null
-    var selection: SelectionType = NONE
+    open var selection: SelectionType = NONE
 
     enum class ChangeType {
         ADDED, MODIFIED, REMOVED
@@ -30,42 +29,85 @@ abstract class SRAdapter<T>(var context: Context, private var items: MutableList
 
     private val selectedItems: MutableList<T> = mutableListOf()
 
+    private var maxSelectedItemsCount = Int.MAX_VALUE
+
     fun getSelectedItems() = selectedItems
     fun getSelectedItem() = selectedItems.firstOrNull()
 
-    fun isSelected(item: T) =
-        if (selection == NONE) false
+    fun setMaxSelectedItems(count: Int) {
+        maxSelectedItemsCount = count
+    }
+
+    open fun isSelected(item: T) =
+        if (selection == SelectionType.NONE) false
         else selectedItems.contains(item)
 
-
     fun selectItem(item: T, select: Boolean = true) {
-        if (select)
-            when (selection) {
-                SINGLE -> {
+        if (selection == SelectionType.NONE) return
+
+        when (selection) {
+            SelectionType.SINGLE -> {
+                if (select) {
                     if (!isSelected(item)) {
+                        val oldItem = getSelectedItem()
                         selectedItems.clear()
                         selectedItems.add(item)
-                        itemSelectListener(item, select)
-                        notifyDataSetChanged()
+                        itemSelectListener(item,  true)
+                        oldItem?.let {
+                            val oldIndex = items.indexOf(it)
+                            if (oldIndex != -1) notifyItemChanged(preCount + oldIndex)
+                        }
+                        val newIndex = items.indexOf(item)
+                        if (newIndex != -1) notifyItemChanged(preCount + newIndex)
                     }
+                } else if (isSelected(item)) {
+                    selectedItems.clear()
+                    itemSelectListener(item, false)
+                    val index = items.indexOf(item)
+                    if (index != -1) notifyItemChanged(preCount + index)
                 }
+            }
 
-                MULTISELECT -> {
-                    if (select)
-                        if (!selectedItems.contains(item))
+            SelectionType.MULTISELECT -> {
+                val currentlySelected = isSelected(item)
+                if (currentlySelected != select) {
+                    if (select) {
+                        if (selectedItems.size < maxSelectedItemsCount) {
                             selectedItems.add(item)
-                        else if (selectedItems.contains(item))
-                            selectedItems.remove(item)
+                        } else {
+                            return
+                        }
+                    } else {
+                        selectedItems.remove(item)
+                    }
 
                     itemSelectListener(item, select)
-                    notifyItemChanged(items.indexOf(item))
+                    val index = items.indexOf(item)
+                    if (index != -1) notifyItemChanged(preCount + index)
                 }
-
-                NONE -> {}
             }
-        else {
 
+            else -> {}
         }
+    }
+
+    fun toggleSelection(item: T) {
+        selectItem(item, !isSelected(item))
+    }
+
+    fun setSelectedItems(newSelectedItems: List<T>) {
+        val affectedPositions = mutableSetOf<Int>()
+        selectedItems.forEach { item ->
+            val index = items.indexOf(item)
+            if (index != -1) affectedPositions.add(preCount + index)
+        }
+        selectedItems.clear()
+        selectedItems.addAll(newSelectedItems)
+        selectedItems.forEach { item ->
+            val index = items.indexOf(item)
+            if (index != -1) affectedPositions.add(preCount + index)
+        }
+        affectedPositions.forEach { notifyItemChanged(it) }
     }
 
 //
@@ -142,8 +184,7 @@ abstract class SRAdapter<T>(var context: Context, private var items: MutableList
     }
 
     fun updateList(list: MutableList<T>) {
-        items = list
-        notifyDataSetChanged()
+        setItems(list)
     }
 
     fun addList(list: List<T>?) {
@@ -176,21 +217,24 @@ abstract class SRAdapter<T>(var context: Context, private var items: MutableList
 
     fun removeObject(position: Int): T? {
         var obj: T? = null
-        if (position >= 0 && position < items!!.size) {
-            obj = items!!.removeAt(position)
-            notifyItemRemoved(preCount + position)
+        if (position >= 0 && position < items.size) {
+            obj = items.removeAt(position)
+            val notifyPos = preCount + position
+            notifyItemRemoved(notifyPos)
+            notifyItemRangeChanged(notifyPos, itemCount - notifyPos)
         }
         return obj
     }
 
     @Synchronized
     fun removeObjects(position: Int, count: Int) {
-        if (position >= 0 && position < items!!.size) {
-//            list.removeAll(list.subList(position, position + count));
+        if (position >= 0 && position + count <= items.size) {
             for (i in 0 until count) {
-                items!!.removeAt(position)
+                items.removeAt(position)
             }
-            notifyItemRangeRemoved(preCount + position, count)
+            val notifyPos = preCount + position
+            notifyItemRangeRemoved(notifyPos, count)
+            notifyItemRangeChanged(notifyPos, itemCount - notifyPos)
         }
     }
 
@@ -237,8 +281,9 @@ abstract class SRAdapter<T>(var context: Context, private var items: MutableList
     }
 
     override fun onBindViewHolder(holder: SRViewHolder<T>, position: Int) {
-        if (position >= preCount && position < preCount + items!!.size) {
-            holder.bindHolder(items!![position - preCount])
+        if (position >= preCount && position < preCount + items.size) {
+            holder.itemPosition = position
+            holder.bindHolder(items[position - preCount])
         }
 //        else {
 //            holder.bindHolder(null)
@@ -246,27 +291,39 @@ abstract class SRAdapter<T>(var context: Context, private var items: MutableList
     }
 
     override fun getItemCount(): Int {
-        return preCount + (if (items == null) 0 else items!!.size) + postCount
+        return preCount + items.size + postCount
     }
 
     val preCount: Int
-        get() = if (preHolders == null) 0 else preHolders!!.size
+        get() = preHolders?.size ?: 0 // if (preHolders == null) 0 else preHolders!!.size
     val postCount: Int
-        get() = if (postHolders == null) 0 else postHolders!!.size
+        get() = postHolders?.size ?: 0 //if (postHolders == null) 0 else postHolders!!.size
 
     fun getItems(): List<T>? {
         return items
     }
 
-    fun setItems(items: MutableList<T>) {
-        this.items = items
-        notifyDataSetChanged()
+    fun setItems(newItems: List<T>) {
+        val diffCallback = object : DiffUtil.Callback() {
+            override fun getOldListSize() = items.size
+            override fun getNewListSize() = newItems.size
+            override fun areItemsTheSame(oldPos: Int, newPos: Int) =
+                items[oldPos] == newItems[newPos]
+
+            override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+                items[oldPos] == newItems[newPos]
+        }
+        val diffResult = DiffUtil.calculateDiff(diffCallback)
+        items.clear()
+        items.addAll(newItems)
+        diffResult.dispatchUpdatesTo(this)
     }
 
     abstract class SRViewHolder<T>(itemView: View?, var adapter: SRAdapter<T>) :
         RecyclerView.ViewHolder(
             itemView!!
         ) {
+        var itemPosition: Int = -1
         abstract fun bindHolder(obj: T)
     }
 }

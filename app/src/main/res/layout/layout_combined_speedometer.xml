@@ -12,10 +12,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        app:dd_indicator="DashboardIndicatorWithCircle"
+        app:dd_indicator="NoIndicator"
         app:dd_speedTextSize="60sp"
         app:dd_tickNumber="13"
-        app:dd_unit="km/h"
+        app:dd_unit="@string/gauge_speed_unit"
         app:dd_unitTextSize="20sp"
         app:dd_use_unit="true" />
 

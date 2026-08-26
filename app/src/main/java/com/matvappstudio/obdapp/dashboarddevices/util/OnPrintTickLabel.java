@@ -1,13 +1,5 @@
 package com.matvappstudio.obdapp.dashboarddevices.util;
 
-/**
- * <p>
- *     callback to draw custom TickLabel for each Tick.
- * </p>
- * this Library build By <b>Anas Altair</b>
- * see it on <a href="https://github.com/anastr/SpeedView">GitHub</a>
- */
-
 public interface OnPrintTickLabel {
     /**
      * @param tickPosition position of ticks, start from 0.

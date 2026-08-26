@@ -1,196 +1,116 @@
 package com.matvappstudio.obdapp.obd.models
 
-import androidx.room.Entity
-import androidx.room.Ignore
-import androidx.room.PrimaryKey
 import org.mariuszgromada.math.mxparser.Argument
 import org.mariuszgromada.math.mxparser.Expression
 import org.mariuszgromada.math.mxparser.Function
 import java.util.Locale
 
-/**
- * Created by Alexandr
- */
-@Entity(tableName = "pids")
-class PidObj {
-    @JvmField
-    @PrimaryKey
-    var pid: String
+class PidObj(
+    var pid: String,
+    var mode: String? = "01",
+    var name: String? = null,
+    var shortName: String? = null,
+    var equation: String? = null,
+    var units: String? = null,
+    var header: String? = null,
+    var minValue: Double = 0.0,
+    var maxValue: Double = 0.0
+) {
+    fun getValue(A: Int, B: Int, C: Int, D: Int, isMetric: Boolean = true, raw: String = ""): String {
+        if (equation.isNullOrEmpty()) return A.toString()
+        
+        return when (equation?.uppercase(Locale.getDefault())) {
+            "HEX_TO_ASCII" -> hexToAscii(raw)
+            "HEX" -> raw
+            "PAIR_HEX_TO_INT" -> "${(A shl 8) or B}, ${(C shl 8) or D}"
+            else -> try {
+                val formula = equation!!.lowercase(Locale.getDefault())
+                    .replace("int24(a:b:c)", "((a*65536)+(b*256)+c)")
 
-    @JvmField
-    var mode: String? = null
+                val func = Function("At(a,b,c,d) = $formula")
+                val expression = Expression(
+                    "At(a,b,c,d)",
+                    func,
+                    Argument("a = $A"),
+                    Argument("b = $B"),
+                    Argument("c = $C"),
+                    Argument("d = $D")
+                )
+                var result = expression.calculate()
 
-    @JvmField
-    var name: String? = null
+                if (!isMetric) {
+                    result = convertToImperial(result)
+                }
 
-    @JvmField
-    var equation: String? = null
-
-    @JvmField
-    var units: String? = null
-
-    @JvmField
-    var header: String? = null
-
-    @Ignore
-    constructor(pidCode: String) {
-        if (pidCode == PID.VOLTAGE.command) {
-            pid = pidCode
-            return
+                if (result.isNaN()) "0" else String.format(Locale.US, "%.2f", result)
+            } catch (e: Exception) {
+                "0"
+            }
         }
-        pid = pidCode.substring(0, 2)
-        pid = pidCode.substring(2, 4)
     }
 
-    constructor(
-        pid: String,
-        mode: String?,
-        name: String?,
-        equation: String?,
-        units: String?,
-        header: String?
-    ) {
-        this.pid = pid
-        this.mode = mode
-        this.name = name
-        this.equation = equation
-        this.units = units
-        this.header = header
+    private fun hexToAscii(hex: String): String {
+        return try {
+            val sb = StringBuilder()
+            for (i in hex.indices step 2) {
+                if (i + 2 <= hex.length) {
+                    val str = hex.substring(i, i + 2)
+                    val decimal = str.toInt(16)
+                    if (decimal in 32..126) sb.append(decimal.toChar())
+                }
+            }
+            sb.toString().trim()
+        } catch (e: Exception) {
+            hex
+        }
     }
 
-    fun getValue(A: Int, B: Int, C: Int, D: Int): String {
-        if (equation == null || equation == "") return "-"
-        equation = equation!!.lowercase(Locale.getDefault())
-        val At = Function("At(a,b,c,d) = $equation")
-        val a = Argument("a = $A")
-        val b = Argument("b = $B")
-        val c = Argument("c = $C")
-        val d = Argument("d = $D")
+    private fun convertToImperial(value: Double): Double {
+        return when (units?.lowercase()) {
+            "km/h", "км/ч", "км/год" -> value * 0.621371
+            "°c", "c", "°с" -> value * 1.8 + 32
+            "kpa", "кпа" -> value * 0.145038
+            "km", "км" -> value * 0.621371
+            "m", "м" -> value * 3.28084
+            "l/100km", "л/100км" -> if (value != 0.0) 235.215 / value else 0.0
+            "g/s", "г/с" -> value * 0.132277
+            "nm", "нм" -> value * 0.737562
+            else -> value
+        }
+    }
 
-        val expression = Expression("At(a,b,c,d)", At, a, b, c, d)
-        return expression.calculate().toString()
+    fun getUnitLabel(isMetric: Boolean): String {
+        if (isMetric) return units ?: ""
+        return when (units?.lowercase()) {
+            "km/h", "км/ч", "км/год" -> "mph"
+            "°c", "c", "°с" -> "°F"
+            "kpa", "кпа" -> "psi"
+            "km", "км" -> "mi"
+            "m", "м" -> "ft"
+            "l/100km", "л/100км" -> "mpg"
+            "g/s", "г/с" -> "lb/min"
+            "nm", "нм" -> "lb-ft"
+            else -> units ?: ""
+        }
     }
 
     val pidCode: String
-        get() {
-            if (mode == null || mode == "null") mode = "01"
-            return if (pid == PID.VOLTAGE.command) PID.VOLTAGE.command else mode + pid
-        }
+        get() = if (pid == "ATRV") pid else (mode ?: "01") + pid
 
     companion object {
-        @JvmField
-        @Ignore
-        val PIDS = arrayOf(
-            "0100",
-            "0101",
-            "0102",
-            "0103",
-            "0104",
-            "0105",
-            "0106",
-            "0107",
-            "0108",
-            "0109",
-            "010A",
-            "010B",
-            "010C",
-            "010D",
-            "010E",
-            "010F",
-            "0110",
-            "0111",
-            "0112",
-            "0113",
-            "0114",
-            "0115",
-            "0116",
-            "0117",
-            "0118",
-            "0119",
-            "011A",
-            "011B",
-            "011C",
-            "011D",
-            "011E",
-            "011F",
-            "0120",
-            "0121",
-            "0122",
-            "0123",
-            "0124",
-            "0125",
-            "0126",
-            "0127",
-            "0128",
-            "0129",
-            "012A",
-            "012B",
-            "012C",
-            "012D",
-            "012E",
-            "012F",
-            "0130",
-            "0131",
-            "0132",
-            "0133",
-            "0134",
-            "0135",
-            "0136",
-            "0137",
-            "0138",
-            "0139",
-            "013A",
-            "013B",
-            "013C",
-            "013D",
-            "013E",
-            "013F",
-            "0140",
-            "0141",
-            "0142",
-            "0143",
-            "0144",
-            "0145",
-            "0146",
-            "0147",
-            "0148",
-            "0149",
-            "014A",
-            "014B",
-            "014C",
-            "014D",
-            "014E",
-            "014F",
-            "0150",
-            "0151",
-            "0152",
-            "0153",
-            "0154",
-            "0155",
-            "0156",
-            "0157",
-            "0158",
-            "0159",
-            "015A",
-            "015B",
-            "015C",
-            "015D",
-            "015E",
-            "015F",
-            "0160",
-            "0161",
-            "0162",
-            "0163",
-            "0164",
-            "0165"
-        )
-
-        @JvmStatic
-        operator fun contains(pid: String): Boolean {
-            for (item in PIDS) {
-                if (item == pid) return true
-            }
-            return false
+        fun fromCsv(line: String): PidObj? {
+            val tokens = line.split(",").map { it.trim().removeSurrounding("\"") }
+            if (tokens.size < 4) return null
+            return PidObj(
+                name = tokens[0],
+                pid = if (tokens[2].length >= 4) tokens[2].substring(2) else tokens[2],
+                mode = if (tokens[2].length >= 4) tokens[2].substring(0, 2) else "01",
+                equation = tokens[3],
+                minValue = tokens[4].toDoubleOrNull() ?: 0.0,
+                maxValue = tokens[5].toDoubleOrNull() ?: 0.0,
+                units = tokens[6],
+                header = tokens.getOrNull(7) ?: "7E0"
+            )
         }
     }
 }

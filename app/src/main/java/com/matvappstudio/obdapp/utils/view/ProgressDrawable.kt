@@ -8,24 +8,38 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
-import com.matvappstudio.obdapp.utils.toColar
+import androidx.core.graphics.toColorInt
+import com.matvappstudio.obdapp.utils.toColorRgb
 import com.matvappstudio.obdapp.utils.toColor
-import timber.log.Timber
+import com.matvappstudio.obdapp.utils.view.ProgressDrawable.ProgressType.JAGGED
+import com.matvappstudio.obdapp.utils.view.ProgressDrawable.ProgressType.STAIRCASE
 
 class ProgressDrawable : Drawable() {
+
+    enum class ProgressType {
+        STAIRCASE, JAGGED
+    }
+
     var mPaint = Paint()
     private var colors: IntArray
-    private val numberCount = NUM_RECTS / 2
+
+    var columnsCount = NUM_RECTS
+    var type: ProgressType = ProgressType.JAGGED
+    var showTitles = true
 
     init {
+        val lime = "#00FFD1".toColorInt().toColorRgb()
+        val orange = "#FF4D00".toColorInt().toColorRgb()
+        val red = "#FF0000".toColorInt().toColorRgb()
 
-        val lime = Color.parseColor("#00FFD1").toColar()
-        val orange = Color.parseColor("#FF4D00").toColar()
-
-        colors = (lime toColor orange).run {
-            gradient { 15 upTo (NUM_RECTS + 15) }
+        val half = columnsCount / 2
+        val part1 = (lime toColor orange).run {
+            gradient { 0 upTo half }
         }
-
+        val part2 = (orange toColor red).run {
+            gradient { 0 upTo (columnsCount - half) }
+        }
+        colors = part1 + part2
     }
 
     override fun onLevelChange(level: Int): Boolean {
@@ -37,28 +51,35 @@ class ProgressDrawable : Drawable() {
         val level = level
         val b = bounds
         val width = b.width().toFloat()
-        for (i in 1 until NUM_RECTS) {
-            val left = width * i / NUM_RECTS
-            val right = left + 0.75f * width / NUM_RECTS
-            Timber.d("draw() -> level = $level")
+        for (i in 1 until columnsCount) {
+            val left = width * i / columnsCount
+            val right = left + 0.75f * width / columnsCount
 
-            var paddingTop = b.top.toFloat() + 16
-            if (i % 2 != 0) {
-                paddingTop += b.bottom.toFloat() / 4f
+            val totalHeight = b.height().toFloat()
+            val paddingTop = when (type) {
+                STAIRCASE -> {
+                    b.bottom.toFloat() - (totalHeight * i / columnsCount)
+                }
+
+                JAGGED -> {
+                    var pt = b.top.toFloat() + 16
+                    if (i % 2 != 0) {
+                        pt += b.bottom.toFloat() / 4f
+                    }
+                    pt
+                }
             }
 
             mPaint.color =
-                if ((i) * 10000 / NUM_RECTS <= level) colors[i] else Color.parseColor(
-                    "#2F3E3C"
-                )
+                if ((i) * 10000 / columnsCount <= level) colors[i] else "#2F3E3C".toColorInt()
 
             val textPaint = Paint()
             textPaint.color = Color.WHITE
             textPaint.textSize = 12f
 
             val corners = floatArrayOf(
-                0f, 0f,  // Top left radius in px
-                0f, 0f,  // Top right radius in px
+                13f, 13f,  // Top left radius in px
+                13f, 13f,  // Top right radius in px
                 0f, 0f,  // Bottom right radius in px
                 0f, 0f // Bottom left radius in px
             )
@@ -68,10 +89,13 @@ class ProgressDrawable : Drawable() {
             path.addRoundRect(rect, corners, Path.Direction.CCW)
 
             canvas.drawPath(path, mPaint)
-            if (i % 2 == 0) {
-                val x = if (i >= 10) left - (textPaint.measureText("$i") / 3.5f )
-                else left
-                canvas.drawText("$i", x, b.top.toFloat() + textPaint.textSize, textPaint)
+
+            if (showTitles) {
+                if (i % 2 == 0) {
+                    val x = if (i >= 10) left - (textPaint.measureText("$i") / 3.5f)
+                    else left
+                    canvas.drawText("$i", x, b.top.toFloat() + textPaint.textSize, textPaint)
+                }
             }
 
 
@@ -83,6 +107,7 @@ class ProgressDrawable : Drawable() {
     override fun setColorFilter(cf: ColorFilter?) {
 
     }
+
     override fun getOpacity(): Int {
         return PixelFormat.TRANSLUCENT
     }

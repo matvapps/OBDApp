@@ -4,7 +4,7 @@ class Contract {
 
     companion object {
 
-        const val CELL_COUNT = 16
+        const val CELL_COUNT = 18
 
     }
 

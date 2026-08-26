@@ -1,0 +1,8 @@
+"Name","ShortName","ModeAndPID","Equation","Min Value","Max Value","Units","Header"
+"Engine Oil Temp","Oil T","221151","A-40","-40","200","°C","7E0"
+"DSG Fluid Temp","DSG T","222B2F","A-40","-40","150","°C","7E1"
+"Charge Pressure (Boost)","Boost","221199","((A*256)+B)/1000","0","4","Bar","7E0"
+"DPF Soot (Calculated)","Soot","22114F","((A*256)+B)/100","0","100","g","7E0"
+"Oil Ash Residue","Ash","22178C","((A*256)+B)/10","0","500","g","7E0"
+"Haldex Engagement","Haldex","222B56","A*0.3921","0","100","%","7E0"
+"Exhaust Gas Temp (Pre-Turbo)","EGT","2211B0","((A*256)+B)/10-40","-40","1000","°C","7E0"

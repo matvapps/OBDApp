@@ -51,6 +51,7 @@ public abstract class Gauge extends Button {
      * the text after speedText
      */
     private String unit = getContext().getString(R.string.gauge_speed_unit);
+    private String gaugeTitle = getContext().getString(R.string.gauge_speed_title);
     private boolean useUnit = true;
     /**
      * automatically increase and decrease speed value around the {@link #speed}
@@ -175,6 +176,12 @@ public abstract class Gauge extends Button {
     public static final byte FLOAT_FORMAT = 1;
     private byte speedTextFormat = FLOAT_FORMAT;
     private byte tickTextFormat = INTEGER_FORMAT;
+    private String valueTextOverride = null;
+
+    public void setValueTextOverride(String valueTextOverride) {
+        this.valueTextOverride = valueTextOverride;
+        postInvalidate();
+    }
 
     public Gauge(Context context) {
         this(context, null);
@@ -254,6 +261,8 @@ public abstract class Gauge extends Button {
         useUnit = a.getBoolean(R.styleable.Gauge_dd_use_unit, true);
         String unit = a.getString(R.styleable.Gauge_dd_unit);
         this.unit = (unit != null) ? unit : this.unit;
+        String gaugeTitle = a.getString(R.styleable.Gauge_dd_gauge_title);
+        this.gaugeTitle = (gaugeTitle != null) ? gaugeTitle : this.gaugeTitle;
         trembleDegree = a.getFloat(R.styleable.Gauge_dd_trembleDegree, trembleDegree);
         trembleDuration = a.getInt(R.styleable.Gauge_dd_trembleDuration, trembleDuration);
         lowSpeedPercent = a.getInt(R.styleable.Gauge_dd_lowSpeedPercent, lowSpeedPercent);
@@ -441,9 +450,9 @@ public abstract class Gauge extends Button {
             titlePaint.setTextAlign(Paint.Align.CENTER);
             titlePaint.setTextSize(speedTextPaint.getTextSize() / 3f);
             titlePaint.setColor(Color.parseColor("#BA8FFF"));
-            titlePaint.setTypeface(ResourcesCompat.getFont(getContext(), R.font.montserrat_regular));
+            titlePaint.setTypeface(ResourcesCompat.getFont(getContext(), R.font.montserrat_medium));
 
-            speedUnitTextCanvas.drawText(getContext().getString(R.string.gauge_speed_title), speedUnitTextBitmap.getWidth() * .5f,
+            speedUnitTextCanvas.drawText(gaugeTitle, speedUnitTextBitmap.getWidth() * .5f,
                     speedUnitTextBitmap.getHeight() * .362f - unitSpeedInterval * .5f, titlePaint);
 
             speedUnitTextCanvas.drawText(speedText, speedUnitTextBitmap.getWidth() * .5f
@@ -909,6 +918,8 @@ public abstract class Gauge extends Button {
      * @return current speed to draw.
      */
     protected String getSpeedText() {
+        if (valueTextOverride != null)
+            return valueTextOverride;
         return speedTextFormat == FLOAT_FORMAT ? String.format(locale, "%.1f", currentSpeed)
                 : String.format(locale, "%d", currentIntSpeed);
     }
@@ -1234,6 +1245,17 @@ public abstract class Gauge extends Button {
      */
     public void setUnit(String unit) {
         this.unit = unit;
+        if (!attachedToWindow)
+            return;
+        invalidate();
+    }
+
+    public String getGaugeTitle() {
+        return gaugeTitle;
+    }
+
+    public void setGaugeTitle(String gaugeTitle) {
+        this.gaugeTitle = gaugeTitle;
         if (!attachedToWindow)
             return;
         invalidate();

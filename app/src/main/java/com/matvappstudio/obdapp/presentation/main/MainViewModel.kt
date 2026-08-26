@@ -2,13 +2,13 @@ package com.matvappstudio.obdapp.presentation.main
 
 import android.content.Intent
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.matvappstudio.obdapp.models.DashboardDevice
+import com.matvappstudio.obdapp.data.local.prefs.PrefsRepo
+import com.matvappstudio.obdapp.domain.model.DashboardDevice
+import com.matvappstudio.obdapp.domain.repository.IDashboardDeviceRepo
+import com.matvappstudio.obdapp.domain.repository.IPidsRepo
 import com.matvappstudio.obdapp.obd.OBDReader
 import com.matvappstudio.obdapp.obd.ObdService
 import com.matvappstudio.obdapp.obd.models.PidObj
-import com.matvappstudio.obdapp.repo.dashboard_device.IDashboardDeviceRepo
-import com.matvappstudio.obdapp.repo.pids.IPidsRepo
 import com.matvappstudio.obdapp.utils.RxExtensions.applySchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.rxkotlin.addTo
@@ -19,7 +19,8 @@ import timber.log.Timber
 class MainViewModel(
     private val dashboardDeviceRepo: IDashboardDeviceRepo,
     private val pidsRepo: IPidsRepo,
-    private val obdReader: OBDReader
+    private val prefsRepo: PrefsRepo,
+    val obdReader: OBDReader
 ) : ViewModel() {
 
     private val disposables = CompositeDisposable()
@@ -27,30 +28,67 @@ class MainViewModel(
     private val _dashboardDevices = MutableStateFlow<List<DashboardDevice>>(emptyList())
     val dashboardDevices = _dashboardDevices.asStateFlow()
 
-    private val _defaultPids = MutableStateFlow<List<PidObj>>(emptyList())
-    val defaultPids = _defaultPids.asStateFlow()
+    private val _allPidsMap = MutableStateFlow<Map<String, PidObj>>(emptyMap())
+    val allPidsMap = _allPidsMap.asStateFlow()
 
     val obdData = ObdService.obdDataFlow
-    val voltageData = ObdService.voltageFlow
     val connectionState = ObdService.connectionFlow
+    val defaultPids = MutableStateFlow<List<PidObj>>(emptyList())
+
+    init {
+        getPids()
+        getDevices()
+        checkAutorun()
+    }
+
+    private fun checkAutorun() {
+        if (prefsRepo.isAutoRun && !isConnected()) {
+            obdReader.protocolNum = prefsRepo.lastProtocol
+            when (prefsRepo.lastConnectionType) {
+                "BT" -> {
+                    val addr = prefsRepo.lastBtAddress
+                    val name = prefsRepo.lastBtName
+                    if (addr != null) {
+                        obdReader.context.startService(Intent(obdReader.context, ObdService::class.java).apply {
+                            action = ObdService.ACTION_CONNECT_BT
+                            putExtra(ObdService.EXTRA_ADDRESS, addr)
+                            putExtra(ObdService.EXTRA_NAME, name ?: "Device")
+                        })
+                    }
+                }
+                "WIFI" -> {
+                    obdReader.context.startService(Intent(obdReader.context, ObdService::class.java).apply {
+                        action = ObdService.ACTION_CONNECT_WIFI
+                    })
+                }
+            }
+        }
+    }
 
     fun getPids() {
         pidsRepo.getPids()
             .applySchedulers()
-            .subscribe({
-                _defaultPids.value = it
-                obdReader.setDefaultPidCommands(it)
-            }, { Timber.e(it) })
+            .subscribe({ pids ->
+                Timber.d("MainViewModel: Received ${pids.size} PIDs from repo")
+                defaultPids.value = pids
+                _allPidsMap.value = pids.associateBy { it.pidCode }
+                obdReader.setDefaultPidCommands(pids)
+            }, { 
+                Timber.e(it, "MainViewModel: Error getting PIDs")
+            })
             .addTo(disposables)
     }
 
+    private var devicesDisposable: io.reactivex.disposables.Disposable? = null
+
     fun getDevices() {
-        dashboardDeviceRepo.getAllDashboardDevices()
+        devicesDisposable?.dispose()
+        devicesDisposable = dashboardDeviceRepo.getAllDashboardDevices()
             .applySchedulers()
             .subscribe({
                 _dashboardDevices.value = it
             }, { Timber.e(it) })
-            .addTo(disposables)
+        devicesDisposable?.addTo(disposables)
     }
 
     fun updateDevice(device: DashboardDevice) {
@@ -63,6 +101,13 @@ class MainViewModel(
 
     fun deleteDevice(device: DashboardDevice) {
         dashboardDeviceRepo.delete(device).applySchedulers().subscribe().addTo(disposables)
+    }
+
+    fun setStaticPids(items: List<String>) {
+        obdReader.context.startService(Intent(obdReader.context, ObdService::class.java).apply {
+            action = ObdService.ACTION_UPDATE_STATIC_PIDS
+            putStringArrayListExtra(ObdService.EXTRA_PIDS, ArrayList(items))
+        })
     }
 
     fun setVisiblePids(items: List<String>) {

@@ -10,6 +10,8 @@ import com.matvappstudio.obdapp.obd.ObdService
 class ConnectionViewModel(private val obdReader: OBDReader) : ViewModel() {
 
     val connectionState = ObdService.connectionFlow
+    val readyState = ObdService.readyFlow
+    val errorState = ObdService.errorFlow
 
     @SuppressLint("MissingPermission")
     fun connectToDevice(device: BluetoothDevice) {
@@ -17,6 +19,13 @@ class ConnectionViewModel(private val obdReader: OBDReader) : ViewModel() {
             action = ObdService.ACTION_CONNECT_BT
             putExtra(ObdService.EXTRA_ADDRESS, device.address)
             putExtra(ObdService.EXTRA_NAME, device.name)
+        }
+        obdReader.context.startService(intent)
+    }
+
+    fun connectToWifi() {
+        val intent = Intent(obdReader.context, ObdService::class.java).apply {
+            action = ObdService.ACTION_CONNECT_WIFI
         }
         obdReader.context.startService(intent)
     }

@@ -3,10 +3,10 @@ apply plugin: 'com.android.library'
 
 android {
     namespace 'com.github.viewanimator'
-    compileSdkVersion 28
+    compileSdkVersion 36
     defaultConfig {
         minSdkVersion 14
-        targetSdkVersion 28
+        targetSdkVersion 36
         versionCode 1
         versionName "1.0.1"
     }

@@ -15,9 +15,11 @@ class DeviceSizeViewHolder(
 
     override fun bindHolder(deviceSize: DeviceSize) {
         ItemDeviceSizeBinding.bind(view).apply {
-            item.isSelected = adapter.isSelected(deviceSize)
+            val isSelected = adapter.isSelected(deviceSize)
+            item.isSelected = isSelected
             item.setOnClickListener {
                 adapter.selectItem(deviceSize)
+                adapter.onClick(deviceSize)
             }
 
             txtvTitle.text = deviceSize.title

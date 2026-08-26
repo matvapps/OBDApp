@@ -1,45 +1,50 @@
 package com.matvappstudio.obdapp.presentation.main
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.DragEvent
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
-import android.widget.Toast
 import androidx.core.app.ActivityCompat
+import androidx.core.graphics.toColorInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager.widget.ViewPager.OnPageChangeListener
 import com.github.florent37.viewanimator.ViewAnimator
+import com.matvappstudio.convex_bottombar.SpaceItem
 import com.matvappstudio.convex_bottombar.SpaceOnClickListener
 import com.matvappstudio.dndp.Fragment.FCollectionAdapter
 import com.matvappstudio.dndp.Fragment.FPage
 import com.matvappstudio.obdapp.Contract.Companion.CELL_COUNT
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
+import com.matvappstudio.obdapp.data.local.prefs.PrefsRepo
 import com.matvappstudio.obdapp.databinding.ActivityMainBinding
-import com.matvappstudio.obdapp.dragndroppager.DND.DNDItem
-import com.matvappstudio.obdapp.dragndroppager.DND.DNDUtils
-import com.matvappstudio.obdapp.obd.models.PID
+import com.matvappstudio.obdapp.dragndroppager.DNDItem
+import com.matvappstudio.obdapp.dragndroppager.DNDUtils
+import com.matvappstudio.obdapp.obd.ObdService
 import com.matvappstudio.obdapp.obd.models.PidObj
+import com.matvappstudio.obdapp.presentation.aiagent.AiAgentFragment
 import com.matvappstudio.obdapp.presentation.base.BaseActivity
+import com.matvappstudio.obdapp.presentation.base.startActivityWithFragment
 import com.matvappstudio.obdapp.presentation.connect.startConnectActivity
-import com.matvappstudio.obdapp.presentation.diagnostic.startDiagnosticActivity
+import com.matvappstudio.obdapp.presentation.diagnostic.fault_list.FaultListFragment
 import com.matvappstudio.obdapp.presentation.dialog.AppAlertDialog
 import com.matvappstudio.obdapp.presentation.dialog.ButtonStyle
 import com.matvappstudio.obdapp.presentation.dialog.DialogButton
 import com.matvappstudio.obdapp.presentation.main.add_device.choose_pid.ChoosePidDialog
 import com.matvappstudio.obdapp.presentation.main.add_device.choose_size.ChooseSizeDialog
 import com.matvappstudio.obdapp.presentation.main.add_device.choose_type.ChooseDeviceTypeDialog
+import com.matvappstudio.obdapp.presentation.main.charts.ChartsFragment
+import com.matvappstudio.obdapp.presentation.main.garage.MyGarageFragment
 import com.matvappstudio.obdapp.presentation.main.home.FragmentHome
-import com.matvappstudio.obdapp.repo.prefs.PrefsRepo
-import com.matvappstudio.obdapp.utils.Converter.toDNDItem
+import com.matvappstudio.obdapp.presentation.main.settings.SettingsFragment
 import com.matvappstudio.obdapp.utils.Converter.toDashboardDevice
+import com.matvappstudio.obdapp.utils.Converter.toDndItem
 import com.matvappstudio.obdapp.utils.OverScrollHelper.setUpOverScroll
 import com.matvappstudio.obdapp.utils.PidUtility
 import com.matvappstudio.obdapp.utils.dpToPx
@@ -47,31 +52,34 @@ import com.matvappstudio.obdapp.utils.isVisible
 import com.matvappstudio.obdapp.utils.makeGone
 import com.matvappstudio.obdapp.utils.makeInvisible
 import com.matvappstudio.obdapp.utils.makeVisible
+import com.matvappstudio.obdapp.utils.preventMultiTap
 import com.matvappstudio.obdapp.utils.toGson
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import timber.log.Timber
 
-class MainActivity : BaseActivity<ActivityMainBinding>() {
+class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.ChoosePidDialogCallback {
 
     private val viewModel: MainViewModel by viewModel()
     private var adapter: FCollectionAdapter? = null
     private var defaultPids: List<PidObj> = emptyList()
     private var pagePos: Int = 0
+    private var homeFragment: FragmentHome? = null
 
     private var homePids: List<String> = emptyList()
         get() {
             return defaultPids.filter {
-                it.pidCode == PID.VEHICLE_SPEED.command ||
-                        it.pidCode == PID.ENGINE_RPM.command ||
-                        it.pidCode == PID.INTAKE_AIR_TEMP.command ||
-                        it.pidCode == PID.ENGINE_COOLANT_TEMP.command ||
-                        it.pidCode == PID.ENGINE_OIL_TEMP.command ||
-                        it.pidCode == PID.MAF_AIR_FLOW.command
-            }.map { it.pidCode }.toMutableList().apply { add(PID.VOLTAGE.command) }
+                it.pidCode == "010D" || // VEHICLE_SPEED
+                        it.pidCode == "010C" || // ENGINE_RPM
+                        it.pidCode == "010F" || // INTAKE_AIR_TEMP
+                        it.pidCode == "0105" || // ENGINE_COOLANT_TEMP
+                        it.pidCode == "015C" || // ENGINE_OIL_TEMP
+                        it.pidCode == "0110"    // MAF_AIR_FLOW
+            }.map { it.pidCode }.toMutableList().apply { add("ATRV") } // VOLTAGE
         }
 
-    override fun showBluetoothBtn() = true
+    override fun showActionBtn() = true
     override fun withGoBack() = false
     override fun useToolbar() = true
     override fun getViewBinding() = ActivityMainBinding.inflate(layoutInflater)
@@ -120,33 +128,51 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             setUpViewPager()
             setUpProgressBar()
 
-            baseBinding.toolbar.btnBluetooth.setOnClickListener { startConnectActivity() }
-            btnAddDevice.setOnClickListener { startAddPidFlow() }
-
-            baseBinding.toolbar.btnMain.apply {
-                setImageResource(R.drawable.ic_message_support)
-                makeVisible()
-                setOnClickListener {
-                    val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:")
-                        putExtra(Intent.EXTRA_EMAIL, arrayOf("matvappstudio@gmail.com"))
-                        putExtra(Intent.EXTRA_SUBJECT, "")
-                        putExtra(Intent.EXTRA_TEXT, "\n\nDevice Model: ${Build.BRAND} ${Build.MODEL}\nSystem Version: ${Build.VERSION.RELEASE}")
-                    }
-                    startActivity(Intent.createChooser(intent, "Send feedback"))
-                }
+            btnAction.setOnClickListener { startConnectActivity() }
+            btnAddDevice.setOnClickListener {
+                it.preventMultiTap { startAddPidFlow() }
             }
         }
         observe()
+        observeDiagnostic()
         viewModel.getPids()
         viewModel.getDevices()
+    }
+
+    private fun observeDiagnostic() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    ObdService.connectionFlow,
+                    ObdService.currentFaults
+                ) { connection, faults ->
+                    if (connection == null) 0
+                    else faults.size
+                }.collect { count ->
+                    if (count > 0) {
+                        showDiagnosticBadge(count)
+                    } else {
+                        binding.spaceNavigationView.hideBadgeAtIndex(1)
+                    }
+                }
+            }
+        }
     }
 
     private fun observe() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { viewModel.dashboardDevices.collect { updateViewPager(it.map { it.toDNDItem() }) } }
-                launch { viewModel.defaultPids.collect { defaultPids = it } }
+                launch { 
+                    viewModel.dashboardDevices.collect { devices ->
+                        val isMetric = PrefsRepo(this@MainActivity).isMetric
+                        viewModel.obdReader.isMetric = isMetric
+                        updateViewPager(devices.map { it.toDndItem(isMetric) })
+                    } 
+                }
+                launch { viewModel.defaultPids.collect { 
+                        defaultPids = it
+                    viewModel.setStaticPids(homePids)
+                } }
                 launch {
                     viewModel.obdData.collect { (pid, value) ->
                         adapter?.setValueFor(pid, value.toFloatOrNull() ?: 0f)
@@ -157,23 +183,27 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                         if (deviceName != null) {
                             baseBinding.apply {
                                 setTitle(deviceName)
-                                toolbar.btnBluetooth.setImageResource(R.drawable.ic_bluetooth_enabled)
-                                toolbar.btnBluetooth.setOnClickListener {
-                                    AppAlertDialog.Builder()
-                                        .setTitle(getString(R.string.are_you_sure))
-                                        .setSubtitle(getString(R.string.subtitle_close_connection))
-                                        .addButton(DialogButton(getString(R.string.btn_cancel), ButtonStyle.ButtonStrokeAccent) {})
-                                        .addButton(DialogButton(getString(R.string.btn_disconnect), ButtonStyle.ButtonOrange) { viewModel.disconnect() })
-                                        .build().show(supportFragmentManager)
+                                toolbar.btnAction.setImageResource(R.drawable.ic_adapter_connected)
+                                toolbar.btnAction.setOnClickListener {
+                                    it.preventMultiTap {
+                                        AppAlertDialog.Builder()
+                                            .setTitle(getString(R.string.are_you_sure))
+                                            .setSubtitle(getString(R.string.subtitle_close_connection))
+                                            .addButton(DialogButton(getString(R.string.btn_cancel), ButtonStyle.ButtonStrokeAccent) {})
+                                            .addButton(DialogButton(getString(R.string.btn_disconnect), ButtonStyle.ButtonOrange) { viewModel.disconnect() })
+                                            .build().show(supportFragmentManager)
+                                    }
                                 }
                             }
+//                            binding.spaceNavigationView.changeCenterButtonBackground(R.drawable.bg_fab_search_gradient)
                         } else {
                             baseBinding.apply {
-                                toolbar.btnBluetooth.setImageResource(R.drawable.ic_bluetooth_disabled)
-                                toolbar.btnBluetooth.setOnClickListener { startConnectActivity() }
+                                toolbar.btnAction.setImageResource(R.drawable.ic_adapter_disconnected)
+                                toolbar.btnAction.setOnClickListener { startConnectActivity() }
                                 adapter?.resetAll()
                                 setTitle("")
                             }
+//                            binding.spaceNavigationView.changeCenterButtonBackground(R.drawable.bg_fab_search_gradient_disabled)
                         }
                     }
                 }
@@ -230,6 +260,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     override fun onResume() {
         super.onResume()
+        val isMetric = PrefsRepo(this).isMetric
+        viewModel.obdReader.isMetric = isMetric
+        viewModel.getDevices()
         viewModel.setVisiblePids(getPagePids(binding.viewPager.currentItem))
     }
 
@@ -241,13 +274,29 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
                 val deviceId =
                     DashboardPagerDevice.getDeviceByType(this@MainActivity, deviceType).deviceId
-                if (deviceId.isEmpty()) {
+                
+                if (deviceType == DeviceType.MONITOR_STATUS) {
+                    ChooseSizeDialog(deviceType, "0101") { type, deviceID, deviceSize ->
+                        val device = DNDItem(
+                            itemId = System.currentTimeMillis(),
+                            title = PidUtility.getDeviceNameBy(this@MainActivity, deviceID),
+                            cell_height_ratio = deviceSize.height,
+                            cell_width_ratio = deviceSize.width,
+                            x = 0, y = 0,
+                            deviceType = type,
+                            page_num = viewPager.currentItem,
+                            deviceId = deviceID,
+                            unit = ""
+                        ).toDashboardDevice()
+                        viewModel.addDevice(device)
+                    }.showWithDelay(supportFragmentManager, 250)
+                } else if (deviceId.isEmpty()) {
                     ChoosePidDialog(defaultPids, deviceType) { pid ->
                         ChooseSizeDialog(
                             deviceType,
-                            pid.pidCode
+                            pid.first().pidCode
                         ) { deviceType, deviceId, deviceSize ->
-
+                            val isMetric = PrefsRepo(this@MainActivity).isMetric
                             val device = DNDItem(
                                 itemId = System.currentTimeMillis(),
                                 PidUtility.getDeviceNameBy(this@MainActivity, deviceId),
@@ -257,7 +306,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                                 deviceType,
                                 viewPager.currentItem,
                                 deviceId,
-                                PidUtility.getDeviceDimenBy(this@MainActivity, deviceId)
+                                PidUtility.getDeviceDimenBy(this@MainActivity, deviceId, isMetric)
                             ).toDashboardDevice()
 
                             viewModel.addDevice(device)
@@ -270,7 +319,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                         deviceType,
                         deviceId
                     ) { type, deviceID, deviceSize ->
-
+                        val isMetric = PrefsRepo(this@MainActivity).isMetric
                         val device = DNDItem(
                             itemId = System.currentTimeMillis(),
                             "",
@@ -280,7 +329,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                             type,
                             viewPager.currentItem,
                             deviceID,
-                            ""
+                            PidUtility.getDeviceDimenBy(this@MainActivity, deviceID, isMetric)
                         ).toDashboardDevice()
 
                         viewModel.addDevice(device)
@@ -293,18 +342,32 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
 
-    private fun updateViewPager(items: List<DNDItem>) {
-        Timber.d("updateViewPager() -> items = ${items.map { "type = ${it.deviceType}, id = ${it.deviceId}" }}")
-        binding.apply {
-            val currentItem = binding.viewPager.currentItem
-            adapter?.headerFragment = FragmentHome()
-            adapter?.updateItemList(items)
-            binding.viewPager.adapter = adapter
-            binding.indicator.setViewPager(binding.viewPager)
-            binding.viewPager.currentItem = currentItem
-        }
+    private var pendingItems: List<DNDItem>? = null
 
+    private fun updateViewPager(items: List<DNDItem>) {
+        Timber.d("updateViewPager() -> items = ${items.size}")
+        binding.apply {
+            val currentItem = viewPager.currentItem
+            if (homeFragment == null) homeFragment = FragmentHome()
+            
+            if (adapter == null) {
+                pendingItems = items
+                return
+            }
+            
+            adapter?.headerFragment = homeFragment
+            adapter?.updateItemList(items)
+
+            if (viewPager.adapter == null) {
+                viewPager.adapter = adapter
+                indicator.setViewPager(viewPager)
+            }
+            viewPager.currentItem = currentItem
+        }
     }
+
+    override fun getSupportedPids(): List<String> = viewModel.obdReader.getSupportedPidCommands()
+    override fun isObdConnected(): Boolean = viewModel.isConnected()
 
     private fun setUpViewPager() {
         binding.apply {
@@ -370,10 +433,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
                 val multiplier = (width.toFloat() - 20.dpToPx) / height.toFloat()
 
+                val rowCount = if (multiplier > 0) (CELL_COUNT / multiplier).toInt().coerceAtLeast(1) else 1
+
                 adapter = FCollectionAdapter(
                     supportFragmentManager,
-                    (CELL_COUNT / multiplier).toInt(), CELL_COUNT,
-                    emptyList(),
+                    rowCount, CELL_COUNT,
+                    pendingItems ?: emptyList(),
                     DNDUtils.defaultAutoSwipe(viewPager),
                     pageCount = 5
                 )
@@ -388,7 +453,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                         dndItem?.toDashboardDevice()?.let {
                             viewModel.deleteDevice(it)
                         }
-                        bottomBarContainer.makeVisible()
+                        spaceNavigationView.makeVisible()
                         deleteView.makeGone()
                     } else if (event.action == DragEvent.ACTION_DRAG_EXITED) {
                         deleteView.alpha = 0.2f
@@ -399,13 +464,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 adapter?.setOnDragListener { item, event ->
                     dndItem = item
                     if (event.action == DragEvent.ACTION_DRAG_STARTED) {
-                        bottomBarContainer.makeInvisible()
+                        spaceNavigationView.makeInvisible()
                         deleteView.makeVisible()
                         deleteView.alpha = 0.2f
                     } else if (event.action == DragEvent.ACTION_DRAG_ENTERED) {
 
                     } else if (event.action == DragEvent.ACTION_DROP) {
-                        bottomBarContainer.makeVisible()
+                        spaceNavigationView.makeVisible()
                         deleteView.makeGone()
                     } else if (event.action == DragEvent.ACTION_DRAG_EXITED) {
 
@@ -429,7 +494,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
                 handler.postDelayed({
                     indicator.setViewPager(viewPager)
-                    observe()
                 }, 1000)
 
             }
@@ -438,52 +502,40 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
     }
 
+    private fun showDiagnosticBadge(errorCount: Int) {
+        binding.spaceNavigationView.showBadgeAtIndex(1, errorCount, "#FF0000".toColorInt())
+    }
     private fun setUpBottomBar() {
         binding.apply {
             spaceNavigationView.initWithSaveInstanceState(Bundle.EMPTY)
-//            spaceNavigationView.addSpaceItem(SpaceItem("", R.drawable.ic_dd_properties))
-//            spaceNavigationView.addSpaceItem(SpaceItem("", R.drawable.ic_dd_diagnostics))
-//            spaceNavigationView.addSpaceItem(SpaceItem("", R.drawable.ic_dd_car))
-//            spaceNavigationView.addSpaceItem(SpaceItem("", R.drawable.ic_dd_profile))
+
+            spaceNavigationView.addSpaceItem(SpaceItem(R.drawable.ic_chart))
+            spaceNavigationView.addSpaceItem(SpaceItem(R.drawable.ic_engine_base))
+            spaceNavigationView.addSpaceItem(SpaceItem(R.drawable.ic_garage))
+            spaceNavigationView.addSpaceItem(SpaceItem(R.drawable.ic_settings))
 
             spaceNavigationView.setSpaceOnClickListener(object : SpaceOnClickListener {
                 override fun onCentreButtonClick() {
-                    if (viewModel.isConnected()) {
-                        startDiagnosticActivity()
-                    } else {
-                        AppAlertDialog.Builder()
-                            .setTitle(getString(R.string.you_are_not_connected))
-                            .setSubtitle(getString(R.string.subtitle_u_need_to_connect))
-                            .addButton(
-                                DialogButton(
-                                    getString(R.string.btn_cancel),
-                                    ButtonStyle.ButtonStrokeAccent
-                                ) {}
-                            )
-                            .addButton(
-                                DialogButton(
-                                    getString(R.string.btn_connect),
-                                    ButtonStyle.ButtonMain
-                                ) {
-                                    startConnectActivity()
-                                }
-                            )
-                            .build().show(supportFragmentManager)
-                    }
+                    startActivityWithFragment(AiAgentFragment::class.java, getString(R.string.title_ai_agent))
                 }
 
                 override fun onItemClick(itemIndex: Int, itemName: String?) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.this_feature_currently_not_ready), Toast.LENGTH_SHORT
-                    ).show()
+                    handleMenuItemClick(itemIndex)
                 }
 
                 override fun onItemReselected(itemIndex: Int, itemName: String?) {
-
+                    handleMenuItemClick(itemIndex)
                 }
-
             })
+        }
+    }
+
+    private fun handleMenuItemClick(itemIndex: Int) {
+        when (itemIndex) {
+            0 -> startActivityWithFragment(ChartsFragment::class.java, getString(R.string.title_charts))
+            1 -> startActivityWithFragment(FaultListFragment::class.java,getString(R.string.title_faults))
+            2 -> startActivityWithFragment(MyGarageFragment::class.java, getString(R.string.title_my_garage))
+            3 -> startActivityWithFragment(SettingsFragment::class.java, getString(R.string.title_settings))
         }
     }
 }

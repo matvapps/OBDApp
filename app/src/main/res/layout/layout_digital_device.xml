@@ -10,7 +10,7 @@
     tools:layout_width="70dp"
     android:layout_margin="2dp"
     tools:layout_height="70dp"
-    android:background="@drawable/bg_item_shadow"
+    android:background="@drawable/bg_item_with_stroke"
     android:orientation="vertical">
 
     <TextView

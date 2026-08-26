@@ -1,0 +1,6 @@
+"Name","ShortName","ModeAndPID","Equation","Min Value","Max Value","Units","Header"
+"Engine Oil Temp","Oil T","22E001","A-50","-40","200","°C","7E0"
+"Transmission Temp","Trns T","221166","A-40","-40","150","°C","7E1"
+"CVVT Oil Temp","CVVT T","22E001","A-50","-40","200","°C","7E0"
+"Battery SoC (EV/HEV)","SoC","220101","A/2","0","100","%","7E4"
+"Battery Voltage (EV/HEV)","Batt V","220101","(B*256+C)/10","0","800","V","7E4"

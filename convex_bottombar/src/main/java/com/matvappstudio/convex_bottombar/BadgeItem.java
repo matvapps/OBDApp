@@ -16,6 +16,8 @@
  */
 package com.matvappstudio.convex_bottombar;
 
+import androidx.annotation.Nullable;
+
 import java.io.Serializable;
 
 class BadgeItem implements Serializable {
@@ -24,10 +26,15 @@ class BadgeItem implements Serializable {
 
     private int badgeIndex;
 
-    private int badgeText;
+    @Nullable  private Integer badgeText;
 
     private int badgeColor;
 
+
+    BadgeItem(int badgeIndex, int badgeColor) {
+        this.badgeIndex = badgeIndex;
+        this.badgeColor = badgeColor;
+    }
     BadgeItem(int badgeIndex, int badgeText, int badgeColor) {
         this.badgeIndex = badgeIndex;
         this.badgeText = badgeText;
@@ -51,7 +58,8 @@ class BadgeItem implements Serializable {
     }
 
     String getBadgeText() {
-        String badgeStringText;
+        String badgeStringText = "";
+        if (badgeText == null) return badgeStringText;
         if (badgeText > BADGE_TEXT_MAX_NUMBER) {
             badgeStringText = BADGE_TEXT_MAX_NUMBER + "+";
         } else {

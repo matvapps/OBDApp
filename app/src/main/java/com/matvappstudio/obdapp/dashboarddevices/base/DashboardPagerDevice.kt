@@ -5,13 +5,24 @@ import android.content.Context
 import android.util.AttributeSet
 import android.widget.FrameLayout
 import com.matvappstudio.obdapp.R
-import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.*
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.COMBINED_SPEEDOMETER
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.CONSUMPTION_DEVICE
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.DEVICE_IMAGE_MINI
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.DIGITAL_CLOCK
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.DIGITAL_DEVICE
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.GAUGE_DEVICE
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.LAMP_DEVICE
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.LINEAR_GAUGE_DEVICE
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType.MONITOR_STATUS
 import com.matvappstudio.obdapp.dashboarddevices.devices.ClockDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.CombinedSpeedometer
 import com.matvappstudio.obdapp.dashboarddevices.devices.ConsumptionDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.DeviceImageMini
 import com.matvappstudio.obdapp.dashboarddevices.devices.DigitalDevice
+import com.matvappstudio.obdapp.dashboarddevices.devices.GaugeDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.LampDevice
+import com.matvappstudio.obdapp.dashboarddevices.devices.LinearGaugeDevice
+import com.matvappstudio.obdapp.dashboarddevices.devices.MonitorStatusDevice
 
 enum class DeviceType(val value: Int) {
     COMBINED_SPEEDOMETER(1),
@@ -19,7 +30,10 @@ enum class DeviceType(val value: Int) {
     DEVICE_IMAGE_MINI(3),
     DIGITAL_CLOCK(4),
     LAMP_DEVICE(5),
-    CONSUMPTION_DEVCE(6);
+    CONSUMPTION_DEVICE(6),
+    GAUGE_DEVICE(7),
+    LINEAR_GAUGE_DEVICE(8),
+    MONITOR_STATUS(9);
 
     fun getTextRes() = when (this) {
         COMBINED_SPEEDOMETER -> R.string.speedometer_device_title
@@ -27,16 +41,22 @@ enum class DeviceType(val value: Int) {
         DEVICE_IMAGE_MINI -> R.string.mini_digital_device__title
         DIGITAL_CLOCK -> R.string.clock_device_title
         LAMP_DEVICE -> R.string.lamp_indicator_device_title
-        CONSUMPTION_DEVCE -> R.string.consumption_device_title
+        CONSUMPTION_DEVICE -> R.string.consumption_device_title
+        GAUGE_DEVICE -> R.string.gauge_device_title
+        LINEAR_GAUGE_DEVICE -> R.string.linear_gauge
+        MONITOR_STATUS -> R.string.monitor_status_device_title
     }
 
     fun getImageResource() = when (this) {
         COMBINED_SPEEDOMETER -> R.drawable.ic_speed
-        DIGITAL_DEVICE -> R.drawable.ac
-        DEVICE_IMAGE_MINI -> R.drawable.ac
+        DIGITAL_DEVICE -> R.drawable.ic_digital
+        DEVICE_IMAGE_MINI -> R.drawable.ic_mini_digital
         DIGITAL_CLOCK -> R.drawable.ic_speedometer
-        LAMP_DEVICE -> R.drawable.ic_zaglush
-        CONSUMPTION_DEVCE -> R.drawable.ic_fuel
+        LAMP_DEVICE -> R.drawable.ic_lamp_indicator
+        CONSUMPTION_DEVICE -> R.drawable.ic_fuel
+        GAUGE_DEVICE -> R.drawable.ic_speedometer
+        LINEAR_GAUGE_DEVICE -> R.drawable.ic_linear_gauge
+        MONITOR_STATUS -> R.drawable.ic_file
     }
 
     fun getDeviceSizes(context: Context) =
@@ -49,6 +69,7 @@ open class DeviceSize(val width: Int, val height: Int, val title: String = "") {
     class Size6x6 : DeviceSize(6, 6)
     class Size8x8 : DeviceSize(8, 8)
     class Size10x10 : DeviceSize(10, 10)
+    class Size12x12 : DeviceSize(12, 12)
 }
 
 abstract class DashboardPagerDevice : FrameLayout {
@@ -65,7 +86,7 @@ abstract class DashboardPagerDevice : FrameLayout {
 
     abstract var deviceSize: DeviceSize
     abstract var deviceUnit: String
-    abstract var deviceId: String
+    open var deviceId: String = ""
     abstract var title: String
 
     open fun setValue(pid: String, value: Float) {
@@ -85,7 +106,10 @@ abstract class DashboardPagerDevice : FrameLayout {
                 DEVICE_IMAGE_MINI -> DeviceImageMini(context)
                 DIGITAL_CLOCK -> ClockDevice(context)
                 LAMP_DEVICE -> LampDevice(context)
-                CONSUMPTION_DEVCE -> ConsumptionDevice(context)
+                CONSUMPTION_DEVICE -> ConsumptionDevice(context)
+                GAUGE_DEVICE -> GaugeDevice(context)
+                LINEAR_GAUGE_DEVICE -> LinearGaugeDevice(context)
+                MONITOR_STATUS -> MonitorStatusDevice(context)
             }
         }
     }

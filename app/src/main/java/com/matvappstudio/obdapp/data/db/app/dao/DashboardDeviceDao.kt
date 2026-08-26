@@ -5,7 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
-import com.matvappstudio.obdapp.models.DashboardDevice
+import com.matvappstudio.obdapp.domain.model.DashboardDevice
 import io.reactivex.Completable
 import io.reactivex.Observable
 

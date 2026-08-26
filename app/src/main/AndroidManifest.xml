@@ -34,6 +34,14 @@
         android:theme="@style/Theme.OBDApp"
         tools:targetApi="31">
         <activity
+            android:name=".presentation.base.BaseContainerActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".presentation.base.LandscapeContainerActivity"
+            android:screenOrientation="sensorLandscape"
+            android:exported="false" />
+        <activity
             android:name=".presentation.diagnostic.DiagnosticActivity"
             android:screenOrientation="portrait"
             android:exported="false" />
@@ -41,7 +49,6 @@
             android:name=".presentation.connect.ConnectActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:label="@string/title_activity_connect"
             android:theme="@style/Theme.OBDApp" />
         <activity
             android:name=".presentation.main.MainActivity"
@@ -59,6 +66,16 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
 
 <!--        <queries>-->

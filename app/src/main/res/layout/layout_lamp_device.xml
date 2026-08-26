@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:layout_gravity="center"
     android:layout_margin="2dp"
-    android:background="@drawable/bg_item_shadow"
+    android:background="@drawable/bg_item_with_stroke"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="2dp"

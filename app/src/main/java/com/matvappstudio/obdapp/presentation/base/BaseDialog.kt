@@ -23,6 +23,7 @@ import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
 import androidx.viewbinding.ViewBinding
@@ -200,10 +201,15 @@ abstract class BaseDialog<VB : ViewBinding> : DialogFragment() {
         mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         mDialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         mDialog.window?.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        mDialog.window?.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            mDialog.window?.navigationBarDividerColor = Color.TRANSPARENT
+        }
         mDialog.window?.setDimAmount(0f)
         mDialog.setContentView(root)
 
         if (mDialog.window != null) {
+            WindowCompat.setDecorFitsSystemWindows(mDialog.window!!, false)
             mDialog.window!!.setBackgroundDrawable(
                 ColorDrawable(
                     Color.TRANSPARENT

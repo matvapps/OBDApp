@@ -1,0 +1,7 @@
+"Name","ShortName","ModeAndPID","Equation","Min Value","Max Value","Units","Header"
+"Boost Setpoint","BstTgt","2C1001F4","A*91.554","0","3000","hPa","7E0"
+"Engine Oil Temp","Oil T","2C100AF1","A-40","-40","200","°C","7E0"
+"Transmission Temp","Trns T","221674","A-40","-40","150","°C","7E1"
+"Oil Level","Oil Lvl","2C10044D","A","0","100","%","7E0"
+"Mileage","Odo","2C1005DD","A","0","1000000","km","7E0"
+"Fuel Level","Fuel","2C100384","A","0","100","L","7E0"

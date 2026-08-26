@@ -21,8 +21,9 @@
         android:fontFamily="@font/montserrat_bold"
         android:gravity="center"
         android:text="12000"
+        app:autoSizeTextType="uniform"
         android:textColor="@color/color_txt_device_image_mini"
-        android:textSize="24sp" />
+        android:textSize="22sp" />
 
 
     <TextView

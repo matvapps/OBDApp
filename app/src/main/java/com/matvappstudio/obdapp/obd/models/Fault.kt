@@ -5,22 +5,22 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+import androidx.room.Ignore
+
 @SuppressLint("KotlinNullnessAnnotation")
 @Entity("trouble_codes")
-class Fault(
+data class Fault(
     val id: Int,
     @PrimaryKey val code: String,
     val title: String,
     @ColumnInfo("title_ru") val titleRu: String,
     val description: String?,
     @ColumnInfo("description_ru") val descriptionRu: String,
-//    @ColumnInfo("created_at") val createAt: String,
-//    @ColumnInfo("updated_at") val updatedAt: String
-//    val units: Any? = null,
-//    @ColumnInfo("file_name") val fileName: Any? = null,
-//    @ColumnInfo("brand_id") val brandId: Any? = null,
-//    val formula: Any? = null
+    @Ignore var status: FaultStatus = FaultStatus.CONFIRMED
 ) {
+    // Secondary constructor for Room as it can't handle default values with @Ignore easily in data classes sometimes
+    constructor(id: Int, code: String, title: String, titleRu: String, description: String?, descriptionRu: String) : 
+        this(id, code, title, titleRu, description, descriptionRu, FaultStatus.CONFIRMED)
 }
 
 

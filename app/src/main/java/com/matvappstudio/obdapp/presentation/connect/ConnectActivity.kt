@@ -13,7 +13,7 @@ fun Context.startConnectActivity() {
 class ConnectActivity : BaseNavigationActivity<ActivityConnectBinding>() {
     override fun getViewBinding() = ActivityConnectBinding.inflate(layoutInflater)
     override fun getNavigationRes() = R.navigation.nav_connect
-    override fun showBluetoothBtn() = false
+    override fun showActionBtn() = false
     override fun withGoBack() = true
     override fun useToolbar() = true
 

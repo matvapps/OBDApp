@@ -14,10 +14,8 @@ import android.text.StaticLayout;
 import android.util.AttributeSet;
 
 import com.matvappstudio.obdapp.R;
-import com.matvappstudio.obdapp.dashboarddevices.base.Device;
 import com.matvappstudio.obdapp.dashboarddevices.components.Indicators.Indicator;
 import com.matvappstudio.obdapp.dashboarddevices.components.Indicators.NoIndicator;
-import com.matvappstudio.obdapp.dashboarddevices.components.note.Note;
 import com.matvappstudio.obdapp.dashboarddevices.util.OnPrintTickLabel;
 
 import java.util.ArrayList;
@@ -45,11 +43,6 @@ public abstract class Tachometer extends Device {
      * to rotate indicator
      */
     private float degree = startDegree;
-
-    /**
-     * array to contain all notes that will be draw
-     */
-    private ArrayList<Note> notes = new ArrayList<>();
 
     private Mode speedometerMode = Mode.NORMAL;
 
@@ -211,7 +204,7 @@ public abstract class Tachometer extends Device {
      * @param canvas view canvas to draw.
      */
     protected void drawIndicator(Canvas canvas) {
-        if (withIndicatorLight)
+        if (withIndicatorLight && !(indicator instanceof NoIndicator))
             drawIndicatorLight(canvas);
         indicator.draw(canvas, degree);
     }
@@ -255,35 +248,6 @@ public abstract class Tachometer extends Device {
      * @param canvas view canvas to draw notes.
      */
     protected void drawNotes(Canvas canvas) {
-        for (Note note : notes) {
-            if (note.getPosition() == Note.Position.CenterSpeedometer)
-                note.draw(canvas, getWidth() * .5f, getHeight() * .5f);
-            else {
-                float y = 0f;
-                switch (note.getPosition()) {
-                    case TopIndicator:
-                        y = indicator.getTop();
-                        break;
-                    case CenterIndicator:
-                        y = (indicator.getTop() + indicator.getBottom()) * .5f;
-                        break;
-                    case BottomIndicator:
-                        y = indicator.getBottom();
-                        break;
-                    case TopSpeedometer:
-                        y = getPadding();
-                        break;
-                    case QuarterSpeedometer:
-                        y = getHeightPa() * .25f + getPadding();
-                        break;
-                }
-                canvas.save();
-                canvas.rotate(90f + getDegree(), getWidth() * .5f, getHeight() * .5f);
-                canvas.rotate(-(90f + getDegree()), getWidth() * .5f, y);
-                note.draw(canvas, getWidth() * .5f, y);
-                canvas.restore();
-            }
-        }
     }
 
     /**
@@ -531,44 +495,9 @@ public abstract class Tachometer extends Device {
     }
 
     /**
-     * Display new <a href="https://github.com/anastr/SpeedView/wiki/Notes">Note</a>
-     * for 3 seconds.
-     *
-     * @param note to display.
-     */
-    public void addNote(Note note) {
-        addNote(note, 3000);
-    }
-
-    /**
-     * Display new <a href="https://github.com/anastr/SpeedView/wiki/Notes">Note</a>
-     * for custom seconds.
-     *
-     * @param note                to display.
-     * @param showTimeMillisecond time to remove Note.
-     */
-    public void addNote(final Note note, long showTimeMillisecond) {
-        note.build(getWidth());
-        notes.add(note);
-        if (showTimeMillisecond == Note.INFINITE)
-            return;
-        postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (isAttachedToWindow()) {
-                    notes.remove(note);
-                    postInvalidate();
-                }
-            }
-        }, showTimeMillisecond);
-        invalidate();
-    }
-
-    /**
      * remove All <a href="https://github.com/anastr/SpeedView/wiki/Notes">Notes</a>.
      */
     public void removeAllNotes() {
-        notes.clear();
         invalidate();
     }
 

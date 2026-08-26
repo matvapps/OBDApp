@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android" >
+    <!-- Outer Glow/Border -->
+    <item>
+        <shape android:shape="rectangle" >
+            <corners android:radius="8dp"/>
+<!--            <gradient-->
+<!--                android:type="linear"-->
+<!--                android:angle="0"-->
+<!--                android:startColor="@color/colorAccent"-->
+<!--                android:endColor="@color/colorAccentDark" />-->
+        </shape>
+    </item>
+
+    <!-- Main Background -->
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle" >
+            <corners android:radius="8dp"/>
+            <solid android:color="#FF091210" />
+        </shape>
+    </item>
+</layer-list>

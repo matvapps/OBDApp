@@ -1,21 +1,38 @@
+# Built artifacts
+build/
+bin/
+gen/
+out/
+.externalNativeBuild/
+.cxx/
+
+# Gradle
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+.navigation/
+
+# IntelliJ IDEA
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+.idea/
+!/*.idea/runConfigurations
+!/*.idea/vcs.xml
+!/*.idea/inspectionProfiles
+!/*.idea/copyright
+!/*.idea/scopes
+
+# Android Studio
+captures/
+*.jks
+*.keystore
+google-services.json
+
+# Local configuration
 local.properties
 
-# Project exclude paths
-/mathparser/build/
-/realtimeblur/build/
-/realtimeblur/build/intermediates/javac/debug/classes/
-/realtimeblur/build/intermediates/javac/debugAndroidTest/classes/
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

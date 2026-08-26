@@ -26,6 +26,10 @@ public class SpaceItem implements Serializable {
 
     private int itemIcon;
 
+    public SpaceItem(int itemIcon) {
+        this.itemName = "";
+        this.itemIcon = itemIcon;
+    }
     public SpaceItem(String itemName, int itemIcon) {
         this.itemName = itemName;
         this.itemIcon = itemIcon;

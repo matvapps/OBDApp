@@ -10,10 +10,11 @@ object RecyclerViewUtils {
     fun <T> RecyclerView.setUpSimple(
         @LayoutRes layoutResId: Int,
         holderClass: Class<out SRAdapter.SRViewHolder<T>>,
-        manager: RecyclerView.LayoutManager = LinearLayoutManager(
+        layoutManager: RecyclerView.LayoutManager = LinearLayoutManager(
             context
         ),
         items: MutableList<T> = mutableListOf(),
+        initialSelectedItems: List<T> = emptyList(),
         ignoreExtraHolders: Boolean = false,
         selectionType: SelectionType = SelectionType.NONE,
         onClickListener: (T) -> Unit = {},
@@ -32,8 +33,9 @@ object RecyclerViewUtils {
             selection = selectionType
             onClick = onClickListener
             itemSelectListener = onItemSelectListener
+            setSelectedItems(initialSelectedItems)
         }
-        layoutManager = manager
+        this@setUpSimple.layoutManager = layoutManager
         adapter = recyclerAdapter
 
         return recyclerAdapter

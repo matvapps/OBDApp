@@ -2,7 +2,7 @@ package com.matvappstudio.obdapp.utils
 
 import android.graphics.Color
 
-class StepGradientUtil(private var colar1: Colar?, private var colar2: Colar?) {
+class StepGradientUtil(private var colorRgb1: ColorRgb?, private var colorRgb2: ColorRgb?) {
 
     private var mSteps: Int = 0
 
@@ -21,27 +21,27 @@ class StepGradientUtil(private var colar1: Colar?, private var colar2: Colar?) {
 
     private fun recycler() {
         mSteps = 0
-        colar1 = null
-        colar2 = null
+        colorRgb1 = null
+        colorRgb2 = null
     }
 
     private fun Int.colorStep() = Color.rgb(
-        (colar1!!.r * (mSteps - this) + colar2!!.r * this) / mSteps,
-        (colar1!!.g * (mSteps - this) + colar2!!.g * this) / mSteps,
-        (colar1!!.b * (mSteps - this) + colar2!!.b * this) / mSteps
+        (colorRgb1!!.r * (mSteps - this) + colorRgb2!!.r * this) / mSteps,
+        (colorRgb1!!.g * (mSteps - this) + colorRgb2!!.g * this) / mSteps,
+        (colorRgb1!!.b * (mSteps - this) + colorRgb2!!.b * this) / mSteps
     )
 }
 
-data class Colar(
+data class ColorRgb(
     val r: Int,
     val g: Int,
     val b: Int
 )
 
-fun Int.toColar() = Colar(
+fun Int.toColorRgb() = ColorRgb(
     Color.red(this),
     Color.green(this),
     Color.blue(this)
 )
 
-infix fun Colar.toColor(colar: Colar) = StepGradientUtil(colar1 = this, colar2 = colar)
+infix fun ColorRgb.toColor(colorRgb: ColorRgb) = StepGradientUtil(colorRgb1 = this, colorRgb2 = colorRgb)

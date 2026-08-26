@@ -29,7 +29,7 @@ class ChooseSizeDialog(
                 R.layout.item_device_size,
                 DeviceSizeViewHolder::class.java,
                 items = deviceType.getDeviceSizes(requireContext()).toMutableList(),
-                manager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false),
+                layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false),
                 selectionType = SelectionType.SINGLE,
                 onItemSelectListener = { _, _ ->
                     btnSelect.isEnabled = true

@@ -2,10 +2,26 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="colorAccent">#00FFD1</color>
-    <color name="colorAccentSecondary">#FF4D00</color>
+
+    <color name="colorAccent">@color/colorTeal</color>
+    <color name="colorAccentDark">#009C93</color>
+
+    <color name="colorAccentSecondary">@color/colorOrange</color>
+
+    <color name="colorGreen">#00FF99</color>
+    <color name="colorRed">#FF0000</color>
+    <color name="colorPurple">#BA8FFF</color>
+    <color name="colorYellow">#FFEB3B</color>
+    <color name="colorBlue">#2196F3</color>
+    <color name="colorOrange">#FF4D00</color>
+    <color name="colorTeal">#00FFD1</color>
+
+    <color name="colorGreen1">#00FFB3</color>
+    <color name="colorGreen2">#00E6A8</color>
 
     <color name="blur_bg">#400C0C0C</color>
     <color name="color_purple">#BA8FFF</color>
+    <color name="colorGray">#9EABA9</color>
+    <color name="colorGrayDark">#2C3735</color>
 
 </resources>

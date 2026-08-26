@@ -28,6 +28,7 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
@@ -76,7 +77,7 @@ public class SpaceNavigationView extends RelativeLayout {
     private final int centreButtonSize = (int) getResources().getDimension(R.dimen.space_centre_button_default_size);
     private List<SpaceItem> spaceItems = new ArrayList<>();
     private List<View> spaceItemList = new ArrayList<>();
-    private List<RelativeLayout> badgeList = new ArrayList<>();
+    private List<FrameLayout> badgeList = new ArrayList<>();
     private HashMap<Integer, Object> badgeSaveInstanceHashMap = new HashMap<>();
     private HashMap<Integer, SpaceItem> changedItemAndIconHashMap = new HashMap<>();
     private SpaceOnClickListener spaceOnClickListener;
@@ -250,8 +251,8 @@ public class SpaceNavigationView extends RelativeLayout {
         }
 
         if (spaceItems.size() > MAX_SPACE_ITEM_SIZE && !isInEditMode()) {
-            throw new IndexOutOfBoundsException("Your items count maximum can be 4," +
-                    " your current items count is : " + spaceItems.size());
+            throw new IndexOutOfBoundsException("Your items count maximum can be " + MAX_SPACE_ITEM_SIZE +
+                    ", your current items count is : " + spaceItems.size());
         }
 
         /**
@@ -455,7 +456,7 @@ public class SpaceNavigationView extends RelativeLayout {
 
             ImageView spaceItemIcon = (ImageView) textAndIconContainer.findViewById(R.id.space_icon);
             TextView spaceItemText = (TextView) textAndIconContainer.findViewById(R.id.space_text);
-            RelativeLayout badgeContainer = (RelativeLayout) textAndIconContainer.findViewById(R.id.badge_container);
+            FrameLayout badgeContainer = (FrameLayout) textAndIconContainer.findViewById(R.id.badge_container);
             spaceItemIcon.setImageResource(spaceItems.get(i).getItemIcon());
             spaceItemText.setText(spaceItems.get(i).getItemName());
             spaceItemText.setTextSize(TypedValue.COMPLEX_UNIT_PX, spaceItemTextSize);
@@ -671,14 +672,27 @@ public class SpaceNavigationView extends RelativeLayout {
             }
 
             if (restoredBundle.containsKey(BADGES_ITEM_BUNDLE_KEY)) {
-                badgeSaveInstanceHashMap = (HashMap<Integer, Object>) savedInstanceState.getSerializable(BADGES_ITEM_BUNDLE_KEY);
-                if (badgeSaveInstanceHashMap != null) {
-                    for (Integer integer : badgeSaveInstanceHashMap.keySet()) {
-                        BadgeHelper.forceShowBadge(
-                                badgeList.get(integer),
-                                (BadgeItem) badgeSaveInstanceHashMap.get(integer),
-                                shouldShowBadgeWithNinePlus);
+                HashMap<Integer, Object> restoredBadges = (HashMap<Integer, Object>) savedInstanceState.getSerializable(BADGES_ITEM_BUNDLE_KEY);
+                if (restoredBadges != null) {
+                    badgeSaveInstanceHashMap.putAll(restoredBadges);
+                }
+            }
+        }
+
+        if (badgeSaveInstanceHashMap.size() > 0) {
+            for (Integer integer : badgeSaveInstanceHashMap.keySet()) {
+                BadgeItem badgeItem = (BadgeItem) badgeSaveInstanceHashMap.get(integer);
+                if (badgeList.size() > integer) {
+                    FrameLayout badgeView = badgeList.get(integer);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+                        badgeView.setBackground(BadgeHelper.makeShapeDrawable(badgeItem.getBadgeColor()));
+                    } else {
+                        badgeView.setBackgroundDrawable(BadgeHelper.makeShapeDrawable(badgeItem.getBadgeColor()));
                     }
+                    BadgeHelper.forceShowBadge(
+                            badgeView,
+                            badgeItem,
+                            shouldShowBadgeWithNinePlus);
                 }
             }
         }
@@ -932,32 +946,61 @@ public class SpaceNavigationView extends RelativeLayout {
         }
     }
 
-    /**
-     * Show badge at index
-     *
-     * @param itemIndex index
-     * @param badgeText badge count text
-     */
+    public void showBadgeAtIndex(int itemIndex, @ColorInt int badgeColor) {
+        if (itemIndex < 0) {
+            return;
+        } else if (itemIndex >= spaceItems.size()) {
+            throwArrayIndexOutOfBoundsException(itemIndex);
+        } else {
+            BadgeItem badgeItem = new BadgeItem(itemIndex, badgeColor);
+            badgeSaveInstanceHashMap.put(itemIndex, badgeItem);
+
+            if (badgeList.size() > itemIndex) {
+                FrameLayout badgeView = badgeList.get(itemIndex);
+
+                /**
+                 * Set circle background to badge view
+                 */
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+                    badgeView.setBackground(BadgeHelper.makeShapeDrawable(badgeColor));
+                } else {
+                    badgeView.setBackgroundDrawable(BadgeHelper.makeShapeDrawable(badgeColor));
+                }
+
+                BadgeHelper.showBadge(badgeView, badgeItem, shouldShowBadgeWithNinePlus);
+            }
+        }
+    }
+
+        /**
+         * Show badge at index
+         *
+         * @param itemIndex index
+         * @param badgeText badge count text
+         */
     public void showBadgeAtIndex(int itemIndex, int badgeText, @ColorInt int badgeColor) {
         if (itemIndex < 0) {
             return;
-        } else if (itemIndex > spaceItems.size()) {
+        } else if (itemIndex >= spaceItems.size()) {
             throwArrayIndexOutOfBoundsException(itemIndex);
         } else {
-            RelativeLayout badgeView = badgeList.get(itemIndex);
-
-            /**
-             * Set circle background to badge view
-             */
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-                badgeView.setBackground(BadgeHelper.makeShapeDrawable(badgeColor));
-            } else {
-                badgeView.setBackgroundDrawable(BadgeHelper.makeShapeDrawable(badgeColor));
-            }
-
             BadgeItem badgeItem = new BadgeItem(itemIndex, badgeText, badgeColor);
-            BadgeHelper.showBadge(badgeView, badgeItem, shouldShowBadgeWithNinePlus);
             badgeSaveInstanceHashMap.put(itemIndex, badgeItem);
+
+            if (badgeList.size() > itemIndex) {
+                FrameLayout badgeView = badgeList.get(itemIndex);
+
+                /**
+                 * Set circle background to badge view
+                 */
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+                    badgeView.setBackground(BadgeHelper.makeShapeDrawable(badgeColor));
+                } else {
+                    badgeView.setBackgroundDrawable(BadgeHelper.makeShapeDrawable(badgeColor));
+                }
+
+                BadgeHelper.showBadge(badgeView, badgeItem, shouldShowBadgeWithNinePlus);
+            }
         }
     }
 
@@ -998,11 +1041,13 @@ public class SpaceNavigationView extends RelativeLayout {
      * @param index badge index
      */
     public void hideBadgeAtIndex(final int index) {
-        if (badgeList.get(index).getVisibility() == GONE) {
-            Log.d(TAG, "Badge at index: " + index + " already hidden");
-        } else {
-            BadgeHelper.hideBadge(badgeList.get(index));
-            badgeSaveInstanceHashMap.remove(index);
+        if (badgeList.size() > index) {
+            if (badgeList.get(index).getVisibility() == GONE) {
+                Log.d(TAG, "Badge at index: " + index + " already hidden");
+            } else {
+                BadgeHelper.hideBadge(badgeList.get(index));
+                badgeSaveInstanceHashMap.remove(index);
+            }
         }
     }
 
@@ -1013,7 +1058,7 @@ public class SpaceNavigationView extends RelativeLayout {
      */
     @Deprecated
     public void hideAllBudges() {
-        for (RelativeLayout badge : badgeList) {
+        for (FrameLayout badge : badgeList) {
             if (badge.getVisibility() == VISIBLE)
                 BadgeHelper.hideBadge(badge);
         }
@@ -1024,7 +1069,7 @@ public class SpaceNavigationView extends RelativeLayout {
      * Hiding all available badges
      */
     public void hideAllBadges() {
-        for (RelativeLayout badge : badgeList) {
+        for (FrameLayout badge : badgeList) {
             if (badge.getVisibility() == VISIBLE)
                 BadgeHelper.hideBadge(badge);
         }

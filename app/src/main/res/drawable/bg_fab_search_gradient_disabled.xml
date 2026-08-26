@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:color="#CDCDCD"
+    >
+
+    <item android:id="@android:id/mask">
+        <shape android:shape="oval">
+
+            <solid android:color="#CDCDCD" />
+
+        </shape>
+    </item>
+
+    <item android:id="@android:id/background">
+        <layer-list>
+
+
+            <item>
+                <shape android:shape="oval">
+                    <gradient
+                        android:type="linear"
+                        android:angle="0"
+                        android:startColor="#595959"
+                        android:endColor="#373737" />
+                </shape>
+
+            </item>
+
+        </layer-list>
+    </item>
+</ripple>
+

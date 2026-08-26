@@ -16,7 +16,7 @@ abstract class BaseFragment<VB : ViewBinding> : Fragment() {
     protected var baseBinding: FragmentBaseBinding by viewLifecycle()
     protected var binding: VB by viewLifecycle()
     protected val handler = Handler(Looper.getMainLooper())
-
+    fun getBaseActivity(): BaseActivity<*>? = activity as? BaseActivity<*>
     abstract fun getViewBinding(): VB
 
     override fun onCreateView(

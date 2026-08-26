@@ -1,0 +1,6 @@
+"Name","ShortName","ModeAndPID","Equation","Min Value","Max Value","Units","Header"
+"Transmission Temp","Trns T","2130","L-50","-40","150","°C","7E1"
+"Engine Oil Temp","Oil T","0105","A-40","-40","200","°C","7E1"
+"DPF Soot Level","Soot %","018B","(100/255)*C","0","100","%","Auto"
+"DPF Temperature","DPF T","017C","(A*256+B)/10-40","-40","1000","°C","Auto"
+"Fuel Rail Pressure","Fuel P","0123","((A*256)+B)*10","0","2000","bar","Auto"

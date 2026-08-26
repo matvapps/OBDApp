@@ -20,7 +20,7 @@ interface FaultsDao {
     @Query("SELECT * FROM trouble_codes")
     fun getAllFaults(): Flowable<List<Fault>>
 
-    @Query("SELECT * FROM trouble_codes WHERE code LIKE :code")
+    @Query("SELECT * FROM trouble_codes WHERE UPPER(code) = UPPER(:code) LIMIT 1")
     fun getFault(code: String): Single<Fault>
 
 }

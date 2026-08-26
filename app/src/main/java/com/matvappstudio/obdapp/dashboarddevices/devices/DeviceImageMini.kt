@@ -47,8 +47,9 @@ class DeviceImageMini : DashboardPagerDevice {
             field = value
         }
 
-    override fun getDeviceSizes() = listOf(DeviceSize(4, 4,
-        context.getString(R.string.device_size_standard_title)))
+    override fun getDeviceSizes() = listOf(
+        DeviceSize(4, 4, context.getString(R.string.device_size_standard_title))
+    )
 
     override var deviceUnit: String = ""
         set(value) {

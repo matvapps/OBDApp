@@ -1,324 +1,222 @@
-package com.matvappstudio.obdapp.obd.connect;
+package com.matvappstudio.obdapp.obd.connect
 
+import android.content.Context
+import android.net.wifi.WifiManager
+import android.os.Bundle
+import android.os.Handler
+import android.util.Log
+import android.widget.Toast
+import com.matvappstudio.obdapp.obd.OBDReader
+import com.matvappstudio.obdapp.obd.ObdContract
+import com.matvappstudio.obdapp.data.local.prefs.PrefsRepo
+import com.matvappstudio.obdapp.utils.CustomToast.showToast
+import kotlinx.coroutines.*
+import timber.log.Timber.Forest.d
+import timber.log.Timber.Forest.e
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetSocketAddress
+import java.net.Socket
 
-import android.app.AlertDialog;
-import android.content.Context;
-import android.net.wifi.WifiInfo;
-import android.net.wifi.WifiManager;
-import android.os.AsyncTask;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.HandlerThread;
-import android.os.Message;
-import android.util.Log;
-import android.widget.Toast;
+class WifiService(private val mContext: Context, private val mWIFIHandler: Handler) {
+    private var mSocket: Socket? = null
+    private var mConnecting = false
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var mState = STATE_NONE
 
-import com.matvappstudio.obdapp.obd.OBDReader;
-import com.matvappstudio.obdapp.obd.ObdContract;
+    var outStream: OutputStream? = null
+    var inStream: InputStream? = null
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.net.Socket;
+    private var serverIpAddress = "192.168.0.10"
+    private var serverPort = 35000
+    private var deviceName = "Elm327"
 
-public class WifiService {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var connectJob: Job? = null
+    private var readJob: Job? = null
 
-    // Constants that indicate the current connection state
-    public static final int STATE_NONE = 0;       // we're doing nothing
-    public static final int STATE_LISTEN = 1;     // now listening for incoming connections
-    public static final int STATE_CONNECTING = 2; // now initiating an outgoing connection
-    public static final int STATE_CONNECTED = 3;  // now connected to a remote device
-    private static final String TAG = "OBDWifiManager";
-    private final Context mContext;
-    private final HandlerThread mOBDThread;
-    private final Handler mWIFIHandler;
-    private Socket mSocket;
-    private boolean mConnecting = false;
-    private WifiManager.WifiLock wifiLock;
-    private int mState;
-
-    OutputStream outStream;
-    InputStream inStream;
-
-    InetAddress serverAddr = null;
-    private String serverIpAddress = "192.168.0.10";
-    public static final int SERVERPORT = 35000;
-    private String deviceName = "Elm327";
-    private ConnectedThread mConnectedThread;
-
-    private class SocketTask extends AsyncTask<Void, Void, Boolean> {
-        IOException ioException;
-        Context context;
-        SocketTask(Context context) {
-            super();
-            this.ioException = null;
-            this.context = context;
-        }
-        @Override
-        protected Boolean doInBackground(Void... params) {
-
-            try {
-                mSocket = new Socket();
-                mSocket.connect(new InetSocketAddress(serverIpAddress, SERVERPORT), 5000);
-                mSocket.setKeepAlive(true);
-                setState(STATE_CONNECTED);
-                mConnecting = false;
-
-                // Send the name of the connected device back to the UI Activity
-                Message msg = mWIFIHandler.obtainMessage(OBDReader.MESSAGE_DEVICE_NAME);
-                Bundle bundle = new Bundle();
-                bundle.putString(ObdContract.DEVICE_NAME, deviceName);
-                msg.setData(bundle);
-                mWIFIHandler.sendMessage(msg);
-
-                if (mConnectedThread != null) {
-                    mConnectedThread.cancel();
-                    mConnectedThread = null;
-                }
-
-                // Start the thread to manage the connection and perform transmissions
-                mConnectedThread = new ConnectedThread(mSocket);
-                mConnectedThread.start();
-
-                return true;
-            } catch (IOException e) {
-                this.ioException = e;
-                connectionFailed();
-                return false;
-            }
-        }
-        @Override
-        protected void onPostExecute(Boolean result) {
-
-            if (this.ioException != null) {
-                new AlertDialog.Builder(context)
-                        .setTitle("An error occurrsed")
-                        .setMessage(this.ioException.toString())
-                        .setIcon(android.R.drawable.ic_dialog_alert)
-                        .show();
-            }
-            else
-            {
-                Toast.makeText(context,"Connected to device", Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
-
-    private void connectionFailed() {
-        // Send a failure phone back to the Activity
-        Message msg = mWIFIHandler.obtainMessage(OBDReader.MESSAGE_TOAST);
-        Bundle bundle = new Bundle();
-        bundle.putString(ObdContract.CONNECTION_STATUS, ObdContract.ConnectionStatus.WIFI_CONNECTION_FAILED.getValue());
-        msg.setData(bundle);
-        mWIFIHandler.sendMessage(msg);
-        setState(STATE_NONE);
-    }
-
-    private void connectionLost() {
-        // Send a failure phone back to the Activity
-        Message msg = mWIFIHandler.obtainMessage(OBDReader.MESSAGE_TOAST);
-        Bundle bundle = new Bundle();
-        bundle.putString(ObdContract.CONNECTION_STATUS, ObdContract.ConnectionStatus.CONNECTION_LOST.getValue());
-        msg.setData(bundle);
-        mWIFIHandler.sendMessage(msg);
-        setState(STATE_NONE);
-    }
-
-    private Runnable mConnectRunnable = new Runnable() {
-    @Override
-    public void run() {
-
-        if(!isConnected() && mConnecting)
-        {
-
-            SocketTask task = new SocketTask(mContext);
-            task.execute();
+    @get:Synchronized
+    @set:Synchronized
+    var state: Int
+        get() = mState
+        private set(value) {
+            d("setState() $mState -> $value")
+            mState = value
+            // Give the new state to the Handler so the UI Activity can update
+            mWIFIHandler.obtainMessage(OBDReader.MESSAGE_STATE_CHANGE, value, -1).sendToTarget()
         }
 
-        mWIFIHandler.postDelayed(mConnectRunnable, 10000);
-    }
-};
+    fun connect(): Boolean {
+        if (mConnecting || isConnected) return false
+        state = STATE_CONNECTING
 
-    public WifiService(Context context, Handler handler) {
-        this.mContext = context;
-        mOBDThread = new HandlerThread("OBDII", Thread.NORM_PRIORITY);
-        mOBDThread.start();
-        mWIFIHandler = handler;//new Handler(mOBDThread.getLooper());
-    }
-
-    public synchronized int getState() {
-        return mState;
-    }
-
-    private synchronized void setState(int state) {
-
-        mState = state;
-        // Give the new state to the Handler so the UI Activity can update
-        mWIFIHandler.obtainMessage(OBDReader.MESSAGE_STATE_CHANGE, state, -1).sendToTarget();
-    }
-
-    public boolean connect() {
-
-        setState(STATE_CONNECTING);
-
-        if (mConnecting || isConnected()) {
-            return false;
-        }
-
-        WifiManager wifi = (WifiManager) mContext.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        val wifi = mContext.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         if (wifiLock == null) {
-            this.wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "HighPerf wifi lock");
+            this.wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "HighPerf wifi lock")
         }
 
-        wifiLock.acquire();
-        WifiInfo wifiInfo = wifi.getConnectionInfo();
-        String name = wifiInfo.getSSID();
-
-        if (wifi.isWifiEnabled() && (name.contains("OBD") || name.contains("obd") || name.contains("Obd") ||
-                name.contains("ELM") || name.contains("elm") || name.contains("Elm") ||
-                name.contains("ECU") || name.contains("ecu") || name.contains("Ecu") ||
-                name.contains("LINK") || name.contains("link") || name.contains("Link"))) {
-            mConnecting = true;
-            deviceName = name.replace("\"","");
-
-            mWIFIHandler.removeCallbacksAndMessages(null);
-            mWIFIHandler.post(mConnectRunnable);
-
-            return true;
+        if (wifiLock != null && !wifiLock!!.isHeld) {
+            wifiLock!!.acquire()
         }
 
-        Message msg = mWIFIHandler.obtainMessage(OBDReader.MESSAGE_TOAST);
-        Bundle bundle = new Bundle();
-        bundle.putString(ObdContract.CONNECTION_STATUS, "unable to connect");
-        msg.setData(bundle);
-        mWIFIHandler.sendMessage(msg);
+        if (!wifi.isWifiEnabled) {
+            e("WiFi is disabled")
+            connectionFailed()
+            return false
+        }
 
-        setState(STATE_NONE);
+        val wifiInfo = wifi.connectionInfo
+        val name = wifiInfo.ssid
+        d("Attempting WiFi connection. Current SSID: $name")
 
-        mConnecting = false;
-        return false;
+        mConnecting = true
+        if (name != null) {
+            deviceName = name.replace("\"", "")
+        }
+
+        startConnectionLoop()
+        return true
     }
 
-    public void disconnect() {
+    private fun startConnectionLoop() {
+        connectJob?.cancel()
+        connectJob = scope.launch {
+            val prefs = PrefsRepo(mContext)
+            serverIpAddress = prefs.wifiIp
+            serverPort = prefs.wifiPort
 
-        if (wifiLock != null && wifiLock.isHeld())
-            wifiLock.release();
-
-        mWIFIHandler.removeCallbacksAndMessages(null);
-        mConnecting = false;
-        mWIFIHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                if (mSocket != null && mSocket.isConnected()) {
-                    try {
-                        mSocket.close();
-                        mSocket = null;
-                        setState(STATE_NONE);
-                    } catch (Exception e) {
-                        Log.d(TAG, "disconnect: " + Log.getStackTraceString(e));
-                    }
-                }
-            }
-        });
-    }
-
-    public boolean isConnected() {
-        return (mSocket != null && mSocket.isConnected());
-    }
-
-    public void write(byte[] out) {
-        // Create temporary object
-        ConnectedThread r;
-        // Synchronize a copy of the ConnectedThread
-        synchronized (this) {
-            if (mState != STATE_CONNECTED) return;
-            r = mConnectedThread;
-        }
-        // Perform the write unsynchronized
-        r.write(out);
-    }
-    private class ConnectedThread extends Thread {
-        private final Socket mmSocket;
-
-        public ConnectedThread(Socket socket) {
-            mmSocket = socket;
-            InputStream tmpIn = null;
-            OutputStream tmpOut = null;
-
-            // Get the BluetoothSocket input and output streams
-            try {
-                tmpIn = socket.getInputStream();
-                tmpOut = socket.getOutputStream();
-            } catch (IOException e) {
-                Log.e(TAG, "temp sockets not created", e);
-            }
-
-            inStream = tmpIn;
-            outStream = tmpOut;
-        }
-
-        public void run() {
-            readDataFromOBD();
-        }
-
-        public void write(byte[] buffer) {
-            writeDataToOBD(buffer);
-        }
-
-        public void writeDataToOBD(byte[] buffer) {
-            try {
-                if(mSocket != null)
-                {
-                    outStream = mSocket.getOutputStream();
-                    byte[] arrayOfBytes = buffer;
-                    outStream.write(arrayOfBytes);
-                    outStream.flush();
-                    mWIFIHandler.obtainMessage(OBDReader.MESSAGE_WRITE, -1, -1, buffer).sendToTarget();
-                }
-
-            } catch (Exception localIOException1) {
-                localIOException1.printStackTrace();
-                connectionLost();
-            }
-        }
-
-        public void readDataFromOBD() {
-
-            while (true) {
+            while (isActive && mConnecting && !isConnected) {
                 try {
-                    if(mSocket != null)
-                    {
-                        String rawData;
-                        byte b;
-                        StringBuilder res = new StringBuilder();
-                        inStream = mSocket.getInputStream();
-                        // read until '>' arrives
-                        long start = System.currentTimeMillis();
-                        // while ((char) (b = (byte) in.read()) != '>' && res.length() < 60 && System.currentTimeMillis() - start < 1000)
-                        while ((char) (b = (byte) inStream.read()) != '>') { // && System.currentTimeMillis()-start<500
-                            res.append((char) b);
-                        }
-                        rawData = res.toString().trim();
-                        mWIFIHandler.obtainMessage(OBDReader.MESSAGE_READ, rawData.length(), -1, rawData).sendToTarget();
+                    val socket = Socket()
+                    socket.connect(InetSocketAddress(serverIpAddress, serverPort), 5000)
+                    socket.keepAlive = true
+                    mSocket = socket
+
+                    inStream = socket.getInputStream()
+                    outStream = socket.getOutputStream()
+
+                    state = STATE_CONNECTED
+                    mConnecting = false
+
+                    // Send the name of the connected device back to the UI Activity
+                    val msg = mWIFIHandler.obtainMessage(OBDReader.MESSAGE_DEVICE_NAME)
+                    val bundle = Bundle()
+                    bundle.putString(ObdContract.DEVICE_NAME, deviceName)
+                    msg.data = bundle
+                    mWIFIHandler.sendMessage(msg)
+
+                    withContext(Dispatchers.Main) {
+                        showToast(mContext, "Connected to device", null, Toast.LENGTH_SHORT)
                     }
 
-                } catch (IOException localIOException) {
-                    connectionLost();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    connectionLost();
+                    startReading()
+                } catch (e: IOException) {
+                    e("WiFi connection error: $e")
+                    connectionFailed()
+                    if (!mConnecting) break
+                    delay(10000)
                 }
             }
         }
+    }
 
-        public void cancel() {
+    private fun startReading() {
+        readJob?.cancel()
+        readJob = scope.launch {
+            val input = inStream ?: return@launch
+            val res = StringBuilder()
             try {
-                mmSocket.close();
-            } catch (IOException e) {
-                Log.e(TAG, "close() of connect " + mSocket + " socket failed", e);
+                while (isActive && isConnected) {
+                    val b = input.read()
+                    if (b == -1) break
+                    
+                    val c = b.toChar()
+                    if (c == '>') {
+                        val rawData = res.toString().trim()
+                        mWIFIHandler.obtainMessage(OBDReader.MESSAGE_READ, rawData.length, -1, rawData).sendToTarget()
+                        res.setLength(0)
+                    } else {
+                        res.append(c)
+                    }
+                }
+            } catch (e: Exception) {
+                e("Read error: $e")
+            } finally {
+                if (mState != STATE_NONE) connectionLost()
             }
         }
+    }
+
+    fun disconnect() {
+        if (wifiLock != null && wifiLock!!.isHeld) wifiLock!!.release()
+
+        mConnecting = false
+        connectJob?.cancel()
+        readJob?.cancel()
+        
+        scope.launch {
+            try {
+                mSocket?.close()
+            } catch (e: Exception) {
+                Log.d(TAG, "disconnect: " + Log.getStackTraceString(e))
+            } finally {
+                mSocket = null
+                inStream = null
+                outStream = null
+                state = STATE_NONE
+            }
+        }
+    }
+
+    val isConnected: Boolean
+        get() = (mSocket != null && mSocket!!.isConnected)
+
+    fun write(buffer: ByteArray?) {
+        if (state != STATE_CONNECTED || buffer == null) return
+        scope.launch {
+            try {
+                outStream?.write(buffer)
+                outStream?.flush()
+                d("WiFi write: " + String(buffer).trim())
+                mWIFIHandler.obtainMessage(OBDReader.MESSAGE_WRITE, -1, -1, buffer).sendToTarget()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                connectionLost()
+            }
+        }
+    }
+
+    private fun connectionFailed() {
+        val msg = mWIFIHandler.obtainMessage(OBDReader.MESSAGE_TOAST)
+        val bundle = Bundle()
+        bundle.putString(
+            ObdContract.CONNECTION_STATUS,
+            ObdContract.ConnectionStatus.WIFI_CONNECTION_FAILED.getValue()
+        )
+        msg.data = bundle
+        mWIFIHandler.sendMessage(msg)
+        state = STATE_NONE
+    }
+
+    private fun connectionLost() {
+        if (mState == STATE_NONE) return
+        val msg = mWIFIHandler.obtainMessage(OBDReader.MESSAGE_TOAST)
+        val bundle = Bundle()
+        bundle.putString(
+            ObdContract.CONNECTION_STATUS,
+            ObdContract.ConnectionStatus.CONNECTION_LOST.getValue()
+        )
+        msg.data = bundle
+        mWIFIHandler.sendMessage(msg)
+        state = STATE_NONE
+    }
+
+    companion object {
+        const val STATE_NONE: Int = 0
+        const val STATE_LISTEN: Int = 1
+        const val STATE_CONNECTING: Int = 2
+        const val STATE_CONNECTED: Int = 3
+        private const val TAG = "OBDWifiManager"
     }
 }

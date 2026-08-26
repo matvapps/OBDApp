@@ -1,348 +1,39 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" translatable="false">OBDApp</string>
 
-
-    <!--  BluetoothChat -->
-    <string name="send">Send</string>
-    <string name="not_connected">You are not connected to a device</string>
-    <string name="title_connecting">Connecting…</string>
     <string name="title_connected_to" formatted="true">Connected to <xliff:g id="device_name">%1$s</xliff:g></string>
-    <string name="title_not_connected">Not connected</string>
-    <string name="title_connected">Connected</string>
-
-    <!--  DeviceListActivity -->
-    <string name="scanning">Search  device…</string>
-    <string name="select_device">Select device</string>
-    <string name="none_paired">No previously used devices</string>
-    <string name="none_found">No devices found</string>
-    <string name="title_paired_devices">previously used devices</string>
-    <string name="title_other_devices">"available devices "</string>
-    <string name="button_scan">Search  device</string>
-
-    <!-- Options Menu -->
-    <string name="connectbt" translatable="false">ConnectBT</string>
-    <string name="connectwifi" translatable="false">ConnectWIFI</string>
-    <string name="disconnectbt" translatable="false">DisConnectBT</string>
-    <string name="disconnectwifi" translatable="false">DisConnectWIFI</string>
-    <string name="tryconnectbt" translatable="false">Trying to connect bt</string>
-    <string name="tryconnectwifi" translatable="false">Trying to connect wifi</string>
-    <string name="terminal" translatable="false">Terminal</string>
-    <string name="gauges" translatable="false">Gauges</string>
-    <string name="action_settings" translatable="false">Settings</string>
-    <string name="menu" translatable="false">Menu</string>
-    <string name="reset" translatable="false">Reset</string>
-    <string name="cut_off" translatable="false">Cut Off Fractional Frequency</string>
-    <string name="weights" translatable="false">Number of Weights</string>
-    <string name="cut_off_value" translatable="false">Cutoff Value = 0.01</string>
-    <string name="weights_value" translatable="false">Weights = 4</string>
-    <string name="odometer_reading" translatable="false">Odometer Reading</string>
-    <string name="ok">Ok</string>
     <string name="cancel">Cancel</string>
-    <string name="exit">Exit</string>
-    <string name="set_odometer" translatable="false">Set Odometer</string>
-    <string name="reset_trip" translatable="false">Reset Trip</string>
-
-
-    <!--  DashboardDevices dimen titles -->
-    <string name="dimen_title_voltage" translatable="false">V</string>
-    <string name="dimen_title_speed" translatable="false">mil/ h</string>
-    <string name="dimen_title_gas" translatable="false">%</string>
-    <string name="dimen_title_engine_temp" translatable="false">°C</string>
-    <string name="dimen_title_coolant_temp" translatable="false">°C</string>
-    <string name="dimen_title_oil_pressure" translatable="false">kg/cm2</string>
-    <string name="dimen_title_rpm" translatable="false">rpm</string>
-    <string name="new_password_change_txt" translatable="false">d</string>
-    <string name="all_errors" translatable="false">View faults in your car</string>
-    <string name="add_devices" translatable="false">Sensors add</string>
-    <string name="devices_on_the_dashboard" translatable="false">Select the sensors you want to add to the dashboard</string>
-    <string name="bt_connect" translatable="false">Bluetooth connecting…</string>
-    <string name="please_wait" translatable="false">Please wait</string>
-    <string name="start" translatable="false">Begin</string>
-    <string name="phone" translatable="false">Phone:</string>
-    <string name="e_mail" translatable="false">E-mail:</string>
-    <string name="settings_profile" translatable="false">Profile settings</string>
-    <string name="information" translatable="false">Personal information</string>
-    <string name="add" translatable="false">Add</string>
-    <string name="name_surname" translatable="false">First name and Last name</string>
-    <string name="bday" translatable="false">Date of birth</string>
-    <string name="phone_profile" translatable="false">Phone</string>
-    <string name="email_profile" translatable="false">Email</string>
-    <string name="policy_txt" translatable="false">I agree to the processing of personal data Agree to the privacy Policy</string>
-    <string name="save" translatable="false">Save</string>
-    <string name="search" translatable="false">Search…</string>
-    <string name="search_big" translatable="false">FIND</string>
-    <string name="frokm" translatable="false">from</string>
-    <string name="to" translatable="false">to</string>
-    <string name="category_error_list" translatable="false">Select a category to see the list of FAULTS</string>
-    <string name="error_code" translatable="false">FAULT code</string>
-    <string name="add_autor" translatable="false">ADD AUTO</string>
-    <string name="car_brand_txt" translatable="false">Car brand:</string>
-    <string name="car_brand_hint" translatable="false">Brand</string>
-    <string name="car_model_txt" translatable="false">Car model:</string>
-    <string name="car_model_hint" translatable="false">Model</string>
-    <string name="car_year_txt" translatable="false">Year of car prod:</string>
-    <string name="engine_num" translatable="false">Engine num:</string>
-    <string name="body_num" translatable="false">Body num:</string>
-    <string name="add_big" translatable="false">ADD</string>
-    <string name="menu_txt" translatable="false">Menu</string>
-    <string name="connect_to_device" translatable="false">Connect device</string>
-    <string name="error_list_title" translatable="false">FAULTS list</string>
-    <string name="my_cars" translatable="false">My cars</string>
-    <string name="check_car" translatable="false">Checking the car</string>
-    <string name="profile" translatable="false">Profile</string>
-    <string name="record_history" translatable="false">History record</string>
-    <string name="feedback" translatable="false">Feedback</string>
-    <string name="connecting_by_bt" translatable="false">Bluetooth connecting…</string>
-    <string name="input_vin" translatable="false">Enter the VIN in the format 4f2yu08102km26251</string>
-    <string name="input_num_hint" translatable="false">Enter your code…</string>
-    <string name="search_str" translatable="false">Search</string>
-    <string name="error_list_tut" translatable="false">FAULTS list</string>
-    <string name="see_all_errors_in_your_autro" translatable="false">View faults in your car</string>
-    <string name="register" translatable="false">Registration</string>
-    <string name="input_phone_num" translatable="false">Enter your phone number</string>
-    <string name="country_code_hint" translatable="false">38</string>
-    <string name="phone_num_hint" translatable="false">0933102515</string>
-    <string name="your_name" translatable="false">Your name</string>
-    <string name="your_phone" translatable="false">Phone:</string>
-    <string name="your_email" translatable="false">E-mail:</string>
-    <string name="settings_profile_btn" translatable="false">Profile settings</string>
-    <string name="your_info" translatable="false">Personal information</string>
-    <string name="upload_photo" translatable="false">Upload photo</string>
-    <string name="add_photo" translatable="false">Add</string>
-    <string name="change_password" translatable="false">Change password</string>
-    <string name="your_get_new_password" translatable="false">You will receive a new password by SMS</string>
-    <string name="name_surname_txt" translatable="false">First name and Last name</string>
-    <string name="name" translatable="false">First name</string>
-    <string name="surname" translatable="false">Last name</string>
-    <string name="bday_hint" translatable="false">Date of birth</string>
-    <string name="phone_settings" translatable="false">Phone</string>
-    <string name="policy_str" translatable="false">I agree to the processing of personal data Agree to the privacy Policy</string>
-    <string name="save_btn" translatable="false">Save</string>
-    <string name="car_name" translatable="false">Name of car:</string>
-    <string name="car_name_hint" translatable="false">Name</string>
-    <string name="car_model" translatable="false">Car brand:</string>
-    <string name="car_modelhint" translatable="false">Brand</string>
-    <string name="model_car" translatable="false">Car model:</string>
-    <string name="model" translatable="false">Model</string>
-    <string name="car_year" translatable="false">Year of car prod:</string>
-    <string name="car_year_hint" translatable="false">Year</string>
-    <string name="engine_num_txt" translatable="false">Engine num:</string>
-    <string name="engine_num_hint" translatable="false">Number</string>
-    <string name="body_num_txt" translatable="false">Body num:</string>
-    <string name="body_num_hint" translatable="false">Number</string>
-    <string name="add_car" translatable="false">ADD</string>
-    <string name="error_list" translatable="false">FAULTS list</string>
-    <string name="category_dtc" translatable="false">Select a category to see the list of errors</string>
-    <string name="code_error" translatable="false">FAULT CODE</string>
-    <string name="description" translatable="false">DESCRIPTION</string>
-    <string name="lang" translatable="false">Language</string>
-    <string name="device_name" translatable="false">Device name</string>
-    <string name="connect_type" translatable="false">Connection type</string>
-    <string name="init_string" translatable="false">Initialization string</string>
-    <string name="protocol_type" translatable="false">Protocol type</string>
-    <string name="km_mils" translatable="false">Unit (km,mile)</string>
-    <string name="register_title" translatable="false">Registration</string>
-    <string name="input_your_num" translatable="false">Add your phone number</string>
-    <string name="code_from_sms" translatable="false">SMS Code</string>
-    <string name="input_code_from_sms" translatable="false">Add SMS Code</string>
-    <string name="next" translatable="false">Next</string>
-    <string name="check_by_vin" translatable="false">INSPECTION BY VIN CODE</string>
-    <string name="check_by_num" translatable="false">INSPECTION BY THE NUMBER</string>
-    <string name="check_car_by_vin" translatable="false">Car check by VIN code</string>
-    <string name="input_vin_format" translatable="false">Enter the VIN code in the format 4f2yu08102km26251</string>
-    <string name="input_code_hint" translatable="false">Add your code…</string>
-    <string name="search_btn" translatable="false">Search</string>
-    <string name="your_cars" translatable="false">Your cars:</string>
-    <string name="no_internet_connection" translatable="false">No internet connection</string>
-    <string name="check_connection" translatable="false">Check your internet connection and try again</string>
-    <string name="refresh" translatable="false">Update</string>
-    <string name="optional_fields" translatable="false">Optional field</string>
-    <string name="no_bt_connection" translatable="false">Bluetooth not available</string>
-    <string name="didnt_connect_to" translatable="false">Could’t connect to</string>
-    <string name="error_send_message_ecu" translatable="false">Sending error messages to the ECU</string>
-    <string name="pay_for_diagonostics" translatable="false">To add sensors to the panel, pay for the diagnostics</string>
-    <string name="cannot_connect_to_device" translatable="false">Could not connect to device</string>
-    <string name="connection_lost" translatable="false">The connection is lost</string>
-    <string name="are_your_want_exit" translatable="false">Are you sure you want to log out?</string>
-    <string name="yes" translatable="false">Yes</string>
-    <string name="no" translatable="false">No</string>
-    <string name="recording_history_canceled" translatable="false">End history recording for</string>
-    <string name="connected_to" translatable="false">Connected to %s</string>
-    <string name="connected_to_device" translatable="false">Device connect</string>
-    <string name="canceled_by_use" translatable="false">Canceled by user</string>
-    <string name="starts_recording_for" translatable="false">Start history recording for</string>
-    <string name="canceled_by_user" translatable="false">Canceled by user</string>
-    <string name="choose_car_for_history_recording" translatable="false">Select car to write history:</string>
-    <string name="error_cod_big" translatable="false">FAULT CODE</string>
-    <string name="description_title" translatable="false">Description</string>
-    <string name="no_description" translatable="false">no description available</string>
-    <string name="settings" translatable="false">Settings</string>
-    <string name="automatically_add_protocols" translatable="false">Automatic protocol detection</string>
-    <string name="bt_not_enabled" translatable="false">Bluetooth not activate</string>
-    <string name="see_all_your_errors" translatable="false">View faults in your car</string>
-    <string name="see_gauges_at_real_time" translatable="false">View live OBD engine data</string>
-    <string name="dashboard" translatable="false">Dashboard</string>
-    <string name="month" translatable="false">Month</string>
-    <string name="day" translatable="false">Day</string>
-    <string name="year" translatable="false">Year</string>
-    <string name="non_optional_fields_is_empty" translatable="false">Add required fields</string>
-    <string name="auth_error" translatable="false">Authorization error</string>
-    <string name="code_must" translatable="false">The code must consist of 4 digits</string>
-    <string name="unreachable_phone" translatable="false">Invalid phone number</string>
-    <string name="unreachable_country_code" translatable="false">Invalid country code</string>
-    <string name="no_device_connection" translatable="false">No connection to device</string>
-    <string name="no_info_about_car" translatable="false">No information about this car</string>
-    <string name="body_systems" translatable="false">Body systems</string>
-    <string name="car_engine" translatable="false">Car engine</string>
-    <string name="electronics" translatable="false">Electronics</string>
-    <string name="clear_faults" translatable="false">Clear</string>
-    <string name="shasi" translatable="false">Chassis</string>
-    <string name="agree_with_policy" translatable="false">Please agree with the Privacy Policy</string>
-    <string name="voltage" translatable="false">Voltage</string>
-    <string name="pids_0_20" translatable="false">PID\'s 0–20</string>
-    <string name="dtc_cleared_mil_dtc" translatable="false">Monitor status after DTC clearing</string>
-    <string name="freeze_dtc" translatable="false">Detected diagnostic error codes</string>
-    <string name="fuel_system_status" translatable="false">Fuel System Status</string>
-    <string name="calc_engine_load" translatable="false">"Engine load "</string>
-    <string name="engine_coolant_temp" translatable="false">Coolant temp.</string>
-    <string name="sh_term_fuel_trim_1" translatable="false">Short term fuel trim—Bank 1</string>
-    <string name="ln_term_fuel_percent_trim_1" translatable="false">Long term fuel % trim—Bank 1</string>
-    <string name="sh_term_fuel_trim_2" translatable="false">Short term fuel trim—Bank 2</string>
-    <string name="ln_term_fuel_percent_trim_2" translatable="false">Long term fuel % trim—Bank 2</string>
-    <string name="fuel_pressure" translatable="false">Fuel pressure</string>
-    <string name="intake_manifold_pressure" translatable="false">Intake manifold pressure</string>
-    <string name="engine_rpm" translatable="false">Engine speed</string>
-    <string name="vehicle_speed" translatable="false">Vehicle speed</string>
-    <string name="timing_advance" translatable="false">Timing advance</string>
-    <string name="intake_air_temp" translatable="false">Intake air temperature</string>
-    <string name="maf_air_flow" translatable="false">MAF air flow</string>
-    <string name="throttle_pos" translatable="false">Throttle position</string>
-    <string name="commanded_secondary_air_status" translatable="false">Commanded secondary air status</string>
-    <string name="oxy_sens_pres_2_banks" translatable="false">Oxygen sensors present</string>
-    <string name="oxy_sens_1" translatable="false">Oxygen sensor voltage, Bank 1, Sensor 1</string>
-    <string name="oxy_sens_2" translatable="false">Oxygen sensor voltage, Bank 1, Sensor 2</string>
-    <string name="oxy_sens_3" translatable="false">Oxygen sensor voltage, Bank 1, Sensor 3</string>
-    <string name="oxy_sens_4" translatable="false">Oxygen sensor voltage, Bank 1, Sensor 4</string>
-    <string name="oxy_sens_5" translatable="false">Oxygen sensor voltage, Bank 2, Sensor 1</string>
-    <string name="oxy_sens_6" translatable="false">Oxygen sensor voltage, Bank 2, Sensor 2</string>
-    <string name="oxy_sens_7" translatable="false">Oxygen sensor voltage, Bank 2, Sensor 3</string>
-    <string name="oxy_sens_8" translatable="false">Oxygen sensor voltage, Bank 2, Sensor 4</string>
-    <string name="obd_standards" translatable="false">OBD standards this vehicle conforms to</string>
-    <string name="oxy_sens_pres_4_banks" translatable="false">Oxygen sensors present</string>
-    <string name="auxiliary_input_status" translatable="false">Auxiliary input status</string>
-    <string name="run_time_since_engine_start" translatable="false">Run time since engine start</string>
-    <string name="pids_21_40" translatable="false">PID[21–40]</string>
-    <string name="distance_travel_with_mal_on" translatable="false">Distance traveled with malfunction indicator «Check Engine»</string>
-    <string name="fuel_rail_pressure_man_vacuum" translatable="false">Fuel Rail Pressure</string>
-    <string name="furl_rail_gauge_pressure_diesel_gas_direct_inject" translatable="false">Fuel Rail Pressure (diesel, or gasoline direct inject)</string>
-    <string name="oxy_sens_1_fuel_air" translatable="false">O2S1_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="oxy_sens_2_fuel_air" translatable="false">O2S2_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="oxy_sens_3_fuel_air" translatable="false">O2S3_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="oxy_sens_4_fuel_air" translatable="false">O2S4_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="oxy_sens_5_fuel_air" translatable="false">O2S5_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="oxy_sens_6_fuel_air" translatable="false">O2S6_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="oxy_sens_7_fuel_air" translatable="false">O2S7_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="oxy_sens_8_fuel_air" translatable="false">O2S8_WR_lambda(1): Equivalence Ratio Voltage</string>
-    <string name="commanded_egr" translatable="false">Commanded EGR</string>
-    <string name="egr_error" translatable="false">EGR Error</string>
-    <string name="commanded_evaporative_purge" translatable="false">Commanded evaporative purge</string>
-    <string name="fuel_tank_level_input" translatable="false">Fuel Level Input</string>
-    <string name="warm_ups_since_codes_cleared" translatable="false">№ of warm-ups since codes cleared</string>
-    <string name="distance_traveled_since_codes_cleared" translatable="false">Distance traveled since codes cleared</string>
-    <string name="system_vapor_pressure" translatable="false">Evap. System Vapor Pressure</string>
-    <string name="absolute_barometric_pressure" translatable="false">Barometric pressure</string>
-    <string name="oxy_sens_1_fuel_air_equivalence" translatable="false">O2S1_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="oxy_sens_2_fuel_air_equivalence" translatable="false">O2S2_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="oxy_sens_3_fuel_air_equivalence" translatable="false">O2S3_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="oxy_sens_4_fuel_air_equivalence" translatable="false">O2S4_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="oxy_sens_5_fuel_air_equivalence" translatable="false">O2S5_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="oxy_sens_6_fuel_air_equivalence" translatable="false">O2S6_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="oxy_sens_7_fuel_air_equivalence" translatable="false">O2S7_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="oxy_sens_8_fuel_air_equivalence" translatable="false">O2S8_WR_lambda(1): Equivalence Ratio Current</string>
-    <string name="catalyst_temp_bank_1_sens_1" translatable="false">Catalyst Temperature Bank 1, Sensor 1</string>
-    <string name="catalyst_temp_bank_2_sens_1" translatable="false">Catalyst Temperature Bank 2, Sensor 1</string>
-    <string name="catalyst_temp_bank_1_sens_2" translatable="false">Catalyst Temperature Bank 1, Sensor 2</string>
-    <string name="catalyst_temp_bank_2_sens_2" translatable="false">Catalyst Temperature Bank 2, Sensor 2</string>
-    <string name="pids_41_60" translatable="false">Supported PID[41–60]</string>
-    <string name="monitor_status_this_drive_cycle" translatable="false">Monitor status this drive cycle</string>
-    <string name="control_module_voltage" translatable="false">Control module voltage</string>
-    <string name="absolute_load_value" translatable="false">Absolute load value</string>
-    <string name="fuel_air_commanded_equivalence_ratio" translatable="false">Command equivalence ratio</string>
-    <string name="relative_throttle_pos" translatable="false">Throttle position</string>
-    <string name="ambient_air_temp" translatable="false">Ambient air temperature</string>
-    <string name="absolute_throttle_pos_b" translatable="false">Absolute throttle position B</string>
-    <string name="absolute_throttle_pos_c" translatable="false">Absolute throttle position C</string>
-    <string name="absolute_throttle_pos_d" translatable="false">Absolute throttle position D</string>
-    <string name="absolute_throttle_pos_e" translatable="false">Absolute throttle position E</string>
-    <string name="absolute_throttle_pos_f" translatable="false">Absolute throttle position F</string>
-    <string name="commanded_throttle_actuator" translatable="false">Commanded throttle actuator</string>
-    <string name="time_run_with_mil_on" translatable="false">Time run with  «Check Engine»</string>
-    <string name="time_since_trouble_code_cleared" translatable="false">Time since trouble codes cleared</string>
-    <string name="max_val_for_fuel_air_equivalence_ratio" translatable="false">Maximum value for equivalence ratio, oxygen sensor voltage, oxygen sensor current, and intake manifold absolute pressure</string>
-    <string name="max_val_for_air_flow_rate_from_mass_air_flow_sens" translatable="false">Maximum value for air flow rate from mass air flow sensor</string>
-    <string name="fuel_type" translatable="false">Fuel type</string>
-    <string name="ethanol_fuel" translatable="false">Ethanol fuel %</string>
-    <string name="absolute_evap_system_vapor_pressure" translatable="false">Absolute Evap system Vapor Pressure</string>
-    <string name="evap_system_vapor_pressure" translatable="false">Fuel rail pressure (absolute)</string>
-    <string name="sh_term_seconday_oxy_sens_trim_a1_b3" translatable="false">Short term lambda A1B3</string>
-    <string name="sh_term_seconday_oxy_sens_trim_a2_b4" translatable="false">Short term lambda A2B4</string>
-    <string name="ln_term_seconday_oxy_sens_trim_a1_b3" translatable="false">Long term lambda A1B3</string>
-    <string name="ln_term_seconday_oxy_sens_trim_a2_b4" translatable="false">Long term lambda A2B4</string>
-    <string name="fuel_rail_pressure" translatable="false">Fuel rail pressure (absolute)</string>
-    <string name="relative_accelerator_pedal_position" translatable="false">Relative accelerator pedal position</string>
-    <string name="hybrid_battery_pack_remaining_life" translatable="false">Hybrid battery pack remaining life</string>
-    <string name="engine_oil_temp" translatable="false">Engine oil temperature</string>
-    <string name="fuel_injection_timing" translatable="false">Fuel injection timing</string>
-    <string name="engine_fuel_rate" translatable="false">Engine fuel rate</string>
-    <string name="emission_requirements_to_which_vehicle_is_designed" translatable="false">Requirements for emissions for which the vehicle is intended</string>
-    <string name="pids_sup_61_80" translatable="false">PID[61–80]</string>
-    <string name="drivers_demand_engine_percent_torque" translatable="false">Engine torque requested</string>
-    <string name="actual_engine_percent_torque" translatable="false">Real engine torque</string>
-    <string name="engine_reference_torque" translatable="false">Real engine torque</string>
-    <string name="engine_percent_torque_data" translatable="false">Data on the engine torque</string>
-    <!--<string name="engine_percent_torque_data">Данные о крутящем моменте двигателя</string>-->
-    <string name="auxiliary_in_out_supported" translatable="false">Data on the engine torque</string>
-    <string name="nm" translatable="false">nM</string>
-    <string name="lh">l/h</string>
-    <string name="grad" translatable="false">°C</string>
-    <string name="kPa" translatable="false">KPa</string>
-    <string name="Pa" translatable="false">Pa</string>
-    <string name="gramsec">gramm/sec</string>
-    <string name="min" translatable="false">min</string>
-    <string name="mil" translatable="false">mil</string>
-    <string name="quant" translatable="false">quant</string>
-    <string name="sec">sec</string>
-    <string name="kmh" translatable="false">mil/h</string>
-    <string name="check_auto" translatable="false">Check car</string>
-    <string name="check_auto_subtitle" translatable="false">Full check in real time</string>
-    <string name="resend_sms_after" translatable="false">RESEND SMS AFTER:  %d sec</string>
-    <string name="resend_sms" translatable="false">RESEND SMS</string>
-    <string name="server_error" translatable="false">Server error</string>
-    <string name="wifi" translatable="false">Wifi</string>
-    <string name="bluetooth" translatable="false">Bluetooth</string>
-    <string name="bt_not_available" translatable="false">Bluetooth is not available</string>
-    <string name="error_occured" translatable="false">An error occurred</string>
-    <string name="wifi_connected" translatable="false">wifi connected…</string>
-    <string name="unable_to_connect_wifi" translatable="false">Unable to connect wifi device</string>
-    <string name="wifi_connection_lost" translatable="false">Wifi device connection was lost</string>
-    <string name="wifi_connect" translatable="false">WIFI connecting…</string>
-    <string name="watch_graphs_online" translatable="false">Watch graphs online</string>
-    <string name="watch_graph_s" translatable="false">Watch graph\'s</string>
-    <string name="no_description_txt" translatable="false">no description</string>
-    <string name="select_sensors" translatable="false">Please select sensors</string>
-    <string name="login" translatable="false">Login</string>
-    <string name="password" translatable="false">Password</string>
-    <string name="forget_password" translatable="false">forget password</string>
-    <string name="create_new_account" translatable="false">Create new account</string>
-    <string name="privacy_policy" translatable="false">Privacy Policy</string>
-    <string name="create_new_account_and_login" translatable="false">Create new account and login</string>
-    <string name="repeat_password" translatable="false">Repeat password</string>
-    <string name="email_isnt_correct" translatable="false">Email isn\'t correct</string>
-    <string name="password_length_error" translatable="false">Password length must be equals or more than 6 symbols</string>
-    <string name="passwords_not_equals" translatable="false">Passwords not equals</string>
-    <string name="no_description_str" translatable="false">No description</string>
-    <string name="title_activity_connect" translatable="false">ConnectActivity</string>
+    <string name="please_wait">Please wait</string>
+    <string name="save">Save</string>
+    <string name="add_autor">New Car</string>
+    <string name="update_car_profile">Update Car Profile</string>
+    <string name="car_brand_hint">Make</string>
+    <string name="car_model_hint">Model</string>
+    <string name="car_year_hint">Year</string>
+    <string name="add_car">Add car profile</string>
+    <string name="fuel_type">Fuel Type</string>
+    <string name="electric_fuel">Electric</string>
+    <string name="hint_engine_capacity">Engine capacity (L)</string>
+    <string name="hint_power">Power (kW)</string>
+    <string name="hint_engine_capacity_power">Engine capacity / Power</string>
+    <string name="hint_vin">VIN (Optional)</string>
+    <string name="description_title">Description</string>
+    <string name="title_additional_pid_sets">Additional PID sets</string>
+    <string name="init_string_label">ELM327 Custom Initialization String</string>
+    <string name="reset_to_default">Reset to default</string>
+    <string name="select_init_string">Select predefined string</string>
+    <string name="at_commands_list">AT Commands Reference</string>
+    <string name="obd_protocols_list">OBD Protocols Reference</string>
+    <string name="popular_brands">Popular Brands</string>
+    <string name="other_brands">Other Brands</string>
+    <string name="no_cars_found">Your garage is empty</string>
+    <string name="no_bt_connection">Bluetooth not available</string>
+    <string name="cannot_connect_to_device">Could not connect to device</string>
+    <string name="connected_to">Connected to %s</string>
+    <string name="no_description_str">No description</string>
+    <string name="title_activity_connect">ConnectActivity</string>
     <string name="speedometer_device_title">Speedometer</string>
+    <string name="gauge_device_title">Circular Gauge</string>
     <string name="digital_device_title">Digital device</string>
     <string name="mini_digital_device__title">Mini digital</string>
     <string name="clock_device_title">Clock</string>
@@ -353,7 +44,6 @@
     <string name="device_size_big_title">Big</string>
     <string name="title_connection">Connection</string>
     <string name="device_size_standard_title">Standard</string>
-    <string name="text_connected_to">"Connected to %1$s "</string>
     <string name="text_oops">Oops!</string>
     <string name="failed_to_connect">Failed to connect\n</string>
     <string name="connecting">Connecting</string>
@@ -361,14 +51,17 @@
     <string name="connected">Connected</string>
     <string name="gauge_speed_title">Speed</string>
     <string name="gauge_speed_unit">km/h</string>
+    <string name="gauge_rpm_title">Engine RPM</string>
+    <string name="gauge_rpm_unit">rpm</string>
     <string name="are_you_sure">Are You sure?</string>
     <string name="subtitle_close_connection">Are you sure you want to close the connection? The app will disconnect from the car</string>
     <string name="btn_cancel">Cancel</string>
     <string name="btn_disconnect">Disconnect</string>
     <string name="you_are_not_connected">You are not connected</string>
-    <string name="subtitle_u_need_to_connect">To start car diagnostics, you need to connect.\nConnect now?</string>
+    <string name="subtitle_u_need_to_connect">To check trouble codes, you need to connect.\nConnect now?</string>
     <string name="btn_connect">Connect</string>
-    <string name="this_feature_currently_not_ready">This feature currently not ready</string>
+    <string name="btn_scan">Scan</string>
+    <string name="btn_clear_faults">Clear faults</string>
     <string name="title_beta_version">Beta version</string>
     <string name="subtitle_this_app_in_beta_test">This is a beta version of the application. It provides basic functionality for working with the ELM327 adapter. You can view sensor data, read ECU errors and clear them if necessary.</string>
     <string name="btn_ok">Ok</string>
@@ -376,5 +69,178 @@
     <string name="consumption">Consumption</string>
     <string name="clock">clock</string>
     <string name="select">Select</string>
+    <string name="permissions_required">Потрібно надати дозвіл для підключення</string>
 
+    <!-- Settings -->
+    <string name="settings_select_language">Select Language</string>
+    <string name="settings_language_changed_to">Language changed to %s</string>
+    <string name="settings_pid_sets">PID Sets</string>
+    <string name="no_pid_sets_added">No custom PID sets\nadded yet</string>
+    <string name="btn_upload_csv">Choose set</string>
+    <string name="pid_set_uploaded_on">Uploaded on %s</string>
+    <string name="built_in_file">Built-in file</string>
+    <string name="built_in_file_cannot_be_deleted">Built-in file cannot be deleted</string>
+    <string name="error_copying_file">Error copying file</string>
+    <string name="file_deleted">File deleted</string>
+    <string name="settings_select_units">Select Units</string>
+    <string name="settings_units_metric">Metric</string>
+    <string name="settings_units_imperial">Imperial</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_fr">Français</string>
+    <string name="settings_language_es">Spanish</string>
+    <string name="settings_language_uk">Українська</string>
+    <string name="settings_language_ru">Російська</string>
+    <string name="settings_basic">Basic</string>
+    <string name="settings_features">Features</string>
+    <string name="settings_pop_up_notification">Pop-up Notification</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_auto_run">Auto Run</string>
+    <string name="settings_units">Units</string>
+    <string name="settings_notification">Notification</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_support">Support</string>
+
+    <!-- Navigation Titles -->
+    <string name="title_ai_agent">AI Асистент</string>
+    <string name="title_charts">Charts</string>
+    <string name="title_my_garage">Car profiles</string>
+    <string name="title_settings">Settings</string>
+
+    <!-- Dialogs -->
+    <string name="title_already_used_bt_device">Already used bluetooth device</string>
+    <string name="title_found_devices">Found devices</string>
+    <string name="title_choose_sensor">Choose sensor</string>
+    <string name="title_choose_size">Choose size</string>
+    <string name="no_charts_found">No charts found</string>
+    <string name="dialog_auto_run_title">Auto run</string>
+    <string name="dialog_auto_run_subtitle">Auto Run option uses the last used connection (Bluetooth or Wi‑Fi) and the last connected device</string>
+    <string name="linear_gauge">Linear gauge</string>
+    <string name="no_data_available">No data available</string>
+    <string name="filter_powertrain">Powertrain</string>
+    <string name="filter_body">Body</string>
+    <string name="filter_chassis">Chassis</string>
+    <string name="filter_network">Network</string>
+    <string name="filter_all">All</string>
+    <string name="no_files_exists">No files exists</string>
+    <string name="csv">.CSV</string>
+    <string name="btn_change">Change</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_no_thanks">No thanks</string>
+    <string name="dialog_title_vin_detected">VIN detected</string>
+    <string name="vin_detected_change_profile">We found a car profile with this VIN. Would you like to switch to %1$s?</string>
+    <string name="vin_detected_save_to_profile">We found a VIN code. Would you like to save it in the %1$s profile?</string>
+    <string name="dialog_title_disable_notifications">Notifications</string>
+    <string name="dialog_subtitle_disable_notifications">If this feature is turned off, you will not receive timely updates regarding the analysis status.</string>
+
+    <string name="analysis_dtc">DTC Analysis</string>
+    <string name="analysis_input_data">Input Data Analysis</string>
+    <string name="analysis_full">Full Analysis</string>
+    <string name="analysis_fuel_consumption">Fuel Consumption Analysis</string>
+    <string name="analysis_cooling_system">Cooling System Analysis</string>
+    <string name="analysis_o2_sensor">O2 Sensor / Lambda Analysis</string>
+    <string name="analysis_fuel_system">Fuel System Analysis</string>
+    <string name="analysis_ignition_system">Ignition / Misfire Analysis</string>
+    <string name="analysis_engine_performance">Engine Performance Analysis</string>
+    <string name="analysis_egr_system">EGR System Analysis</string>
+    <string name="analysis_fuel_trims">Fuel Trim Analysis</string>
+    <string name="analysis_systems">Systems Analysis</string>
+    <string name="analysis_in_progress">Analysis in progress: %1$d%%</string>
+    <string name="analysis_completed_success">Analysis completed successfully</string>
+    <string name="analysis_group_title">OBD Analysis</string>
+    <string name="analysis_dtc_completed_no_errors">DTC analysis completed. No errors found.</string>
+    <string name="analysis_dtc_completed_with_errors">DTC analysis completed for codes: %1$s. Faulty nodes identified.</string>
+    <string name="analysis_input_data_completed">Data collection completed. Received %1$d parameters. Indicators processed.</string>
+    <string name="analysis_full_completed">Full analysis completed. Scanned %1$d parameters. Systems are stable.</string>
+    <string name="analysis_fuel_no_maf">Fuel consumption analysis completed. Failed to get MAF. Check connection.</string>
+    <string name="analysis_fuel_completed">Fuel consumption analysis completed. Average consumption calculated successfully.</string>
+    <string name="analysis_completed_generic">Analysis completed successfully.</string>
+    <string name="ai_agent_greeting">Hello! I am your AI assistant. How can I help you?</string>
+    <string name="ai_agent_select_duration">Choose data collection duration:</string>
+    <string name="duration_1_min">1 min</string>
+    <string name="duration_2_min">2 min</string>
+    <string name="duration_3_min">3 min</string>
+    <string name="duration_5_min">5 min</string>
+    <string name="duration_7_min">7 min</string>
+    <string name="duration_10_min">10 min</string>
+    <string name="duration_15_min">15 min</string>
+    <string name="duration_30_min">30 min</string>
+    <string name="ai_agent_whats_next">What\'s next?</string>
+    <string name="ai_agent_fetching_dtcs">Fetching error list…</string>
+    <string name="ai_agent_select_pids">Select sensors for analysis:</string>
+    <string name="ai_agent_selected_items_count">Selected: %1$d items</string>
+    <string name="ai_agent_analysis_in_progress_msg">Analysis in process…</string>
+    <string name="ai_agent_analysis_stopped">Analysis stopped by user.</string>
+    <string name="ai_agent_dtc_none_found">No errors found. Your car is in excellent condition!</string>
+    <string name="ai_agent_select_dtcs">Select errors for detailed analysis:</string>
+    <string name="ai_agent_connected_status">Connected to %1$s with car profile %2$s</string>
+    <string name="ai_agent_no_connection">No connection found</string>
+    <string name="ai_agent_connection_lost">Connection lost with vehicle.</string>
+    <string name="analysis_remaining_sec">Remaining: %1$d sec</string>
+    <string name="analysis_remaining_template">Remaining: %1$s</string>
+    <string name="duration_min_sec_format">%1$d min %2$d sec</string>
+    <string name="btn_stop">Stop</string>
+    <string name="ai_agent_select_action">Choose action</string>
+    <string name="search_hint">Search…</string>
+    <string name="nothing_selected">Nothing selected</string>
+    <string name="select_all">Select all</string>
+    <string name="btn_confirm">Confirm</string>
+    <string name="not_supported_by_car">Not supported by car</string>
+    <string name="waiting_status">Waiting…</string>
+
+    <string name="default_car_profile">Default Profile</string>
+    <string name="car_profile_default" translatable="false">Default</string>
+    <string name="connection_failed">Connection failed</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="car_label_default">Default</string>
+
+    <string name="home_car_profile_titile">Profile: %1$s</string>
+    <string name="units_km_h">km/h</string>
+    <string name="units_mph">mph</string>
+    <string name="units_l_100km">l/100km</string>
+    <string name="units_mpg">mpg</string>
+    <string name="subtitle_initializing_ecu_protocols">Initializing ECU protocols…</string>
+    <string name="title_connecting">Connecting</string>
+    <string name="subtitle_please_wait_until_the_nconnection_is_completed">Please wait until the \nconnection is completed</string>
+    <string name="btn_try_again">Try again</string>
+    <string name="title_select_csv_files">Select CSV Files</string>
+    <string name="btn_done">Done</string>
+    <string name="title_choose_widget">Choose widget</string>
+
+    <string name="ai_agent_analysis_prompt_template" translatable="false">Analyze the following OBD-II data for a %1$s %2$s (Engine: %3$s). \nData: %4$s. \n\nInstructions: \n1. Provide a COMPREHENSIVE, deep and detailed technical report. \n2. Search for known issues, recalls, and common failure points for this specific car model. \n3. Interpret the provided PID/DTC values, trends, and relationship between different sensors. \n4. Provide a detailed summary of the car\'s health and clear, actionable recommendations. \n5. IMPORTANT: Write the response in %5$s language. \n6. FORMAT: Use structured HTML ONLY (no markdown). Use &lt;h2&gt; for sections, &lt;p&gt; for text. \n7. COLORING: Use &lt;strong class="warning"&gt; for suboptimal values, minor issues or warnings. Use &lt;strong class="critical"&gt; for dangerous conditions, failed components or severe errors. \n8. CHECKLISTS: For maintenance or inspection steps, use &lt;ul&gt;&lt;li&gt;&lt;input type="checkbox"&gt; Task&lt;/li&gt;&lt;/ul&gt;. \n9. TABLES: Use &lt;table&gt; for data summaries and sensor comparisons. \n10. VISUALS: Include 1 to 5 highly informative technical images (e.g., sensor locations, wiring diagrams, or specific component illustrations) ONLY if they are directly relevant to the diagnosed issues. Scaling: Use more images (up to 5) only for complex cases with numerous DTCs/PIDs. DO NOT use generic car or engine photos. IMPORTANT: Only include a URL if you are certain it is a direct, permanent, and publicly accessible image. If in doubt about the link\'s validity, DO NOT include the image. Quality and technical relevance are mandatory. \n11. Be professional, exhaustive and helpful.</string>
+    <string name="analysis_collecting_data">Collecting vehicle data...</string>
+    <string name="analysis_ai_thinking">AI is analyzing the data...</string>
+    <string name="ai_agent_analysis_completed">Analysis completed successfully. You can view the full report below.</string>
+    <string name="btn_view_analysis">View Analysis</string>
+    <string name="title_analysis_result">Analysis Result</string>
+    <string name="share_title">Share Analysis</string>
+    <string name="btn_back">Back</string>
+    <string name="analysis_for_params">%1$s for: %2$s</string>
+    <string name="ai_agent_analysis_interrupted">The previous analysis was interrupted. Would you like to continue it or start over?</string>
+    <string name="btn_continue_analysis">Continue</string>
+    <string name="btn_start_over">Start over</string>
+    <string name="ai_agent_analysis_error">Sorry, I encountered an error during analysis. Please try again later.</string>
+    <string name="ai_agent_analysis_not_supported">Unfortunately, your vehicle does not support the required data parameters for this analysis.</string>
+    <string name="analysis_success_completed_template">%1$s successfully completed. Processed data from: %2$s. %3$s</string>
+    <string name="analysis_completed_template">%1$s completed. Processed data from: %2$s. %3$s</string>
+    <string name="analysis_duration_template">Duration - %1$s</string>
+    <string name="duration_min_format">%1$d min</string>
+    <string name="duration_sec_format">%1$d sec</string>
+    <string name="dialog_title_cancel_analisys">Ви дійсно хочете зупинити аналіз? Дані не всі отримані, і ви отримаєте не повний результат.</string>
+    <string name="dialog_btn_stop">Зупинити</string>
+    <string name="settings_version" translatable="false">ver%1$s</string>
+    <string name="dialog_title_filter">Filter</string>
+    <string name="title_faults">Faults</string>
+    <string name="btn_select_all">Select All</string>
+    <string name="btn_unselect_all">Unselect All</string>
+    <string name="btn_analyze_ai">Analyze with AI agent</string>
+    <string name="immediately">immediately</string>
+    <string name="monitor_status_device_title">Monitor Status</string>
+    <string name="monitor_mil_on" translatable="false">MIL: ON</string>
+    <string name="monitor_mil_off" translatable="false">MIL: OFF</string>
+    <string name="monitor_dtc_count">DTCs: %1$d</string>
+    <string name="monitor_ok">OK</string>
+    <string name="monitor_inc">INC</string>
+    <string name="monitor_status_label">Monitors Status</string>
+    <string name="btn_ai_analyze">AI analyze</string>
+    <string name="titile_init_commands">Init Commands</string>
 </resources>

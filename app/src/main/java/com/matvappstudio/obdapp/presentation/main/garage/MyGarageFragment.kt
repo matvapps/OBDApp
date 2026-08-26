@@ -1,0 +1,81 @@
+package com.matvappstudio.obdapp.presentation.main.garage
+
+import android.graphics.Color
+import androidx.core.os.bundleOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.matvappstudio.obdapp.R
+import com.matvappstudio.obdapp.databinding.FragmentMyGarageBinding
+import com.matvappstudio.obdapp.presentation.base.BaseFragment
+import com.matvappstudio.obdapp.presentation.base.startActivityWithFragment
+import com.matvappstudio.obdapp.presentation.main.garage.adapter.MyGarageAdapter
+import com.matvappstudio.obdapp.presentation.main.garage.add_car.AddCarFragment
+import com.matvappstudio.obdapp.utils.preventMultiTap
+import com.matvappstudio.obdapp.utils.view.BaseDeleteTouchHelper
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
+
+class MyGarageFragment : BaseFragment<FragmentMyGarageBinding>() {
+    
+    private val viewModel: MyGarageViewModel by viewModel()
+    private lateinit var adapter: MyGarageAdapter
+    
+    override fun getViewBinding() = FragmentMyGarageBinding.inflate(layoutInflater)
+    
+    override fun setUp() {
+        binding.apply {
+            adapter = MyGarageAdapter(requireContext(), mutableListOf())
+            BaseDeleteTouchHelper
+                .Builder(recyclerCars)
+                .showDemoSwipe(true)
+                .exceptFirstPosition(true)
+                .addLeftAction(R.drawable.ic_delete_red, Color.TRANSPARENT) { position ->
+                    val itemIndex = position - adapter.preCount
+                    val item = adapter.getItems()?.getOrNull(itemIndex)
+                    item?.let { car ->
+                        adapter.removeObject(itemIndex)
+                        viewModel.deleteCar(car)
+                    }
+                }
+                .build()
+
+            adapter.onCarClick = { viewModel.selectCar(it.id) }
+            adapter.onCarEdit = {
+                startActivityWithFragment(
+                    AddCarFragment::class.java,
+                    title = getString(R.string.update_car_profile),
+                    bundle = bundleOf("arg_car_entity" to it)
+                )
+            }
+
+            recyclerCars.adapter = adapter
+            recyclerCars.layoutManager = LinearLayoutManager(requireContext())
+
+            btnAddCar.setOnClickListener {
+                it.preventMultiTap {
+                    startActivityWithFragment(AddCarFragment::class.java, getString(R.string.add_car))
+                }
+            }
+
+            observe()
+        }
+
+    }
+
+    private fun observe() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(viewModel.cars, viewModel.selectedCarId) { cars, id -> cars to id }
+                    .collect { (cars, id) ->
+                        adapter.setItems(cars.toMutableList())
+                        adapter.setSelectedItems(cars.filter { it.id == id })
+//                        binding.emptyView.makeVisibleOrGone(cars.isEmpty())
+                    }
+            }
+        }
+    }
+}
+

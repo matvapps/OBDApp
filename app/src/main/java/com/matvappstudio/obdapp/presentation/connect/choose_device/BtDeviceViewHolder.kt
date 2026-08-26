@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.view.View
 import com.matvappstudio.obdapp.R
-import com.matvappstudio.obdapp.databinding.ItemDeviceTypeBinding
+import com.matvappstudio.obdapp.databinding.ItemBtDeviceBinding
 import com.matvappstudio.obdapp.utils.adapter.SRAdapter
 
 class BtDeviceViewHolder(
@@ -15,7 +15,7 @@ class BtDeviceViewHolder(
 
     @SuppressLint("MissingPermission")
     override fun bindHolder(item: Pair<Boolean, BluetoothDevice>) {
-        ItemDeviceTypeBinding.bind(view).apply {
+        ItemBtDeviceBinding.bind(view).apply {
             val bluetoothDevice = item.second
             val online = item.first
 

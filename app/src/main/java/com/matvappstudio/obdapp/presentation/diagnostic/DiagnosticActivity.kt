@@ -11,7 +11,7 @@ fun Context.startDiagnosticActivity() {
 }
 
 class DiagnosticActivity : BaseNavigationActivity<ActivityDiagnosticBinding>() {
-    override fun showBluetoothBtn() = false
+    override fun showActionBtn() = false
     override fun withGoBack() = true
     override fun useToolbar() = true
     override fun getNavigationRes() = R.navigation.nav_diagnostic

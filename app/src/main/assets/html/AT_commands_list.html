@@ -1,0 +1,37 @@
+<table>
+    <thead>
+    <tr>
+        <th>Command</th>
+        <th>Description</th>
+        <th>Response</th>
+    </tr>
+    </thead>
+    <tbody>
+    <!-- General Commands -->
+    <tr><td><b>ATZ</b></td><td>Повний ресет адаптера</td><td>ELM327 v1.5</td></tr>
+    <tr><td><b>ATD</b></td><td>Скидання налаштувань до дефолтних</td><td>OK</td></tr>
+    <tr><td><b>ATE0</b></td><td>Echo off (не дублювати команди)</td><td>OK</td></tr>
+    <tr><td><b>ATE1</b></td><td>Echo on</td><td>OK</td></tr>
+    <tr><td><b>ATI</b></td><td>Інформація про версію ELM327</td><td>ELM327 v1.5</td></tr>
+    <tr><td><b>ATRV</b></td><td>Зчитування напруги акумулятора</td><td>12.6V</td></tr>
+    <tr><td><b>ATWS</b></td><td>Warm start</td><td>—</td></tr>
+
+    <!-- Protocol Commands -->
+    <tr><td><b>ATSP0–9</b></td><td>Вибір протоколу (0=auto, 1–9=manual)</td><td>OK</td></tr>
+    <tr><td><b>ATDP</b></td><td>Показати поточний протокол</td><td>ISO 15765-4 CAN</td></tr>
+    <tr><td><b>ATDPN</b></td><td>Показати номер протоколу</td><td>6</td></tr>
+    <tr><td><b>ATAT1</b></td><td>Adaptive Timing (1=normal)</td><td>OK</td></tr>
+
+    <!-- Format Commands -->
+    <tr><td><b>ATS0/1</b></td><td>Пробіли у відповідях (0=off, 1=on)</td><td>OK</td></tr>
+    <tr><td><b>ATH0/1</b></td><td>CAN headers (0=off, 1=on)</td><td>OK</td></tr>
+    <tr><td><b>ATL0/1</b></td><td>Linefeed (0=off, 1=on)</td><td>OK</td></tr>
+    <tr><td><b>ATAL</b></td><td>Дозволити довгі повідомлення (>7 байт)</td><td>OK</td></tr>
+
+    <!-- CAN Bus Commands -->
+    <tr><td><b>ATSH xxx</b></td><td>Встановити CAN header (напр. ATSH 7E0)</td><td>OK</td></tr>
+    <tr><td><b>ATST xx</b></td><td>Таймаут (hex, ×4ms)</td><td>OK</td></tr>
+    <tr><td><b>ATCAF0/1</b></td><td>CAN Auto Formatting (0=off, 1=on)</td><td>OK</td></tr>
+    <tr><td><b>ATFI</b></td><td>Fast Init (для K-Line)</td><td>OK</td></tr>
+    </tbody>
+</table>

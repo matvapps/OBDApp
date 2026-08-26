@@ -2,7 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="16dp"
     android:orientation="vertical">
 
     <TextView
@@ -12,7 +13,7 @@
         android:gravity="start"
         android:layout_marginTop="8dp"
         android:layout_marginStart="16dp"
-        android:text="Already used bluetooth device"
+        android:text="@string/title_already_used_bt_device"
         android:textColor="#9EABA9"
         android:layout_marginBottom="16dp"
         android:textSize="16sp" />
@@ -33,7 +34,7 @@
         android:gravity="start"
         android:layout_marginTop="8dp"
         android:layout_marginStart="16dp"
-        android:text="Found devices"
+        android:text="@string/title_found_devices"
         android:textColor="#9EABA9"
         android:layout_marginBottom="16dp"
         android:textSize="16sp" />
@@ -44,6 +45,8 @@
         android:layout_height="wrap_content"
         android:overScrollMode="never"
         tools:itemCount="3"
+        android:paddingBottom="24dp"
+        android:clipToPadding="false"
         tools:listitem="@layout/item_bt_device" />
 
 </LinearLayout>

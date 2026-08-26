@@ -1,0 +1,5 @@
+"Name","ShortName","ModeAndPID","Equation","Min Value","Max Value","Units","Header"
+"PHEV SoC Real","SoC Real","2101","(A/2)-5","0","100","%","761"
+"PHEV Battery Health","SOH","2101","((val{27}*256)+val{28})/10","0","45","Ah","761"
+"PHEV Battery Voltage","Batt V","2101","((val{8}*256)+val{9})/10","0","400","V","761"
+"PHEV Battery Current","Batt A","2101","((val{14}*256)+val{15})-10000","-300","300","A","761"

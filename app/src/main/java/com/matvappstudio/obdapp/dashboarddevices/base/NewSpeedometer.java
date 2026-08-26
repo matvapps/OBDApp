@@ -27,6 +27,7 @@ public class NewSpeedometer extends Tachometer {
     private Paint speedometerPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
             speedometerTopArcPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
             speedometerLightArcPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
+            backgroundArcPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
             pointerPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
             pointerBackPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
             circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -38,10 +39,39 @@ public class NewSpeedometer extends Tachometer {
             speedometerLightArc = new RectF();
 
 
-
     private int speedometerColor = Color.parseColor("#2BBDEC"), pointerColor = 0x00FFFFFF;
 
     private boolean withPointer = true;
+
+    private boolean useMultiColorGradient = false;
+
+    public void setUseMultiColorGradient(boolean useMultiColorGradient) {
+        this.useMultiColorGradient = useMultiColorGradient;
+        if (isAttachedToWindow()) {
+            invalidate();
+        }
+    }
+
+    private int getGradientColor(float fraction) {
+        int startColor = ResourcesCompat.getColor(getResources(), R.color.colorAccent, null);
+        int centerColor = ResourcesCompat.getColor(getResources(), R.color.colorAccentSecondary, null);
+        int endColor = ResourcesCompat.getColor(getResources(), R.color.colorRed, null);
+
+        float clampedFraction = Math.max(0f, Math.min(1f, fraction));
+
+        if (clampedFraction <= 0.5f) {
+            return interpolateColor(startColor, centerColor, clampedFraction * 2f);
+        } else {
+            return interpolateColor(centerColor, endColor, (clampedFraction - 0.5f) * 2f);
+        }
+    }
+
+    private int interpolateColor(int color1, int color2, float fraction) {
+        float r = Color.red(color1) + (Color.red(color2) - Color.red(color1)) * fraction;
+        float g = Color.green(color1) + (Color.green(color2) - Color.green(color1)) * fraction;
+        float b = Color.blue(color1) + (Color.blue(color2) - Color.blue(color1)) * fraction;
+        return Color.rgb((int) r, (int) g, (int) b);
+    }
 
     public NewSpeedometer(Context context) {
         this(context, null);
@@ -88,6 +118,7 @@ public class NewSpeedometer extends Tachometer {
         speedometerPaint.setStyle(Paint.Style.STROKE);
         speedometerTopArcPaint.setStyle(Paint.Style.STROKE);
         speedometerLightArcPaint.setStyle(Paint.Style.STROKE);
+        backgroundArcPaint.setStyle(Paint.Style.STROKE);
 
 //        speedometerPaint.setStrokeCap(Paint.Cap.ROUND);
 
@@ -118,6 +149,12 @@ public class NewSpeedometer extends Tachometer {
         pointerColor = a.getColor(R.styleable.DashboardSpeedometer_dd_pointerColor, pointerColor);
         circlePaint.setColor(a.getColor(R.styleable.DashboardSpeedometer_dd_centerCircleColor, circlePaint.getColor()));
         withPointer = a.getBoolean(R.styleable.DashboardSpeedometer_dd_withPointer, withPointer);
+        
+        int ind = a.getInt(R.styleable.Device_dd_indicator, -1);
+        if (ind != -1) {
+            setIndicator(com.matvappstudio.obdapp.dashboarddevices.components.Indicators.Indicator.Indicators.values()[ind]);
+        }
+
         super.setTextSize(a.getDimension(R.styleable.Device_dd_markTextSize, dpTOpx(11f)));
         a.recycle();
         initAttributeValue();
@@ -157,6 +194,10 @@ public class NewSpeedometer extends Tachometer {
         speedometerTopArcPaint.setStrokeWidth(getRingWidth() * 0.28f);
         speedometerTopArcPaint.setShader(updateSweepForTopArc());
 
+        backgroundArcPaint.setStrokeCap(Paint.Cap.ROUND);
+        backgroundArcPaint.setStrokeWidth(getRingWidth() * 0.28f);
+        backgroundArcPaint.setColor(Color.parseColor("#2F3E3C"));
+
 //        speedometerLightArcPaint.setStrokeWidth(getRingWidth() * 2.85f);
 //        speedometerLightArcPaint.setShader(updateSweepForWhiteArc());
         updateBackgroundBitmap();
@@ -168,35 +209,20 @@ public class NewSpeedometer extends Tachometer {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
         initDraw();
+        super.onDraw(canvas);
 
-//        canvas.drawArc(speedometerRect, getStartDegree(), getEndDegree() - getStartDegree() , false, speedometerPaint);
-        canvas.drawArc(speedometerTopArc, getStartDegree(), getEndDegree() - getStartDegree() , false, speedometerTopArcPaint);
-//        canvas.drawArc(speedometerLightArc, getStartDegree() - 1f, getEndDegree() - getStartDegree(), false, speedometerLightArcPaint);
+        float totalSweep = getEndDegree() - getStartDegree();
+        float currentSweep = getOffsetSpeed() * totalSweep;
 
-//        if (withPointer) {
-//            canvas.save();
-//            canvas.rotate(90 + getDegree(), getSize() * .5f, getSize() * .5f);
-//            canvas.drawCircle(getSize() * .5f, getRingWidth() * .5f + dpTOpx(8) + getPadding()
-//                    , getRingWidth() * .5f + dpTOpx(8), pointerBackPaint);
-//            canvas.drawCircle(getSize() * .5f, getRingWidth() * .5f + dpTOpx(8) + getPadding()
-//                    , getRingWidth() * .5f + dpTOpx(1), pointerPaint);
-//            canvas.restore();
-//        }
+        // 1. Draw background inactive arc
+        canvas.drawArc(speedometerTopArc, getStartDegree(), totalSweep, false, backgroundArcPaint);
 
+        // 2. Draw active part (with fixed gradient shader)
+        canvas.drawArc(speedometerTopArc, getStartDegree(), currentSweep, false, speedometerTopArcPaint);
+
+        drawIndicator(canvas);
         drawSpeedUnitText(canvas);
-
-
-//        drawIndicator(canvas);
-
-//        int c = getCenterCircleColor();
-//        circlePaint.setColor(Color.argb(120, Color.red(c), Color.green(c), Color.blue(c)));
-//        canvas.drawCircle(getSize() *.5f, getSize() *.5f, getWidthPa()/14f, circlePaint);
-//        circlePaint.setColor(c);
-//        canvas.drawCircle(getSize() *.5f, getSize() *.5f, getWidthPa()/22f, circlePaint);
-
-//        drawNotes(canvas);
     }
 
     @Override
@@ -243,20 +269,26 @@ public class NewSpeedometer extends Tachometer {
             } else {
                 drawedBigMarks++;
                 float position = getDegreeAtSpeed(getCurrentSpeed());
-//                Log.d("NewSpeedometerTacho", "pos = " + position);
-//                Log.d("NewSpeedometerTacho", "i = " + i);
+
+                int markColor;
+                if (useMultiColorGradient) {
+                    float fraction = (i - getStartDegree()) / (getEndDegree() - getStartDegree());
+                    markColor = getGradientColor(fraction);
+                } else {
+                    markColor = ResourcesCompat.getColor(getResources(), R.color.colorAccent, null);
+                }
 
                 if (drawedBigMarks % 2 == 0) {
-                    if (i <= position && position >= (getStartDegree() + 3)) {
-                        middleMarkPaint.setColor(Color.parseColor("#00FFD1"));
+                    if (i <= position && position > getStartDegree()) {
+                        middleMarkPaint.setColor(markColor);
                     } else {
                         middleMarkPaint.setColor(Color.parseColor("#2F3E3C"));
                     }
                     c.drawPath(middleMarkPath, middleMarkPaint);
                 } else {
 
-                    if (i <= position && position >= (getStartDegree() + 3)) {
-                        bigMarkPaint.setColor(Color.parseColor("#00FFD1"));
+                    if (i <= position && position > getStartDegree()) {
+                        bigMarkPaint.setColor(markColor);
                     } else {
                         bigMarkPaint.setColor(Color.parseColor("#2F3E3C"));
                     }
@@ -276,20 +308,33 @@ public class NewSpeedometer extends Tachometer {
     }
 
     private SweepGradient updateSweepForTopArc() {
-        int startColor = Color.parseColor("#00FFD1");
-        int color2 = Color.parseColor("#00FFD1");
+        int startColor = ResourcesCompat.getColor(getResources(), R.color.colorAccent, null);
+        int centerColor = ResourcesCompat.getColor(getResources(), R.color.colorAccentSecondary, null);
+        int endColor = ResourcesCompat.getColor(getResources(), R.color.colorRed, null);
+        int bgColor = Color.parseColor("#2F3E3C");
 
-        int inactiveColorStart = Color.parseColor("#2F3E3C");
-        int inactiveColorEnd = Color.parseColor("#2F3E3C");
+        float totalSweep = getEndDegree() - getStartDegree();
+        // Offset for the gradient to prevent bleed-through due to ROUND caps
+        float offsetDeg = 2f; 
+        float offsetFraction = offsetDeg / 360f;
+        float fullArcFraction = totalSweep / 360f;
+        
+        int[] colors;
+        float[] positions;
 
+        if (useMultiColorGradient) {
+            colors = new int[]{startColor, startColor, centerColor, endColor, bgColor, bgColor};
+            positions = new float[]{0f, offsetFraction, offsetFraction + fullArcFraction * 0.5f, offsetFraction + fullArcFraction, offsetFraction + fullArcFraction + 0.001f, 1f};
+        } else {
+            colors = new int[]{startColor, startColor, bgColor, bgColor};
+            positions = new float[]{0f, offsetFraction + fullArcFraction, offsetFraction + fullArcFraction + 0.001f, 1f};
+        }
 
-        float position = getOffsetSpeed() * (getEndDegree() - getStartDegree() + 4f) / 360f;
-        SweepGradient sweepGradient = new SweepGradient(getSize() * .5f, getSize() * .5f
-                , new int[]{startColor, color2, Color.parseColor("#00FFD1"), inactiveColorStart, inactiveColorEnd, startColor}
-                , new float[]{0f, position * .5f, position, position, 1f, 1f});
+        SweepGradient sweepGradient = new SweepGradient(getSize() * .5f, getSize() * .5f, colors, positions);
 
         Matrix matrix = new Matrix();
-        matrix.postRotate(getStartDegree() - 2f, getSize() * .5f, getSize() * .5f);
+        // Rotate gradient to start slightly BEFORE the arc starts
+        matrix.postRotate(getStartDegree() - offsetDeg, getSize() * .5f, getSize() * .5f);
         sweepGradient.setLocalMatrix(matrix);
         return sweepGradient;
     }

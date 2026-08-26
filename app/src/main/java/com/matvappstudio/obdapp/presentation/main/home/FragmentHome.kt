@@ -1,24 +1,30 @@
 package com.matvappstudio.obdapp.presentation.main.home
 
 import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.matvappstudio.obdapp.Contract.Companion.CELL_COUNT
+import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.ClockDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.ConsumptionDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.DeviceImageMini
 import com.matvappstudio.obdapp.databinding.FragmentHomeBinding
-import com.matvappstudio.obdapp.obd.OnReceiveDataListener
-import com.matvappstudio.obdapp.obd.models.PID
 import com.matvappstudio.obdapp.presentation.base.BaseFragment
+import com.matvappstudio.obdapp.presentation.dialog.AppAlertDialog
+import com.matvappstudio.obdapp.presentation.dialog.ButtonStyle
+import com.matvappstudio.obdapp.presentation.dialog.DialogButton
+import com.matvappstudio.obdapp.utils.addColorSpan
 import com.matvappstudio.obdapp.utils.dpToPx
 import com.matvappstudio.obdapp.utils.setMarginTop
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import com.matvappstudio.obdapp.presentation.main.home.HomeViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import timber.log.Timber
+import kotlin.time.Duration.Companion.milliseconds
 
 class FragmentHome : BaseFragment<FragmentHomeBinding>() {
 
@@ -28,6 +34,28 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
     override fun setUp() {
         initDevices()
         observe()
+        viewModel.loadSelectedCar()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateUnits()
+        viewModel.loadSelectedCar()
+    }
+
+    private fun updateUnits() {
+        val isMetric = com.matvappstudio.obdapp.data.local.prefs.PrefsRepo(requireContext()).isMetric
+        binding.combinedSpeedometer.deviceUnit = if (isMetric) getString(R.string.units_km_h) else getString(
+            R.string.units_mph
+        )
+        devices.forEach { device ->
+            if (device is DeviceImageMini) {
+                device.deviceUnit = com.matvappstudio.obdapp.utils.PidUtility.getDeviceDimenBy(requireContext(), device.deviceId, isMetric)
+            } else if (device is ConsumptionDevice) {
+                device.isMetric = isMetric
+                device.deviceUnit = if (isMetric) getString(R.string.units_l_100km) else getString(R.string.units_mpg)
+            }
+        }
     }
 
     private fun observe() {
@@ -41,7 +69,9 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                 }
                 launch {
                     viewModel.voltageData.collect { voltage ->
-                        voltDevice.setValue(PID.VOLTAGE.command, voltage)
+                        if (::voltDevice.isInitialized) {
+                            voltDevice.setValue("ATRV", voltage)
+                        }
                     }
                 }
                 launch {
@@ -49,6 +79,59 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                         if (deviceName == null) {
                             binding.combinedSpeedometer.reset()
                             devices.forEach { it.reset() }
+                        }
+
+                        val color = ContextCompat.getColor(requireContext(),
+                            if (deviceName == null) R.color.colorRed else R.color.colorAccent
+                        )
+                        binding.layoutCarProfile.imgProfileStatus.setColorFilter(color)
+
+                    }
+                }
+                launch {
+                    viewModel.selectedCar.collect { car ->
+                        car?.let {
+                            binding.layoutCarProfile.txtvCarProfile.text =
+                                getString(R.string.home_car_profile_titile, it.name)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.vinEvent.collectLatest { event ->
+                        val dialogTag = "VinSuggestDialog"
+                        if (childFragmentManager.findFragmentByTag(dialogTag) != null) return@collectLatest
+
+                        Timber.d("handleVinReceived() -> vinEvent = $event")
+
+                        val color = ContextCompat.getColor(requireContext(), R.color.colorAccent)
+
+                        when (event) {
+                            is VinEvent.SuggestChangeProfile -> {
+                                AppAlertDialog.Builder()
+                                    .setTitle(getString(R.string.dialog_title_vin_detected))
+                                    .setSubtitle(
+                                        getString(
+                                            R.string.vin_detected_change_profile,
+                                            event.car.name
+                                        ).addColorSpan(event.car.name,color))
+                                    .addButton(DialogButton(getString(R.string.btn_change)) { viewModel.selectCar(event.car) })
+                                    .addButton(DialogButton(getString(R.string.btn_no_thanks), ButtonStyle.ButtonStrokeAccent))
+                                    .build()
+                                    .show(childFragmentManager, dialogTag)
+                            }
+                            is VinEvent.SuggestSaveVin -> {
+                                AppAlertDialog.Builder()
+                                    .setTitle(getString(R.string.dialog_title_vin_detected))
+                                    .setSubtitle(
+                                        getString(
+                                            R.string.vin_detected_save_to_profile,
+                                            event.car.name
+                                        ).addColorSpan(event.car.name, color))
+                                    .addButton(DialogButton(getString(R.string.btn_save)) { viewModel.updateCarVin(event.car, event.vin) })
+                                    .addButton(DialogButton(getString(R.string.btn_no_thanks), ButtonStyle.ButtonStrokeAccent))
+                                    .build()
+                                    .show(childFragmentManager, dialogTag)
+                            }
                         }
                     }
                 }
@@ -67,63 +150,69 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
 
     private fun initDevices() {
         binding.apply {
+            if (longDeviceContainer.childCount > 0) return
             root.post {
+                if (longDeviceContainer.childCount > 0) return@post
                 val height = root.height
                 val width = root.width
+                if (height <= 0 || width <= 0) return@post
 
                 Timber.d("speedometer deviceId = ${combinedSpeedometer.deviceId}")
 
                 val multiplier = (width.toFloat() - 20.dpToPx) / height.toFloat()
+                if (multiplier <= 0) return@post
 
                 val xWidth = width / CELL_COUNT
-                val xHeight = height / (CELL_COUNT / multiplier).toInt()
+                val cellDivisor = (CELL_COUNT / multiplier).toInt()
+                if (cellDivisor <= 0) return@post
+
+                val xHeight = height / cellDivisor
 
                 longDeviceContainer.setMarginTop((xWidth * 0.72f).toInt())
                 shortDeviceContainer.setMarginTop((xWidth * 0.25f).toInt())
 
 
                 deviceClock = ClockDevice(requireContext()).apply {
-                    layoutParams = LinearLayout.LayoutParams(xWidth * 8, xHeight * 4).apply {
+                    layoutParams = LinearLayout.LayoutParams(xWidth * 9, xHeight * 4).apply {
                         weight = 1f
                     }
 
                 }
 
                 consumption = ConsumptionDevice(requireContext()).apply {
-                    layoutParams = LinearLayout.LayoutParams(xWidth * 8, xHeight * 4).apply {
+                    layoutParams = LinearLayout.LayoutParams(xWidth * 9, xHeight * 4).apply {
                         weight = 1f
                     }
                 }
 
                 voltDevice = DeviceImageMini(requireContext()).apply {
-                    deviceId = PID.VOLTAGE.command
-                    layoutParams = LinearLayout.LayoutParams((xWidth * 3.5).toInt(), xHeight * 4)
+                    deviceId = "ATRV"
+                    layoutParams = LinearLayout.LayoutParams((xWidth * 4.2).toInt(), xHeight * 4)
                 }
 
                 coolantTempDevice = DeviceImageMini(requireContext()).apply {
-                    deviceId = PID.ENGINE_COOLANT_TEMP.command
-                    layoutParams = LinearLayout.LayoutParams((xWidth * 3.5).toInt(), xHeight * 4)
+                    deviceId = "0105"
+                    layoutParams = LinearLayout.LayoutParams((xWidth * 4.2).toInt(), xHeight * 4)
                 }
 
                 oilTempDevice = DeviceImageMini(requireContext()).apply {
-                    deviceId = PID.ENGINE_OIL_TEMP.command
-                    layoutParams = LinearLayout.LayoutParams((xWidth * 3.5).toInt(), xHeight * 4)
+                    deviceId = "015C"
+                    layoutParams = LinearLayout.LayoutParams((xWidth * 4.2).toInt(), xHeight * 4)
                 }
 
 
                 tempDevice = DeviceImageMini(requireContext()).apply {
-                    deviceId = PID.INTAKE_AIR_TEMP.command
+                    deviceId = "010F"
                     layoutParams = LinearLayout.LayoutParams((xWidth * 3.5).toInt(), xHeight * 4)
                 }
-
 
                 longDeviceContainer.addView(deviceClock)
                 longDeviceContainer.addView(consumption)
 
                 shortDeviceContainer.addView(voltDevice)
                 shortDeviceContainer.addView(oilTempDevice)
-                shortDeviceContainer.addView(tempDevice)
                 shortDeviceContainer.addView(coolantTempDevice)
+                shortDeviceContainer.addView(tempDevice)
 
                 devices = listOf(
                     deviceClock,
@@ -133,6 +222,16 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                     tempDevice,
                     coolantTempDevice
                 )
+                updateUnits()
+
+                lifecycleScope.launch {
+                    if (viewModel.isFirstRun) {
+                        delay(300.milliseconds)
+                        combinedSpeedometer.startStartupAnimation()
+                        consumption.startStartupAnimation()
+                        viewModel.isFirstRun = false
+                    }
+                }
             }
         }
     }

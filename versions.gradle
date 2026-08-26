@@ -1,0 +1,20 @@
+def computeVersionCode() {
+    return versionMajor * 1000000 + versionMinor * 10000 + versionPatch * 100 + versionBuild
+}
+
+def computeVersionName() {
+    return "${versionMajor}.${versionMinor}.${versionPatch} (${computeVersionCode()})"
+}
+
+// up versionMinor or versionMajor if you want use AppUpdateType.IMMEDIATE
+// up versionPatch if you want use AppUpdateType.FLEXIBLE
+// https://developer.android.com/guide/app-bundle/in-app-updates
+
+ext {
+    versionMajor = 1
+    versionMinor = 0
+    versionPatch = 0
+    versionBuild = 1
+    computeVersionCode = this.&computeVersionCode
+    computeVersionName = this.&computeVersionName
+}

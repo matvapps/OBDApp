@@ -6,7 +6,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -19,9 +18,6 @@ import com.matvappstudio.obdapp.dashboarddevices.components.Indicators.NoIndicat
 
 public class NewTachometer extends Tachometer {
 
-    private Path smallMarkPath = new Path(),
-            middleMarkPath = new Path(),
-            bigMarkPath = new Path();
     private Paint speedometerPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
             speedometerTopArcPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
             speedometerLightArcPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -83,8 +79,6 @@ public class NewTachometer extends Tachometer {
         speedometerPaint.setStyle(Paint.Style.STROKE);
         speedometerTopArcPaint.setStyle(Paint.Style.STROKE);
         speedometerLightArcPaint.setStyle(Paint.Style.STROKE);
-
-//        speedometerPaint.setStrokeCap(Paint.Cap.ROUND);
 
         bigMarkPaint.setStyle(Paint.Style.STROKE);
         bigMarkPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -152,9 +146,6 @@ public class NewTachometer extends Tachometer {
         speedometerTopArcPaint.setStrokeCap(Paint.Cap.ROUND);
         speedometerTopArcPaint.setStrokeWidth(getRingWidth() * 0.35f);
         speedometerTopArcPaint.setShader(updateSweepForTopArc());
-
-//        speedometerLightArcPaint.setStrokeWidth(getRingWidth() * 2.85f);
-//        speedometerLightArcPaint.setShader(updateSweepForWhiteArc());
         updateBackgroundBitmap();
 
         smallMarkPaint.setColor(Color.parseColor("#2F3E3C"));
@@ -168,102 +159,11 @@ public class NewTachometer extends Tachometer {
         initDraw();
 
         canvas.drawArc(speedometerRect, getStartDegree(), getEndDegree() - getStartDegree() , false, speedometerPaint);
-//        canvas.drawArc(speedometerTopArc, getStartDegree(), getEndDegree() - getStartDegree() , false, speedometerTopArcPaint);
-//        canvas.drawArc(speedometerLightArc, getStartDegree() - 1f, getEndDegree() - getStartDegree(), false, speedometerLightArcPaint);
-
-//        if (withPointer) {
-//            canvas.save();
-//            canvas.rotate(90 + getDegree(), getSize() * .5f, getSize() * .5f);
-//            canvas.drawCircle(getSize() * .5f, getRingWidth() * .5f + dpTOpx(8) + getPadding()
-//                    , getRingWidth() * .5f + dpTOpx(8), pointerBackPaint);
-//            canvas.drawCircle(getSize() * .5f, getRingWidth() * .5f + dpTOpx(8) + getPadding()
-//                    , getRingWidth() * .5f + dpTOpx(1), pointerPaint);
-//            canvas.restore();
-//        }
-
-        drawSpeedUnitText(canvas);
-
-
-//        drawIndicator(canvas);
-
-//        int c = getCenterCircleColor();
-//        circlePaint.setColor(Color.argb(120, Color.red(c), Color.green(c), Color.blue(c)));
-//        canvas.drawCircle(getSize() *.5f, getSize() *.5f, getWidthPa()/14f, circlePaint);
-//        circlePaint.setColor(c);
-//        canvas.drawCircle(getSize() *.5f, getSize() *.5f, getWidthPa()/22f, circlePaint);
-
-//        drawNotes(canvas);
     }
 
     @Override
     protected void updateBackgroundBitmap() {
         Canvas c = createBackgroundBitmapCanvas();
-//        initDraw();
-
-//        smallMarkPath.reset();
-//        smallMarkPath.moveTo(getSize() * .5f, getPadding());
-//        smallMarkPath.lineTo(getSize() * .5f, getPadding() + getSize() / 50f);
-//
-//        middleMarkPath.reset();
-//        middleMarkPath.moveTo(getSize() * .5f, 30);
-//        middleMarkPath.lineTo(getSize() * .5f, 30 + getSize() / 35f);
-//
-//        bigMarkPath.reset();
-//        bigMarkPath.moveTo(getSize() * .5f, 30);
-//        bigMarkPath.lineTo(getSize() * .5f, 30 + getSize() / 15f);
-//
-//
-//        c.save();
-//        c.rotate(90f + getStartDegree(), getSize() * .5f, getSize() * .5f);
-//
-//        float everyDegree = (getEndDegree() - getStartDegree()) / ((getTickNumber() - 1) * 10);
-//        float everyTick = (getEndDegree() - getStartDegree()) / (getTickNumber() - 1) / 2;
-//
-//
-//        int drawedBigMarks = 0;
-//        int drawedMarks = 0;
-//        for (float i = getStartDegree(); i < getEndDegree() + everyDegree; i += everyDegree) {
-////        for (int i = 0; i < getTickNumber(); i++) {
-//            if (i != getStartDegree())
-//                c.rotate(everyDegree, getSize() * .5f, getSize() * .5f);
-//
-//            if (drawedMarks == ((getTickNumber() - 1) * 10) - 20) {
-//                middleMarkPaint.setColor(Color.parseColor("#D50000"));
-//                smallMarkPaint.setColor(Color.parseColor("#A1D50000"));
-//            }
-//
-//            if ((i - getStartDegree()) % everyTick != 0) {
-//
-////                c.drawPath(smallMarkPath, smallMarkPaint);
-//
-//            } else {
-//                drawedBigMarks++;
-//                float position = getDegreeAtSpeed(getCurrentSpeed());
-//                Log.d("NewSpeedometerTacho", "pos = " + position);
-//                Log.d("NewSpeedometerTacho", "i = " + i);
-//
-//                if (drawedBigMarks % 2 == 0) {
-//                    c.drawPath(middleMarkPath, middleMarkPaint);
-//                } else {
-//
-//                    if (i <= position && position >= (getStartDegree() + 2)) {
-//                        bigMarkPaint.setColor(Color.parseColor("#00FFD1"));
-//                    } else {
-//                        bigMarkPaint.setColor(Color.parseColor("#2F3E3C"));
-//                    }
-//                    c.drawPath(bigMarkPath, bigMarkPaint);
-//
-//                }
-//            }
-//
-//            drawedMarks++;
-//        }
-//        c.restore();
-
-//        if (getTickNumber() > 0)
-//            drawTicks(c);
-//        else
-//            drawDefMinMaxSpeedPosition(c);
     }
 
     private SweepGradient updateSweepForTopArc() {
@@ -328,121 +228,4 @@ public class NewTachometer extends Tachometer {
         pointerBackPaint.setShader(pointerGradient);
     }
 
-    public int getSpeedometerColor() {
-        return speedometerColor;
-    }
-
-    public void setSpeedometerColor(int speedometerColor) {
-        this.speedometerColor = speedometerColor;
-        invalidate();
-    }
-
-    public int getPointerColor() {
-        return pointerColor;
-    }
-
-    public void setPointerColor(int pointerColor) {
-        this.pointerColor = pointerColor;
-        pointerPaint.setColor(pointerColor);
-        updateRadial();
-        invalidate();
-    }
-
-    public int getCenterCircleColor() {
-        return circlePaint.getColor();
-    }
-
-    /**
-     * change the color of the center circle (if exist),
-     * <b>this option is not available for all Speedometers</b>.
-     *
-     * @param centerCircleColor new color.
-     */
-    public void setCenterCircleColor(int centerCircleColor) {
-        circlePaint.setColor(centerCircleColor);
-        if (!isAttachedToWindow())
-            return;
-        invalidate();
-    }
-
-    public boolean isWithPointer() {
-        return withPointer;
-    }
-
-    /**
-     * enable to draw circle pointer on speedometer arc.<br>
-     * this will not make any change for the Indicator.
-     *
-     * @param withPointer true: draw the pointer,
-     *                    false: don't draw the pointer.
-     */
-    public void setWithPointer(boolean withPointer) {
-        this.withPointer = withPointer;
-        if (!isAttachedToWindow())
-            return;
-        invalidate();
-    }
-
-    /**
-     * this Speedometer doesn't use this method.
-     *
-     * @return {@code Color.TRANSPARENT} always.
-     */
-    @Deprecated
-    @Override
-    public int getLowSpeedColor() {
-        return 0;
-    }
-
-    /**
-     * this Speedometer doesn't use this method.
-     *
-     * @param lowSpeedColor nothing.
-     */
-    @Deprecated
-    @Override
-    public void setLowSpeedColor(int lowSpeedColor) {
-    }
-
-    /**
-     * this Speedometer doesn't use this method.
-     *
-     * @return {@code Color.TRANSPARENT} always.
-     */
-    @Deprecated
-    @Override
-    public int getMediumSpeedColor() {
-        return 0;
-    }
-
-    /**
-     * this Speedometer doesn't use this method.
-     *
-     * @param mediumSpeedColor nothing.
-     */
-    @Deprecated
-    @Override
-    public void setMediumSpeedColor(int mediumSpeedColor) {
-    }
-
-    /**
-     * this Speedometer doesn't use this method.
-     *
-     * @return {@code Color.TRANSPARENT} always.
-     */
-    @Deprecated
-    @Override
-    public int getHighSpeedColor() {
-        return 0;
-    }
-
-    /**
-     * this Speedometer doesn't use this method.
-     *
-     * @param highSpeedColor nothing.
-     */
-    @Deprecated
-    @Override
-    public void setHighSpeedColor(int highSpeedColor) {
-    }
 }

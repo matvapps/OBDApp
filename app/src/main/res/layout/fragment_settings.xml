@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintTop_toTopOf="parent"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="16dp">
+
+        <!-- BASIC GROUP -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/montserrat_bold"
+            android:text="@string/settings_basic"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:layout_marginBottom="16dp"/>
+
+        <LinearLayout
+            android:id="@+id/btn_language"
+            style="@style/SettingsRow">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_language" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="@string/settings_language" />
+
+            <TextView
+                android:id="@+id/txtv_current_language"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="English"
+                android:textColor="@color/colorGray"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_pid_sets"
+            style="@style/SettingsRow">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_pid_sets" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="@string/settings_pid_sets" />
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_next"
+                app:tint="@color/colorGray" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingsRow">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_autorun" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="@string/settings_auto_run" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_auto_run"
+                style="@style/SettingsSwitchStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+<!--        &lt;!&ndash; FEATURES GROUP &ndash;&gt;-->
+<!--        <TextView-->
+<!--            android:layout_width="match_parent"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:fontFamily="@font/montserrat_bold"-->
+<!--            android:text="@string/settings_features"-->
+<!--            android:textColor="@color/white"-->
+<!--            android:layout_marginTop="24dp"-->
+<!--            android:layout_marginBottom="16dp"-->
+<!--            android:textSize="18sp" />-->
+
+        <LinearLayout
+            android:id="@+id/btn_units"
+            style="@style/SettingsRow">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_units" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="@string/settings_units" />
+
+            <TextView
+                android:id="@+id/txtv_current_units"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/settings_units_metric"
+                android:textColor="@color/colorGray"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- NOTIFICATION GROUP -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/montserrat_bold"
+            android:text="@string/settings_notification"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="16dp"/>
+
+        <LinearLayout style="@style/SettingsRow">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_push_on" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="@string/settings_pop_up_notification" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_notifications"
+                style="@style/SettingsSwitchStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingsRow"
+            android:visibility="gone">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_sound_on" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="@string/settings_sound" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_sound"
+                style="@style/SettingsSwitchStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_support"
+            style="@style/SettingsRow">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_message_support" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="@string/settings_support" />
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_next"
+                app:tint="@color/colorGray" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/txtv_version"
+        android:padding="16dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        tools:text="ver 0.0.1-Beta"
+        android:textColor="@color/colorGray"
+        android:layout_marginBottom="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

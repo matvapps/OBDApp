@@ -3,12 +3,15 @@ package com.matvappstudio.obdapp.obd.connect;
 
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
+
+import timber.log.Timber;
 
 import com.matvappstudio.obdapp.obd.OBDReader;
 import com.matvappstudio.obdapp.obd.ObdContract;
@@ -59,7 +62,8 @@ public class BluetoothService {
      * @param handler A Handler to send messages back to the UI Activity
      */
     public BluetoothService(Context context, Handler handler) {
-        mAdapter = BluetoothAdapter.getDefaultAdapter();
+        BluetoothManager bluetoothManager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        mAdapter = bluetoothManager != null ? bluetoothManager.getAdapter() : null;
         mState = STATE_NONE;
         mBTHandler = handler;
         this.context = context;
@@ -78,7 +82,7 @@ public class BluetoothService {
      * @param state An integer defining the current connection state
      */
     private synchronized void setState(int state) {
-        if (D) Log.d(TAG, "setState() " + mState + " -> " + state);
+        if (D) Timber.d("setState() " + mState + " -> " + state);
         mState = state;
 
         // Give the new state to the Handler so the UI Activity can update
@@ -405,7 +409,7 @@ public class BluetoothService {
         private final BluetoothSocket mmSocket;
         private final InputStream mmInStream;
         private final OutputStream mmOutStream;
-        String s, msg;
+        private String msg = "";
 
         public ConnectedThread(BluetoothSocket socket, String socketType) {
             Log.d(TAG, "create ConnectedThread: " + socketType);
@@ -431,17 +435,14 @@ public class BluetoothService {
                 try {
                     byte[] buffer = new byte[1];
                     int bytes = mmInStream.read(buffer, 0, buffer.length);
-                    s = new String(buffer);
-                    for (int i = 0; i < s.length(); i++) {
-                        char x = s.charAt(i);
+                    if (bytes > 0) {
+                        char x = (char) buffer[0];
                         msg = msg + x;
-                        //if (x == 0x3e) {
                         if (msg.contains(">")) {
-                            mBTHandler.obtainMessage(OBDReader.MESSAGE_READ, buffer.length, -1, msg).sendToTarget();
+                            mBTHandler.obtainMessage(OBDReader.MESSAGE_READ, 1, -1, msg).sendToTarget();
                             msg = "";
                         }
                     }
-                    // Do something with the bytes read in. There are bytesRead bytes in tempBuffer.
                 } catch (IOException e) {
                     connectionLost();
                     // Start the service over to restart listening mode
@@ -453,7 +454,7 @@ public class BluetoothService {
 
         public void write(byte[] buffer) {
             try {
-
+                Timber.d("Bluetooth write: " + new String(buffer).trim());
                 byte[] arrayOfBytes = buffer;
                 mmOutStream.write(arrayOfBytes);
                 mmOutStream.flush();

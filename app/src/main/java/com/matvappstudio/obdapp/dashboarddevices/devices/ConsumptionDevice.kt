@@ -9,8 +9,7 @@ import com.matvappstudio.obdapp.dashboarddevices.base.ComplexDashboardPagerDevic
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
 import com.matvappstudio.obdapp.databinding.LayoutConsumptionBinding
-import com.matvappstudio.obdapp.obd.models.PID
-import timber.log.Timber
+import java.util.Locale
 
 class ConsumptionDevice : ComplexDashboardPagerDevice {
 
@@ -35,6 +34,7 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
 
     override var deviceSize: DeviceSize = DeviceSize.Size6x6()
 
+    var isMetric: Boolean = true
 
     // Natural gas: 17.2
     //Gasoline: 14.7
@@ -59,32 +59,44 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
 
 
     private fun calcConsumption(maf: Float, speed: Float) {
-        if (maf == 0f || speed == 0f) return
+        if (maf <= 0f) {
+            binding.txtvTextValue.text = "0.00"
+            binding.progressBar.progress = 0
+            return
+        }
 
-        Timber.d("calcConsumption() -> maf = $maf, speed = $speed")
-        val litresInSecond = maf * (1f / 14.7f) * (1f / 750f) // Fuel consumption in L/s
-        Timber.d("calcConsumption() -> $litresInSecond l/s")
-        val kmPerSecond = speed * (1f / 3600f) // Speed in Km/s
-        Timber.d("calcConsumption() -> $kmPerSecond km/s")
+        // Convert back to metric for base calculation if they were imperial
+        val mMaf = if (isMetric) maf.toDouble() else maf.toDouble() / 0.132277
+        val mSpeed = if (isMetric) speed.toDouble() else speed.toDouble() / 0.621371
 
+        val airFuelRatio = 14.7 
+        val gasolineDensity = 750.0 // g/L
+        
+        val litresPerHour = (mMaf * 3600.0) / (airFuelRatio * gasolineDensity)
 
-        val litresPerKm = litresInSecond / kmPerSecond // L/Km
-
-        val progress = (litresPerKm * 100) / 20f
-
-        val newProgress = binding.progressBar.max * progress
-        binding.progressBar.progress = newProgress.toInt()
-        binding.txtvTextValue.text = String.format("%.2f", litresPerKm * 100)
-
-        Timber.d("calcConsumption = $litresPerKm")
-        Timber.d("calcConsumption = ${litresPerKm * 100}")
-
-
+        if (mSpeed < 1.0) {
+            // Stationary: L/h or gal/h
+            val displayValue = if (isMetric) litresPerHour else litresPerHour * 0.264172
+            binding.txtvUnit.text = if (isMetric) "l/h" else "gal/h"
+            binding.txtvTextValue.text = String.format(Locale.US, "%.2f", displayValue)
+            binding.progressBar.progress = ((displayValue / 5.0) * binding.progressBar.max).toInt().coerceIn(0, binding.progressBar.max)
+        } else {
+            // Moving: L/100km or MPG
+            val litresPer100km = (litresPerHour / mSpeed) * 100.0
+            val displayValue = if (isMetric) litresPer100km else 235.215 / litresPer100km
+            
+            binding.txtvUnit.text = deviceUnit // Restore original unit (l/100km or mpg)
+            binding.txtvTextValue.text = String.format(Locale.US, "%.2f", displayValue)
+            
+            val progressVal = if (isMetric) litresPer100km else 235.215 / displayValue
+            val progress = (progressVal / 20.0).coerceIn(0.0, 1.0)
+            binding.progressBar.progress = (binding.progressBar.max * progress).toInt()
+        }
     }
 
 
     override fun setValue(pid: String, value: Float) {
-        if (pid == PID.VEHICLE_SPEED.command) {
+        if (pid == "010D") {
             this.speed = value
             if (waitForSpeed) {
                 calcConsumption(maf, speed)
@@ -94,7 +106,7 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
 
             waitForSpeed = false
 
-        } else if (pid == PID.MAF_AIR_FLOW.command) {
+        } else if (pid == "0110") {
             this.maf = value
             if (waitForMaf) {
                 calcConsumption(maf, speed)
@@ -111,6 +123,12 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
             field = value
         }
 
+    override var deviceUnit: String = "l/100km"
+        set(value) {
+            field = value
+            binding.txtvUnit.text = value
+        }
+
     override fun getDeviceSizes() =
         listOf(
             DeviceSize(8, 4, context.getString(R.string.device_size_medium_title)),
@@ -118,8 +136,8 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
         )
 
     override fun getUsedPids() = listOf(
-        PID.VEHICLE_SPEED.command,
-        PID.MAF_AIR_FLOW.command
+        "010D",
+        "0110"
     )
 
     override fun getDeviceType() = DeviceType.COMBINED_SPEEDOMETER
@@ -130,5 +148,24 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
         }
     }
 
-
+    fun startStartupAnimation() {
+        val animator = android.animation.ValueAnimator.ofInt(0, binding.progressBar.max)
+        animator.duration = 1200
+        animator.interpolator = android.view.animation.DecelerateInterpolator()
+        animator.addUpdateListener { animation ->
+            binding.progressBar.progress = animation.animatedValue as Int
+        }
+        animator.addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                val backAnimator = android.animation.ValueAnimator.ofInt(binding.progressBar.max, 0)
+                backAnimator.duration = 1000
+                backAnimator.interpolator = android.view.animation.AccelerateInterpolator()
+                backAnimator.addUpdateListener { anim ->
+                    binding.progressBar.progress = anim.animatedValue as Int
+                }
+                backAnimator.start()
+            }
+        })
+        animator.start()
+    }
 }

@@ -1,0 +1,6 @@
+"Name","ShortName","ModeAndPID","Equation","Min Value","Max Value","Units","Header"
+"Engine Oil Temp","Oil T","2211F1","A-50","-40","200","°C","7E0"
+"DPF Soot Level","Soot %","22114D","A","0","100","%","7E0"
+"DPF Soot Mass","Soot g","018B","(100/255)*C","0","100","g","Auto"
+"Regen Count","Regen","221157","(A*256)+B","0","1000","count","7E0"
+"Fuel Rail Pressure","Fuel P","21A1","(A*256+B)/10","0","2000","bar","7E0"

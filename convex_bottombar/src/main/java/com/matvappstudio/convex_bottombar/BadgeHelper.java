@@ -20,7 +20,7 @@ import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.OvalShape;
 import android.os.Build;
 import android.view.View;
-import android.widget.RelativeLayout;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
@@ -36,7 +36,7 @@ class BadgeHelper {
      * @param view      target badge
      * @param badgeItem BadgeItem object
      */
-    static void showBadge(RelativeLayout view, BadgeItem badgeItem, boolean shouldShowBadgeWithNinePlus) {
+    static void showBadge(FrameLayout view, BadgeItem badgeItem, boolean shouldShowBadgeWithNinePlus) {
 
         Utils.changeViewVisibilityVisible(view);
         TextView badgeTextView = (TextView) view.findViewById(R.id.badge_text_view);
@@ -86,7 +86,7 @@ class BadgeHelper {
      * @param view      target budge
      * @param badgeItem BadgeItem object
      */
-    static void forceShowBadge(RelativeLayout view, BadgeItem badgeItem, boolean shouldShowBadgeWithNinePlus) {
+    static void forceShowBadge(FrameLayout view, BadgeItem badgeItem, boolean shouldShowBadgeWithNinePlus) {
         Utils.changeViewVisibilityVisible(view);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
             view.setBackground(makeShapeDrawable(badgeItem.getBadgeColor()));
@@ -108,8 +108,8 @@ class BadgeHelper {
      */
     static ShapeDrawable makeShapeDrawable(int color) {
         ShapeDrawable badgeBackground = new ShapeDrawable(new OvalShape());
-        badgeBackground.setIntrinsicWidth(10);
-        badgeBackground.setIntrinsicHeight(10);
+        badgeBackground.setIntrinsicWidth(3);
+        badgeBackground.setIntrinsicHeight(3);
         badgeBackground.getPaint().setColor(color);
         return badgeBackground;
     }

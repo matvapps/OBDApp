@@ -7,7 +7,7 @@ import android.view.LayoutInflater
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
-import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize.*
+import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize.Size4x4
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
 import com.matvappstudio.obdapp.databinding.LayoutDigitalDeviceBinding
 
@@ -35,7 +35,6 @@ class DigitalDevice : DashboardPagerDevice {
             field = value
             binding.txtvUnit.text = value
         }
-    override var deviceId: String = ""
     override var title: String = ""
         set(value) {
             field = value

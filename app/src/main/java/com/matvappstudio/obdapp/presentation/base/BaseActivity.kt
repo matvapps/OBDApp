@@ -3,6 +3,7 @@ package com.matvappstudio.obdapp.presentation.base
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -20,7 +21,7 @@ import timber.log.Timber
 
 abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
-    protected val baseBinding by viewBinding(ActivityBaseBinding::inflate)
+    val baseBinding by viewBinding(ActivityBaseBinding::inflate)
     protected lateinit var binding: VB
     protected val handler = Handler(Looper.getMainLooper())
 
@@ -28,7 +29,13 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         baseBinding.toolbar.txtvTitle.text = title
     }
 
-    abstract fun showBluetoothBtn(): Boolean
+    val btnAction: ImageView
+        get() = baseBinding.toolbar.btnAction
+
+    val btnAction2: ImageView
+        get() = baseBinding.toolbar.btnAction2
+
+    abstract fun showActionBtn(): Boolean
     abstract fun withGoBack(): Boolean
     abstract fun useToolbar(): Boolean
     abstract fun getViewBinding(): VB
@@ -40,16 +47,16 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
         makeStatusBarTransparent()
         changeStatusBarContrastStyle(true)
+
         setContentView(baseBinding.root)
 
         binding = getViewBinding()
-//        binding.root.setPadding(0, 20.dpToPx, 0, 0)
 
         baseBinding.apply {
             toolbar.root.makeVisibleOrGone(useToolbar())
             container.addView(binding.root)
 
-            toolbar.btnBluetooth.makeVisibleOrInvisible(showBluetoothBtn())
+            toolbar.btnAction.makeVisibleOrInvisible(showActionBtn())
 
             if (withGoBack()) {
                 toolbar.btnMain.setImageResource(R.drawable.ic_btn_back)
@@ -67,9 +74,7 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     abstract fun setUp()
 
     fun goBack() {
-        handler.postDelayed({
-            onBackPressedDispatcher.onBackPressed()
-        }, 500)
+        onBackPressedDispatcher.onBackPressed()
     }
 
     inner class ActivityObserver(val className: String) : DefaultLifecycleObserver {

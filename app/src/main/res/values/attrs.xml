@@ -23,6 +23,7 @@
         <attr name="dd_speedTextSize" format="dimension" />
         <!--<attr name="dd_textSize" format="dimension" />-->
         <attr name="dd_unit" format="string" />
+        <attr name="dd_gauge_title" format="string" />
         <attr name="dd_use_unit" format="boolean"/>
 
         <attr name="dd_unitTextSize" format="dimension"/>
@@ -130,6 +131,14 @@
         <attr name="dd_deviceColor" />
         <attr name="dd_pointerColor" format="color"/>
         <attr name="dd_withPointer" format="boolean"/>
+    </declare-styleable>
+
+    <declare-styleable name="CustomProgressBar">
+        <attr name="cpb_with_titles" format="boolean"/>
+        <attr name="cpb_type" format="enum">
+            <enum name="STAIRCASE" value="0" />
+            <enum name="JAGGED" value="1" />
+        </attr>
     </declare-styleable>
 
 

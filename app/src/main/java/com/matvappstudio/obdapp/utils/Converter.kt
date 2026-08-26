@@ -1,8 +1,8 @@
 package com.matvappstudio.obdapp.utils
 
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
-import com.matvappstudio.obdapp.dragndroppager.DND.DNDItem
-import com.matvappstudio.obdapp.models.DashboardDevice
+import com.matvappstudio.obdapp.dragndroppager.DNDItem
+import com.matvappstudio.obdapp.domain.model.DashboardDevice
 
 object Converter {
 
@@ -20,7 +20,7 @@ object Converter {
             unit = unit
         )
 
-    fun DashboardDevice.toDNDItem() =
+    fun DashboardDevice.toDndItem(isMetric: Boolean = true) =
         DNDItem(
             itemId = id,
             title = title,
@@ -31,7 +31,7 @@ object Converter {
             deviceType = deviceType,
             page_num = pageNum,
             deviceId = deviceId,
-            unit = unit
+            unit = PidUtility.getPidObj(deviceId)?.getUnitLabel(isMetric) ?: unit
         )
 
 

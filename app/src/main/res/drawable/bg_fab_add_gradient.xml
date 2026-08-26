@@ -20,18 +20,20 @@
                 <shape android:shape="oval">
                     <gradient
                         android:type="linear"
-                        android:angle="0"
-                        android:startColor="#BA8FFF"
-                        android:endColor="#57009C" />
+                        android:angle="60"
+                        android:startColor="@color/colorAccent"
+                        android:endColor="@color/colorAccentDark" />
+<!--                        android:startColor="#FF4D00"-->
+<!--                        android:endColor="#FF0000" />-->
                 </shape>
 
             </item>
             <item android:gravity="center"
                 android:drawable="@drawable/ic_plus"
-                android:left="18dp"
-                android:right="18dp"
-                android:top="18dp"
-                android:bottom="18dp">
+                android:left="3dp"
+                android:right="3dp"
+                android:top="3dp"
+                android:bottom="3dp">
 
             </item>
 

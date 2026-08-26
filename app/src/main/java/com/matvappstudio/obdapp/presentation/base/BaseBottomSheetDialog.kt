@@ -3,8 +3,6 @@ package com.matvappstudio.obdapp.presentation.base
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +12,8 @@ import android.view.Window
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.graphics.toColorInt
 import androidx.fragment.app.FragmentManager
 import androidx.viewbinding.ViewBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -23,7 +23,6 @@ import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.databinding.DialogBaseBottomSheetBinding
 import com.matvappstudio.obdapp.utils.dpToPx
 import com.matvappstudio.obdapp.utils.viewLifecycle
-import kotlinx.coroutines.MainScope
 
 abstract class BaseBottomSheetDialog<VB : ViewBinding> : BottomSheetDialogFragment() {
 
@@ -36,6 +35,8 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding> : BottomSheetDialogFragme
     abstract fun getDialogTag(): String?
     open fun useDim(): Boolean = false
 
+    open fun getStandardHeight(): Int = 400.dpToPx
+
     abstract fun setUp()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -43,9 +44,6 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding> : BottomSheetDialogFragme
         mDialog = dialog
 
         val view = View.inflate(requireContext(), R.layout.dialog_base_bottom_sheet, null)
-//        val rootView = LayoutInflater.from(context)
-//            .inflate(getLayoutResId(), null, false)
-
         rootBinding = DialogBaseBottomSheetBinding.bind(view)
         binding = getViewBinding()
         rootBinding.container.addView(binding.root)
@@ -60,26 +58,26 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding> : BottomSheetDialogFragme
             mDialog.window?.setDimAmount(0f)
         }
 
-        setStatusBarColorIfPossible(Color.WHITE)
+        setNavigationBarColorIfPossible("#FF2C3735".toColorInt())
 
         mDialog.window?.setBackgroundDrawable(
-            ColorDrawable(
-                Color.TRANSPARENT
-            )
+            Color.TRANSPARENT.toDrawable()
         )
 
         val animation = (rootBinding.lineExpand.background as AnimatedVectorDrawable)
         animation.reset()
 
         behavior = BottomSheetBehavior.from(view.parent as View)
-        behavior.peekHeight = 300.dpToPx
+        behavior.peekHeight = getStandardHeight()
         behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onStateChanged(bottomSheet: View, newState: Int) {
+                bottomSheet.setPadding(0, 0, 0, 0)
                 if (newState == BottomSheetBehavior.STATE_EXPANDED) {
 //                    setStatusBarColorIfPossible(Color.WHITE)
-                    (rootBinding.parent as View).setBackgroundColor(Color.parseColor("#FF2C3735"))
+                    (rootBinding.parent as View).setBackgroundColor("#FF2C3735".toColorInt())
                     val animation = (rootBinding.lineExpand.background as AnimatedVectorDrawable)
                     animation.start()
+                    setStatusBarColorIfPossible("#FF2C3735".toColorInt())
 //                    rootBinding.lineExpand.postDelayed({
 //                        rootBinding.lineExpand.setBackgroundResource(R.drawable.ellipse_smooth_anim_reverse)
 //                    }, 1000)
@@ -87,7 +85,7 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding> : BottomSheetDialogFragme
                 } else {
                     val animation = (rootBinding.lineExpand.background as AnimatedVectorDrawable)
                     animation.reset()
-//                    setStatusBarColorIfPossible(Color.TRANSPARENT)
+                    setStatusBarColorIfPossible(Color.TRANSPARENT)
                     (rootBinding.parent as View).background = ContextCompat.getDrawable(
                         requireContext(),
                         R.drawable.bg_base_bottom_sheet
@@ -128,10 +126,13 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding> : BottomSheetDialogFragme
     }
 
     protected fun setStatusBarColorIfPossible(color: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            mDialog.window!!.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-            mDialog.window!!.statusBarColor = color
-        }
+        mDialog.window!!.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        mDialog.window!!.statusBarColor = color
+    }
+
+    protected fun setNavigationBarColorIfPossible(color: Int) {
+        mDialog.window?.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        mDialog.window?.navigationBarColor = color
     }
 
     override fun onActivityCreated(arg0: Bundle?) {
@@ -152,6 +153,10 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding> : BottomSheetDialogFragme
 
     fun show(fragmentManager: FragmentManager) {
         super.show(fragmentManager, getDialogTag())
+    }
+
+    fun dismissDialog() {
+        dismissAllowingStateLoss()
     }
 
 }
