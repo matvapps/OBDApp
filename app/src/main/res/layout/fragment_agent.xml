@@ -15,6 +15,13 @@
         android:paddingBottom="0dp"
         tools:listitem="@layout/item_chat_agent" />
 
+<!--    <ImageView-->
+<!--        android:id="@+id/btn_to_start"-->
+<!--        android:layout_width="32dp"-->
+<!--        android:layout_height="32dp"-->
+<!--        android:background=""-->
+<!--        android:src="@drawable/ic_scroll_to_bottom"/>-->
+
     <androidx.cardview.widget.CardView
         android:id="@+id/card_options"
         android:layout_width="match_parent"

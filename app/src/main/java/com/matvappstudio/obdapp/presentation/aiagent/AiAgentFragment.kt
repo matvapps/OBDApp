@@ -55,8 +55,19 @@ class AiAgentFragment : BaseFragment<FragmentAgentBinding>() {
     private lateinit var selectionAdapter: SelectionAdapter
     private lateinit var optionsBehavior: BottomSheetBehavior<View>
     private val selectedIds = mutableSetOf<String>()
+    private var lastMessagesCount = 0
 
     override fun getViewBinding() = FragmentAgentBinding.inflate(layoutInflater)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lastMessagesCount = savedInstanceState?.getInt("last_messages_count") ?: 0
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("last_messages_count", lastMessagesCount)
+    }
 
     override fun onResume() {
         super.onResume()
@@ -165,10 +176,9 @@ class AiAgentFragment : BaseFragment<FragmentAgentBinding>() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    var lastSize = 0
                     viewModel.chatMessages.collectLatest { messages ->
-                        val shouldScroll = messages.size > lastSize
-                        lastSize = messages.size
+                        val shouldScroll = messages.size > lastMessagesCount
+                        lastMessagesCount = messages.size
                         chatAdapter.submitList(messages) {
                             if (shouldScroll && messages.isNotEmpty()) {
                                 binding.recyclerChat.scrollToPosition(0)
