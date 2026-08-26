@@ -1,17 +1,20 @@
 package com.matvappstudio.obdapp.presentation.main.garage
 
 import android.graphics.Color
+import android.os.Build
 import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.matvappstudio.obdapp.R
+import com.matvappstudio.obdapp.data.db.app.entities.CarEntity
 import com.matvappstudio.obdapp.databinding.FragmentMyGarageBinding
 import com.matvappstudio.obdapp.presentation.base.BaseFragment
 import com.matvappstudio.obdapp.presentation.base.startActivityWithFragment
 import com.matvappstudio.obdapp.presentation.main.garage.adapter.MyGarageAdapter
 import com.matvappstudio.obdapp.presentation.main.garage.add_car.AddCarFragment
+import com.matvappstudio.obdapp.presentation.main.garage.add_car.AddCarFragment.Companion.ARG_CAR_ENTITY
 import com.matvappstudio.obdapp.utils.preventMultiTap
 import com.matvappstudio.obdapp.utils.view.BaseDeleteTouchHelper
 import kotlinx.coroutines.flow.combine
@@ -47,7 +50,7 @@ class MyGarageFragment : BaseFragment<FragmentMyGarageBinding>() {
                 startActivityWithFragment(
                     AddCarFragment::class.java,
                     title = getString(R.string.update_car_profile),
-                    bundle = bundleOf("arg_car_entity" to it)
+                    bundle = bundleOf(ARG_CAR_ENTITY to it)
                 )
             }
 
@@ -61,6 +64,21 @@ class MyGarageFragment : BaseFragment<FragmentMyGarageBinding>() {
             }
 
             observe()
+        }
+
+        val carEntity = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            arguments?.getParcelable(ARG_CAR_ENTITY, CarEntity::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            arguments?.getParcelable(ARG_CAR_ENTITY)
+        }
+
+        carEntity?.let {
+            startActivityWithFragment(
+                AddCarFragment::class.java,
+                title = getString(R.string.update_car_profile),
+                bundle = bundleOf(ARG_CAR_ENTITY to carEntity)
+            )
         }
 
     }

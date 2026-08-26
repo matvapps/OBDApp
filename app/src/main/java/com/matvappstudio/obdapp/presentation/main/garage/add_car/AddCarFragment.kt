@@ -1,15 +1,10 @@
 package com.matvappstudio.obdapp.presentation.main.garage.add_car
 
-import android.content.Context
-import android.graphics.Color
 import android.graphics.PorterDuff
 import android.os.Build
-import android.os.Bundle
-import android.util.Pair
 import android.view.View
 import android.widget.ArrayAdapter
 import androidx.core.content.ContextCompat
-import androidx.core.os.bundleOf
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.chip.Chip
@@ -26,10 +21,9 @@ import com.matvappstudio.obdapp.presentation.main.garage.select_csv.SelectCSVDia
 import com.matvappstudio.obdapp.utils.adapter.RecyclerViewUtils.setUpSimple
 import com.matvappstudio.obdapp.utils.adapter.SRAdapter
 import com.matvappstudio.obdapp.utils.adapter.SelectionType
-import com.matvappstudio.obdapp.utils.dpToPx
+import com.matvappstudio.obdapp.utils.makeGone
+import com.matvappstudio.obdapp.utils.makeVisible
 import com.matvappstudio.obdapp.utils.makeVisibleOrGone
-import com.matvappstudio.obdapp.utils.preventMultiTap
-import com.matvappstudio.obdapp.utils.setMarginTop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,14 +37,19 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
     private val viewModel: MyGarageViewModel by viewModel()
 
     companion object {
-        private const val ARG_CAR_ENTITY = "arg_car_entity"
-        fun newInstance(carEntity: CarEntity? = null) = AddCarFragment().apply {
-            arguments = bundleOf(ARG_CAR_ENTITY to carEntity)
-        }
+        const val ARG_CAR_ENTITY = "arg_car_entity"
     }
 
     private var carEntity: CarEntity? = null
-    private val fuelTypes = listOf("Gasoline", "Diesel", "Electric", "LPG", "CNG")
+    private val fuelTypes by  lazy {
+        listOf(
+            getString(R.string.gasoline),
+            getString(R.string.diesel),
+            getString(R.string.electric),
+            getString(R.string.lpg),
+            getString(R.string.cng)
+        )
+    }
     private val selectedCsvFiles = mutableListOf<String>()
 
     private val carColors by lazy {
@@ -94,7 +93,8 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
         "Ford MSCAN" to "ATZ;ATSPB"
     )
 
-    override fun getViewBinding(): FragmentAddCarBinding = FragmentAddCarBinding.inflate(layoutInflater)
+    override fun getViewBinding(): FragmentAddCarBinding =
+        FragmentAddCarBinding.inflate(layoutInflater)
 
     override fun setUp() {
         carEntity = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -103,6 +103,7 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
             @Suppress("DEPRECATION")
             arguments?.getParcelable(ARG_CAR_ENTITY)
         }
+
 
         if (carEntity != null) {
             selectedColorIndex = if (carEntity!!.carColor in 0..5) carEntity!!.carColor else 0
@@ -114,15 +115,19 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
         setupColors()
         fetchMakes()
 
-        getBaseActivity()?.baseBinding?.container?.setPadding(0, 0, 0, 0)
-
         if (carEntity != null) {
             val car = carEntity!!
             val isDefaultCar = car.id == -1L
-            
+
+            getBaseActivity()?.btnAction?.let { btnAction ->
+                btnAction.setOnClickListener { saveCar() }
+                btnAction.setImageResource(R.drawable.ic_done)
+                btnAction.makeVisible()
+            }
+
             binding.apply {
                 layoutCarInfo.makeVisibleOrGone(!isDefaultCar)
-                
+
                 actMake.setText(car.make, false)
                 actModel.setText(car.model, false)
                 actYear.setText(if (car.year != 0) car.year.toString() else "", false)
@@ -136,6 +141,8 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
                 viewProfModeDisable.makeVisibleOrGone(!car.isProfessionalMode)
                 updateCarImageColor(selectedColorIndex)
                 btnSave.setText(R.string.save)
+
+                btnSave.makeGone()
 
                 selectedCsvFiles.addAll(car.csvFiles ?: emptyList())
                 updateChips()
@@ -167,18 +174,21 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
         }
 
         binding.btnSave.setOnClickListener { saveCar() }
-        
+
         binding.btnResetInit.setOnClickListener {
             binding.actInitString.setText(DEFAULT_INIT_STRING)
         }
 
         binding.btnInitInfo.setOnClickListener {
-            startActivityWithFragment(InitStringInfoFragment::class.java,getString(R.string.titile_init_commands))
+            startActivityWithFragment(
+                InitStringInfoFragment::class.java,
+                getString(R.string.titile_init_commands)
+            )
         }
     }
 
     private fun setupColors() {
-       val adapter =  binding.recyclerColors.setUpSimple(
+        val adapter = binding.recyclerColors.setUpSimple(
             layoutResId = R.layout.item_car_color,
             holderClass = ColorViewHolder::class.java,
             items = carColors.toMutableList(),
@@ -206,7 +216,8 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
         binding.imgCarBrand.setImageResource(drawableRes)
     }
 
-    class ColorViewHolder(view: View, adapter: SRAdapter<Int>) : SRAdapter.SRViewHolder<Int>(view, adapter) {
+    class ColorViewHolder(view: View, adapter: SRAdapter<Int>) :
+        SRAdapter.SRViewHolder<Int>(view, adapter) {
         override fun bindHolder(obj: Int) {
             val itemBinding = ItemCarColorBinding.bind(itemView)
             itemBinding.color.background.setColorFilter(obj, PorterDuff.Mode.SRC_IN)
@@ -224,7 +235,7 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
     }
 
     private fun updateEngineHint(fuelType: String) {
-        binding.tilEngine.hint = if (fuelType == "Electric")
+        binding.tilEngine.hint = if (fuelType == getString(R.string.electric))
             getString(R.string.hint_power)
         else getString(R.string.hint_engine_capacity)
     }
@@ -245,8 +256,8 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
         val currentString = binding.actInitString.text.toString()
         val currentKey = predefinedInitStrings.entries.find { it.value == currentString }?.key
 
-        val items = predefinedInitStrings.keys.map { 
-            SelectionListDialog.SelectionItem(it, it) 
+        val items = predefinedInitStrings.map {
+            SelectionListDialog.SelectionItem(id = it.key, title = it.key, subtitle = it.value)
         }
         SelectionListDialog(
             title = getString(R.string.select_init_string),
@@ -264,14 +275,21 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
     private fun fetchMakes() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val response = URL("https://vpic.nhtsa.dot.gov/api/vehicles/GetAllMakes?format=json").readText()
+                val response =
+                    URL("https://vpic.nhtsa.dot.gov/api/vehicles/GetAllMakes?format=json").readText()
                 val result = Gson().fromJson(response, NhtsaResponse::class.java)
                 val allMakes = result.Results.mapNotNull { it.Make_Name }.sorted()
-                
+
                 val combinedMakes = popularMakes + (allMakes - popularMakes)
 
                 withContext(Dispatchers.Main) {
-                    binding.actMake.setAdapter(ArrayAdapter(requireContext(), R.layout.item_dropdown, combinedMakes))
+                    binding.actMake.setAdapter(
+                        ArrayAdapter(
+                            requireContext(),
+                            R.layout.item_dropdown,
+                            combinedMakes
+                        )
+                    )
                 }
             } catch (e: Exception) {
                 Timber.e(e)
@@ -282,11 +300,18 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
     private fun fetchModels(make: String) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val response = URL("https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/$make?format=json").readText()
+                val response =
+                    URL("https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/$make?format=json").readText()
                 val result = Gson().fromJson(response, NhtsaResponse::class.java)
                 val models = result.Results.mapNotNull { it.Model_Name }.sorted()
                 withContext(Dispatchers.Main) {
-                    binding.actModel.setAdapter(ArrayAdapter(requireContext(), R.layout.item_dropdown, models))
+                    binding.actModel.setAdapter(
+                        ArrayAdapter(
+                            requireContext(),
+                            R.layout.item_dropdown,
+                            models
+                        )
+                    )
                 }
             } catch (e: Exception) {
                 Timber.e(e)

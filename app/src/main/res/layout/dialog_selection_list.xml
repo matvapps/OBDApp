@@ -10,9 +10,9 @@
         android:id="@+id/txtv_dialog_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/montserrat_bold"
+        android:fontFamily="@font/montserrat_semibold"
         android:textColor="@color/white"
-        android:textSize="20sp"
+        android:textSize="18sp"
         android:layout_marginBottom="16dp"
         tools:text="Select Language" />
 

@@ -11,35 +11,37 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.matvappstudio.obdapp.R
+import com.matvappstudio.obdapp.data.db.app.dao.ChatDao
+import com.matvappstudio.obdapp.data.db.app.entities.ChatMessage
+import com.matvappstudio.obdapp.data.db.app.entities.MessageSender
 import com.matvappstudio.obdapp.data.local.prefs.PrefsRepo
 import com.matvappstudio.obdapp.data.local.session.ObdSessionManager
 import com.matvappstudio.obdapp.domain.model.MonitorStatus
 import com.matvappstudio.obdapp.domain.repository.ICarsRepo
+import com.matvappstudio.obdapp.domain.util.IResourceManager
 import com.matvappstudio.obdapp.obd.models.FaultStatus
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.*
 import org.koin.android.ext.android.inject
 import timber.log.Timber
+import java.text.SimpleDateFormat
+import java.util.*
 
 class ObdService : Service(), OnReceiveDataListener, OnReceiveFaultCodeListener {
     private val obdReader: OBDReader by inject()
     private val sessionManager: ObdSessionManager by inject()
     private val prefsRepo: PrefsRepo by inject()
     private val carsRepo: ICarsRepo by inject()
+    private val chatDao: ChatDao by inject()
+    private val resourceManager: IResourceManager by inject()
+    
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var isForeground = false
     private var lastType: String? = null
     private var lastAddr: String? = null
     private var lastName: String? = null
+    private var carChangeJob: Job? = null
     
     companion object {
         private val _obdDataFlow = MutableSharedFlow<Pair<String, String>>(
@@ -103,6 +105,63 @@ class ObdService : Service(), OnReceiveDataListener, OnReceiveFaultCodeListener 
             val channel = NotificationChannel("obd_service", getString(R.string.title_connection), NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
+        observeCarChanges()
+    }
+
+    private fun observeCarChanges() {
+        carChangeJob?.cancel()
+        carChangeJob = serviceScope.launch {
+            prefsRepo.selectedCarIdFlow.collect { carId ->
+                if (obdReader.isConnected()) {
+                    val carName = getCarName(carId)
+                    insertSystemMessage(
+                        resId = R.string.ai_agent_profile_changed,
+                        formatArgs = listOf(carName)
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun getCarName(carId: Long): String {
+        return if (carId != -1L) {
+            try {
+                val car = carsRepo.getCarById(carId)
+                    .firstElement()
+                    .blockingGet()
+                car?.name ?: resourceManager.getString(R.string.car_label_default)
+            } catch (_: Exception) {
+                resourceManager.getString(R.string.car_label_default)
+            }
+        } else {
+            resourceManager.getString(R.string.default_car_profile)
+        }
+    }
+
+    private fun insertSystemMessage(resId: Int, formatArgs: List<String>? = null) {
+        serviceScope.launch {
+            val now = System.currentTimeMillis()
+            val lastMsg = chatDao.getLastMessage()
+            
+            if (lastMsg == null || !isSameDay(lastMsg.timestamp, now)) {
+                val dateText = SimpleDateFormat("dd MMMM", Locale.getDefault()).format(Date(now))
+                chatDao.insertMessage(ChatMessage(sender = MessageSender.SYSTEM, text = dateText))
+            }
+            
+            chatDao.insertMessage(ChatMessage(
+                sender = MessageSender.SYSTEM,
+                resId = resId,
+                formatArgs = formatArgs,
+                timestamp = System.currentTimeMillis() + 10
+            ))
+        }
+    }
+
+    private fun isSameDay(t1: Long, t2: Long): Boolean {
+        val cal1 = Calendar.getInstance().apply { timeInMillis = t1 }
+        val cal2 = Calendar.getInstance().apply { timeInMillis = t2 }
+        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
+                cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -200,6 +259,7 @@ class ObdService : Service(), OnReceiveDataListener, OnReceiveFaultCodeListener 
             
             // Apply custom initialization strings if Professional Mode is enabled
             val selectedCarId = prefsRepo.selectedCarId
+            val carName = getCarName(selectedCarId)
             var customInit: List<String>? = null
             
             if (selectedCarId != -1L) {
@@ -210,6 +270,11 @@ class ObdService : Service(), OnReceiveDataListener, OnReceiveFaultCodeListener 
                     Timber.d("ObdService: Professional Mode ON. Applying custom init: $customInit")
                 }
             }
+            
+            insertSystemMessage(
+                resId = R.string.ai_agent_connected_status,
+                formatArgs = listOf(deviceName, carName)
+            )
             
             obdReader.reset(customInit)
         }
@@ -242,6 +307,7 @@ class ObdService : Service(), OnReceiveDataListener, OnReceiveFaultCodeListener 
             updateNotification(getString(R.string.disconnected))
         }
         _connectionFlow.tryEmit(null)
+        insertSystemMessage(R.string.ai_agent_no_connection)
         serviceScope.launch { _readyFlow.emit(false) }
     }
 

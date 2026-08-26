@@ -14,6 +14,7 @@ import com.matvappstudio.obdapp.presentation.base.BaseContainerActivity
 import com.matvappstudio.obdapp.presentation.base.BaseFragment
 import com.matvappstudio.obdapp.presentation.connect.startConnectActivity
 import com.matvappstudio.obdapp.presentation.dialog.SelectionListDialog
+import com.matvappstudio.obdapp.utils.CustomToast
 import com.matvappstudio.obdapp.utils.adapter.RecyclerViewUtils.setUpSimple
 import com.matvappstudio.obdapp.utils.adapter.SRAdapter
 import com.matvappstudio.obdapp.utils.adapter.SelectionType
@@ -116,6 +117,8 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
         adapter.onClick = { fault ->
             if (isMultiSelectMode) {
                 adapter.toggleSelection(fault)
+            } else {
+                CustomToast.showToast(requireContext(), fault.code)
             }
         }
     }
@@ -174,6 +177,7 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
         super.onResume()
         if (ObdService.connectionFlow.replayCache.firstOrNull() != null) {
             viewModel.getFaults()
+
         }
     }
 

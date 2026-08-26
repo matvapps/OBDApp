@@ -12,7 +12,6 @@ import com.matvappstudio.obdapp.data.db.app.dao.ChatDao
 import com.matvappstudio.obdapp.data.db.app.entities.ChatMessage
 import com.matvappstudio.obdapp.data.db.app.entities.MessageSender
 import com.matvappstudio.obdapp.data.db.app.entities.MessageStatus
-import com.matvappstudio.obdapp.data.local.prefs.PrefsRepo
 import com.matvappstudio.obdapp.data.workers.AnalysisWorker
 import com.matvappstudio.obdapp.domain.model.AnalysisInterval
 import com.matvappstudio.obdapp.domain.model.AnalysisWorkflow
@@ -20,7 +19,6 @@ import com.matvappstudio.obdapp.domain.model.ChatOption
 import com.matvappstudio.obdapp.domain.model.ChatStep
 import com.matvappstudio.obdapp.domain.model.ChatStepId
 import com.matvappstudio.obdapp.domain.model.SelectionItem
-import com.matvappstudio.obdapp.domain.repository.ICarsRepo
 import com.matvappstudio.obdapp.domain.repository.IFaultsRepo
 import com.matvappstudio.obdapp.domain.repository.IPidsRepo
 import com.matvappstudio.obdapp.domain.util.IResourceManager
@@ -31,18 +29,15 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.rxkotlin.addTo
 import io.reactivex.schedulers.Schedulers
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -56,8 +51,6 @@ class AiAgentViewModel(
     private val obdReader: OBDReader,
     private val faultsRepo: IFaultsRepo,
     private val pidsRepo: IPidsRepo,
-    private val carsRepo: ICarsRepo,
-    private val prefsRepo: PrefsRepo,
     private val workManager: WorkManager,
     private val resourceManager: IResourceManager,
     private val decisionTree: AiDecisionTree
@@ -141,69 +134,9 @@ class AiAgentViewModel(
 
     private fun observeConnection() {
         viewModelScope.launch {
-            combine(
-                ObdService.connectionFlow,
-                prefsRepo.selectedCarIdFlow
-            ) { deviceName, _ -> deviceName }.collect { deviceName ->
+            ObdService.connectionFlow.collect { deviceName ->
                 _isConnected.value = deviceName != null
-                updateConnectionStatusMessage(deviceName)
                 refreshDecisionTree()
-            }
-        }
-    }
-
-    private suspend fun getCarName(carId: Long): String = withContext(Dispatchers.IO) {
-        if (carId != -1L) {
-            try {
-                val car = carsRepo.getCarById(carId)
-                    .subscribeOn(Schedulers.io())
-                    .firstElement()
-                    .blockingGet()
-                car?.name ?: resourceManager.getString(R.string.car_profile_default)
-            } catch (_: Exception) {
-                resourceManager.getString(R.string.car_profile_default)
-            }
-        } else {
-            resourceManager.getString(R.string.default_car_profile)
-        }
-    }
-
-    private fun updateConnectionStatusMessage(deviceName: String?) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val carId = prefsRepo.selectedCarId
-            val carName = getCarName(carId)
-
-            val infoText = if (deviceName != null) {
-                resourceManager.getString(R.string.ai_agent_connected_status, deviceName, carName)
-            } else {
-                resourceManager.getString(R.string.ai_agent_no_connection)
-            }
-
-            val lastMsg = chatDao.getLastMessage()
-            
-            if (lastMsg?.sender == MessageSender.SYSTEM && (lastMsg.text == infoText || 
-                (lastMsg.resId == R.string.ai_agent_connected_status && lastMsg.formatArgs?.firstOrNull() == deviceName) ||
-                (lastMsg.resId == R.string.ai_agent_no_connection && deviceName == null))) {
-                lastConnectionInfo = infoText
-                return@launch
-            }
-
-            if (infoText != lastConnectionInfo) {
-                lastConnectionInfo = infoText
-                if (deviceName != null) {
-                    insertMessage(ChatMessage(
-                        sender = MessageSender.SYSTEM, 
-                        resId = R.string.ai_agent_connected_status,
-                        formatArgs = listOf(deviceName, carName),
-                        text = infoText // fallback
-                    ))
-                } else {
-                    insertMessage(ChatMessage(
-                        sender = MessageSender.SYSTEM, 
-                        resId = R.string.ai_agent_no_connection,
-                        text = infoText // fallback
-                    ))
-                }
             }
         }
     }

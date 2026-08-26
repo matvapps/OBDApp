@@ -173,7 +173,8 @@
     <string name="ai_agent_dtc_none_found">No errors found. Your car is in excellent condition!</string>
     <string name="ai_agent_select_dtcs">Select errors for detailed analysis:</string>
     <string name="ai_agent_connected_status">Connected to %1$s with car profile %2$s</string>
-    <string name="ai_agent_no_connection">No connection found</string>
+    <string name="ai_agent_no_connection">Disconnected from adapter</string>
+    <string name="ai_agent_profile_changed">Car profile changed to %1$s</string>
     <string name="ai_agent_connection_lost">Connection lost with vehicle.</string>
     <string name="analysis_remaining_sec">Remaining: %1$d sec</string>
     <string name="analysis_remaining_template">Remaining: %1$s</string>
@@ -243,4 +244,10 @@
     <string name="monitor_status_label">Monitors Status</string>
     <string name="btn_ai_analyze">AI analyze</string>
     <string name="titile_init_commands">Init Commands</string>
+    <string name="label_pro" translatable="false">Pro</string>
+    <string name="gasoline">Gasoline</string>
+    <string name="diesel">Diesel</string>
+    <string name="electric">Electric</string>
+    <string name="lpg">LPG</string>
+    <string name="cng">CNG</string>
 </resources>

@@ -50,7 +50,7 @@ class MonitorStatusDevice : DashboardPagerDevice {
         // Fix: Delegate long click to parent because RecyclerView consumes it
         val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onLongPress(e: MotionEvent) {
-                this@MonitorStatusDevice.performLongClick()
+                (this@MonitorStatusDevice.parent as? View)?.performLongClick() ?: this@MonitorStatusDevice.performLongClick()
             }
         })
 
@@ -64,6 +64,7 @@ class MonitorStatusDevice : DashboardPagerDevice {
 
     override var deviceSize: DeviceSize = DeviceSize.Size8x8()
     override var deviceUnit: String = ""
+    override var deviceId: String = "0101"
     override var title: String = ""
 
     override fun onAttachedToWindow() {

@@ -6,7 +6,7 @@ import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.databinding.DialogSelectionListBinding
-import com.matvappstudio.obdapp.databinding.ItemDeviceTypeBinding
+import com.matvappstudio.obdapp.databinding.ItemSelectionBinding
 import com.matvappstudio.obdapp.presentation.base.BaseBottomSheetDialog
 import com.matvappstudio.obdapp.utils.adapter.SRAdapter
 import com.matvappstudio.obdapp.utils.adapter.SelectionType
@@ -57,13 +57,18 @@ class SelectionListDialog(
         items: MutableList<SelectionItem>
     ) : SRAdapter<SelectionItem>(context, items) {
         override fun getHolderType(obj: SelectionItem): Pair<Class<out SRViewHolder<SelectionItem>>, Int> {
-            return Pair(SelectionViewHolder::class.java, R.layout.item_device_type)
+            return Pair(SelectionViewHolder::class.java, R.layout.item_selection)
         }
     }
 
-    class SelectionViewHolder(view: View, adapter: SRAdapter<SelectionItem>) : SRAdapter.SRViewHolder<SelectionItem>(view, adapter) {
+
+    open class SelectionViewHolder(view: View, adapter: SRAdapter<SelectionItem>) : SRAdapter.SRViewHolder<SelectionItem>(view, adapter) {
         override fun bindHolder(obj: SelectionItem) {
-            ItemDeviceTypeBinding.bind(itemView).apply {
+            ItemSelectionBinding.bind(itemView).apply {
+                obj.subtitle?.let {
+                    subtitle.makeVisible()
+                    subtitle.text = it
+                }
                 text.text = obj.title
                 image.makeGone()
                 val isSelected = adapter.isSelected(obj)
@@ -85,5 +90,5 @@ class SelectionListDialog(
         }
     }
 
-    data class SelectionItem(val id: String, val title: String)
+    open class SelectionItem(val id: String, val title: String, val subtitle: String? = null)
 }

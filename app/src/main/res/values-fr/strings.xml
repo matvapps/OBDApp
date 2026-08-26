@@ -150,7 +150,8 @@
     <string name="ai_agent_dtc_none_found">Aucune erreur trouvée. Votre voiture est en excellent état !</string>
     <string name="ai_agent_select_dtcs">Sélectionnez les erreurs pour une analyse détaillée :</string>
     <string name="ai_agent_connected_status">Connecté à %1$s avec le profil voiture %2$s</string>
-    <string name="ai_agent_no_connection">Aucune connexion trouvée</string>
+    <string name="ai_agent_no_connection">Déconnecté de l\'adaptateur</string>
+    <string name="ai_agent_profile_changed">Profil de voiture changé pour %1$s</string>
     <string name="ai_agent_connection_lost">Connexion perdue avec le véhicule.</string>
     <string name="analysis_remaining_sec">Restant : %1$d sec</string>
     <string name="analysis_remaining_template">Restant : %1$s</string>

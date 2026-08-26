@@ -5,15 +5,6 @@ import androidx.work.WorkManager
 import com.matvappstudio.obdapp.BuildConfig
 import com.matvappstudio.obdapp.data.db.app.AppDatabase
 import com.matvappstudio.obdapp.data.db.obd.ObdDatabase
-import com.matvappstudio.obdapp.obd.OBDReader
-import com.matvappstudio.obdapp.presentation.aiagent.AiAgentViewModel
-import com.matvappstudio.obdapp.presentation.aiagent.AiDecisionTree
-import com.matvappstudio.obdapp.presentation.connect.connection.ConnectionViewModel
-import com.matvappstudio.obdapp.presentation.diagnostic.fault_list.FaultListViewModel
-import com.matvappstudio.obdapp.presentation.main.MainViewModel
-import com.matvappstudio.obdapp.presentation.main.charts.ChartsViewModel
-import com.matvappstudio.obdapp.presentation.main.garage.MyGarageViewModel
-import com.matvappstudio.obdapp.presentation.main.home.HomeViewModel
 import com.matvappstudio.obdapp.data.local.prefs.PrefsRepo
 import com.matvappstudio.obdapp.data.local.session.ObdSessionManager
 import com.matvappstudio.obdapp.data.remote.api.GeminiRepo
@@ -27,6 +18,15 @@ import com.matvappstudio.obdapp.domain.repository.IDashboardDeviceRepo
 import com.matvappstudio.obdapp.domain.repository.IFaultsRepo
 import com.matvappstudio.obdapp.domain.repository.IPidsRepo
 import com.matvappstudio.obdapp.domain.util.IResourceManager
+import com.matvappstudio.obdapp.obd.OBDReader
+import com.matvappstudio.obdapp.presentation.aiagent.AiAgentViewModel
+import com.matvappstudio.obdapp.presentation.aiagent.AiDecisionTree
+import com.matvappstudio.obdapp.presentation.connect.connection.ConnectionViewModel
+import com.matvappstudio.obdapp.presentation.diagnostic.fault_list.FaultListViewModel
+import com.matvappstudio.obdapp.presentation.main.MainViewModel
+import com.matvappstudio.obdapp.presentation.main.charts.ChartsViewModel
+import com.matvappstudio.obdapp.presentation.main.garage.MyGarageViewModel
+import com.matvappstudio.obdapp.presentation.main.home.HomeViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
@@ -78,5 +78,5 @@ val appModule = module {
     viewModel { HomeViewModel(get(), get(), get(), get()) }
     viewModel { ChartsViewModel(get(), get(), get()) }
     viewModel { MyGarageViewModel(get(), get(), get()) }
-    viewModel { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get()) }
 }

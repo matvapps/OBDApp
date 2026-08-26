@@ -215,6 +215,8 @@ class DNDPager(
         onDragEventChanged = listener
     }
 
+    private var isGridVisible = false
+
     /**
      * populates the entire layout with [DNDSnapView],
      * the number varies on the number of rows & columns specified in a DNDPager.
@@ -470,7 +472,7 @@ class DNDPager(
                         /**
                          * resets temporary changes to default.
                          */
-
+                        isGridVisible = false
                         btn!!.alpha = 1.0f
                         setBackgroundToAllSnapView(R.drawable.bg_snap_view_invisible)
                         var removeList: MutableList<View?> = ArrayList()

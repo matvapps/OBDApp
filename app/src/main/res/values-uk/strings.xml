@@ -185,7 +185,8 @@
     <string name="ai_agent_dtc_none_found">Помилок не виявлено. Ваше авто у відмінному стані!</string>
     <string name="ai_agent_select_dtcs">Виберіть помилки для детального аналізу:</string>
     <string name="ai_agent_connected_status">Підключено до %1$s з профілем авто %2$s</string>
-    <string name="ai_agent_no_connection">Підключення не знайдене</string>
+    <string name="ai_agent_no_connection">Відключено від адаптера</string>
+    <string name="ai_agent_profile_changed">Профіль авто змінено на %1$s</string>
     <string name="ai_agent_connection_lost">Зв\'язок з автомобілем втрачено.</string>
     <string name="analysis_remaining_sec">Залишилось: %1$d сек</string>
     <string name="analysis_remaining_template">Залишилось: %1$s</string>

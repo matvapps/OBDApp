@@ -2,6 +2,7 @@ package com.matvappstudio.obdapp.presentation.main.home
 
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -13,11 +14,15 @@ import com.matvappstudio.obdapp.dashboarddevices.devices.ConsumptionDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.DeviceImageMini
 import com.matvappstudio.obdapp.databinding.FragmentHomeBinding
 import com.matvappstudio.obdapp.presentation.base.BaseFragment
+import com.matvappstudio.obdapp.presentation.base.startActivityWithFragment
 import com.matvappstudio.obdapp.presentation.dialog.AppAlertDialog
 import com.matvappstudio.obdapp.presentation.dialog.ButtonStyle
 import com.matvappstudio.obdapp.presentation.dialog.DialogButton
+import com.matvappstudio.obdapp.presentation.main.garage.add_car.AddCarFragment
+import com.matvappstudio.obdapp.presentation.main.garage.add_car.AddCarFragment.Companion.ARG_CAR_ENTITY
 import com.matvappstudio.obdapp.utils.addColorSpan
 import com.matvappstudio.obdapp.utils.dpToPx
+import com.matvappstudio.obdapp.utils.makeVisibleOrGone
 import com.matvappstudio.obdapp.utils.setMarginTop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -84,15 +89,38 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                         val color = ContextCompat.getColor(requireContext(),
                             if (deviceName == null) R.color.colorRed else R.color.colorAccent
                         )
-                        binding.layoutCarProfile.imgProfileStatus.setColorFilter(color)
+
+                        val isPro = viewModel.selectedCar.value?.isProfessionalMode ?: false
+
+                        binding.layoutCarProfile.apply {
+                            imgProfileStatus.setColorFilter(color)
+                            txtvCarPro.makeVisibleOrGone(isPro)
+                            txtvCarPro.isEnabled = deviceName != null
+
+                        }
+
+
 
                     }
                 }
                 launch {
                     viewModel.selectedCar.collect { car ->
                         car?.let {
-                            binding.layoutCarProfile.txtvCarProfile.text =
-                                getString(R.string.home_car_profile_titile, it.name)
+                            binding.layoutCarProfile.apply {
+
+                                txtvCarProfile.text =
+                                    getString(R.string.home_car_profile_titile, it.name)
+                                txtvCarPro.isEnabled = false
+                                txtvCarPro.makeVisibleOrGone(car.isProfessionalMode)
+                                root.setOnClickListener {
+                                    startActivityWithFragment(
+                                        AddCarFragment::class.java,
+                                        title = getString(R.string.update_car_profile),
+                                        bundle = bundleOf(ARG_CAR_ENTITY to car)
+                                    )
+                                }
+                            }
+
                         }
                     }
                 }
@@ -222,6 +250,7 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                     tempDevice,
                     coolantTempDevice
                 )
+
                 updateUnits()
 
                 lifecycleScope.launch {
