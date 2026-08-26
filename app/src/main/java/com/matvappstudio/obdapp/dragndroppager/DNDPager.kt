@@ -205,8 +205,10 @@ class DNDPager(
 
     protected fun setBackgroundToAllSnapView(resId: Int) {
         for (i in 0 until layout.childCount) {
-            if (layout.getChildAt(i).tag === "snap_view") layout.getChildAt(i)
-                .setBackgroundResource(resId)
+            val child = layout.getChildAt(i)
+            if (child.tag == "snap_view") {
+                child.setBackgroundResource(resId)
+            }
         }
     }
 
@@ -238,25 +240,25 @@ class DNDPager(
             snap_view.setPosition(x, y)
             snap_view.tag = "snap_view"
             snap_view.setOnDragListener { view: View, dragEvent: DragEvent ->
-                onDragEventChanged(dragEvent)
                 if (!settingsPreference.isEditable) {
                     return@setOnDragListener false
                 }
-                /**
-                 * this variables are active in different business logic to reuse its data type.
-                 */
-//                    ColorDrawable bg_color = (ColorDrawable) view.getBackground();
+                
                 val vlp = view.layoutParams as MarginLayoutParams
                 val snap_view1 = view as DNDSnapView
-                val current_layout: RelativeLayout
+                var current_layout: RelativeLayout
                 var cell_point: RelativeLayout.LayoutParams
                 val btn = current_drag_view as DNDView?
+                
                 when (dragEvent.action) {
                     DragEvent.ACTION_DRAG_STARTED -> {
-                        lastDraggableView = btn
-                        current_layout = snap_view1.getParentLayout()
-                        btn!!.alpha = 0.3f
-                        setBackgroundToAllSnapView(R.drawable.bg_snap_view_visible)
+                        if (!isGridVisible) {
+                            isGridVisible = true
+                            onDragEventChanged(dragEvent)
+                            lastDraggableView = btn
+                            btn?.alpha = 0.3f
+                            setBackgroundToAllSnapView(R.drawable.bg_snap_view_visible)
+                        }
                         if (pin_left != null) {
                             pin_left!!.visibility = View.INVISIBLE
                             pin_top!!.visibility = View.INVISIBLE
@@ -352,8 +354,11 @@ class DNDPager(
                         layout.removeView(pin_bottom)
                     }
 
-                    DragEvent.ACTION_DRAG_LOCATION -> {}
+                    DragEvent.ACTION_DRAG_LOCATION -> {
+                        onDragEventChanged(dragEvent)
+                    }
                     DragEvent.ACTION_DROP -> {
+                        onDragEventChanged(dragEvent)
                         //check if view is outside of bounds (layout)
                         cell_point = setGridPosition(
                             btn!!.cellWidthRatio.toDouble(),
@@ -472,44 +477,45 @@ class DNDPager(
                         /**
                          * resets temporary changes to default.
                          */
-                        isGridVisible = false
-                        btn!!.alpha = 1.0f
-                        setBackgroundToAllSnapView(R.drawable.bg_snap_view_invisible)
-                        var removeList: MutableList<View?> = ArrayList()
-                        run {
+                        if (isGridVisible) {
+                            isGridVisible = false
+                            onDragEventChanged(dragEvent)
+                            btn!!.alpha = 1.0f
+                            setBackgroundToAllSnapView(R.drawable.bg_snap_view_invisible)
+                            var removeList: MutableList<View?> = ArrayList()
+                            run {
+                                var i = 0
+                                while (i < layout.childCount) {
+                                    if (layout.getChildAt(i).tag === "drop_shadow_view") removeList.add(
+                                        layout.getChildAt(i)
+                                    )
+                                    i++
+                                }
+                            }
+                            run {
+                                var i = 0
+                                while (i < removeList.size) {
+                                    layout.removeView(removeList[i])
+                                    i++
+                                }
+                            }
+                            removeList = ArrayList()
                             var i = 0
-                            while (i < layout.childCount) {
-                                if (layout.getChildAt(i).tag === "drop_shadow_view") removeList.add(
-                                    layout.getChildAt(i)
-                                )
+                            while (i < snap_view1.getParentLayout().childCount) {
+                                if (snap_view1.getParentLayout()
+                                        .getChildAt(i).tag === "drop_shadow_view"
+                                ) removeList.add(snap_view1.getParentLayout().getChildAt(i))
                                 i++
                             }
-                        }
-                        run {
-                            var i = 0
-                            while (i < removeList.size) {
-                                layout.removeView(removeList[i])
-                                i++
-                            }
-                        }
-                        removeList = ArrayList()
-                        var i = 0
-                        while (i < snap_view1.getParentLayout().childCount) {
-                            if (snap_view1.getParentLayout()
-                                    .getChildAt(i).tag === "drop_shadow_view"
-                            ) removeList.add(snap_view1.getParentLayout().getChildAt(i))
-                            i++
-                        }
-                        if (snap_view1.getParentLayout() != null) {
-                            var i = 0
-                            while (i < removeList.size) {
-                                snap_view1.getParentLayout().removeView(removeList[i])
-                                i++
+                            if (snap_view1.getParentLayout() != null) {
+                                var i = 0
+                                while (i < removeList.size) {
+                                    snap_view1.getParentLayout().removeView(removeList[i])
+                                    i++
+                                }
                             }
                         }
 
-//                                snap_view.getLayout().removeView(drop_shadow_view);
-//                                layout.removeView(drop_shadow_view);
                         is_holding = false
                     }
                 }

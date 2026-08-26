@@ -193,8 +193,25 @@ class FCollectionAdapter : FragmentPagerAdapter {
      *
      * @param item_list - new list of DNDItems
      */
-    fun updateItemList(item_list: List<DNDItem>) {
-        this.item_list = item_list
+    fun updateItemList(new_item_list: List<DNDItem>) {
+        val isSame = new_item_list.size == this.item_list.size && 
+            new_item_list.all { newItem -> 
+                this.item_list.any { oldItem -> 
+                    oldItem.itemId == newItem.itemId && 
+                    oldItem.x == newItem.x && 
+                    oldItem.y == newItem.y && 
+                    oldItem.page_num == newItem.page_num &&
+                    oldItem.cell_width_ratio == newItem.cell_width_ratio &&
+                    oldItem.cell_height_ratio == newItem.cell_height_ratio &&
+                    oldItem.deviceId == newItem.deviceId &&
+                    oldItem.title == newItem.title &&
+                    oldItem.unit == newItem.unit
+                } 
+            }
+            
+        if (isSame) return
+
+        this.item_list = new_item_list
         item_list.forEach { it.is_added = false }
         lastUpdateId = System.currentTimeMillis()
         notifyDataSetChanged()

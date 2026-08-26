@@ -53,7 +53,6 @@ import com.matvappstudio.obdapp.utils.makeGone
 import com.matvappstudio.obdapp.utils.makeInvisible
 import com.matvappstudio.obdapp.utils.makeVisible
 import com.matvappstudio.obdapp.utils.preventMultiTap
-import com.matvappstudio.obdapp.utils.toGson
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -431,7 +430,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
 
                 Timber.d("height = $height, width = $width")
 
-                val multiplier = (width.toFloat() - 20.dpToPx) / height.toFloat()
+                val multiplier = (width.toFloat() - 16.dpToPx) / height.toFloat()
 
                 val rowCount = if (multiplier > 0) (CELL_COUNT / multiplier).toInt().coerceAtLeast(1) else 1
 
@@ -482,7 +481,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
 
                 adapter?.setOnChangeLocationListener { view ->
                     adapter?.item_list?.firstOrNull { it.itemId == view.itemId }?.let {
-                        Timber.d(it.toDashboardDevice().toGson())
+                        it.validateProperties()
                         viewModel.updateDevice(it.toDashboardDevice())
                     }
                 }
