@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.DragEvent
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import androidx.core.app.ActivityCompat
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.Lifecycle
@@ -121,6 +122,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
     }
 
     override fun setUp() {
+        startEntryAnimation()
         lifecycleScope.launch {
             // 1. Починаємо фонове завантаження даних
             viewModel.getPids()
@@ -496,6 +498,19 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
 
 
         }
+    }
+
+    private fun startEntryAnimation() {
+        baseBinding.root.alpha = 0f
+        baseBinding.root.scaleX = 8f
+        baseBinding.root.scaleY = 8f
+
+        ViewAnimator.animate(baseBinding.root)
+            .scale(8f, 1f)
+            .alpha(0f, 1f)
+            .duration(800)
+            .interpolator(DecelerateInterpolator())
+            .start()
     }
 
     private fun showDiagnosticBadge(errorCount: Int) {

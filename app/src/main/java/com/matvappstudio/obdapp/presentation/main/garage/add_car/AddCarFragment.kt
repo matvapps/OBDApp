@@ -84,13 +84,119 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
 
     private val DEFAULT_INIT_STRING = "ATZ;ATL0;ATE1;ATH1;ATAT1;ATSTFF;ATI;ATDP;ATSP0"
 
+
+    private val profInitStrings = mapOf(
+        // Universal
+        "Default" to "ATZ;ATL0;ATE1;ATH1;ATAT1;ATSTFF;ATI;ATDP;ATSP0",
+
+        // Ford
+        "Ford HS-CAN Engine" to "ATZ;ATSP6;ATSH7E0",
+        "Ford HS-CAN TCM" to "ATZ;ATSP6;ATSH7E1",
+        "Ford MS-CAN BCM" to "ATZ;ATSPB;ATSH726",
+        "Ford Odometer" to "ATZ;ATSP6;ATSH720",
+        "Ford Adaptations" to "ATZ;ATSP6;ATSH7E0;ATAL;ATCAF0",
+
+        // GM
+        "GM VPW ECM" to "ATZ;ATSP2;ATSH6C10F1",
+        "GM CAN ECM" to "ATZ;ATSP6;ATSH7E0",
+        "GM TCM" to "ATZ;ATSP6;ATSH7E1",
+        "GM ABS" to "ATZ;ATSP6;ATSH7E2",
+        "GM BCM Comfort" to "ATZ;ATSP6;ATSH7E3",
+
+        // VAG
+        "VAG Engine UDS" to "ATZ;ATSP6;ATSH7E0",
+        "VAG Transmission" to "ATZ;ATSP6;ATSH7E1",
+        "VAG ABS" to "ATZ;ATSP6;ATSH7E2",
+        "VAG Comfort BCM" to "ATZ;ATSP6;ATSH7E3",
+        "VAG Instrument Cluster" to "ATZ;ATSP6;ATSH720",
+
+        // Toyota/Lexus
+        "Toyota ECM" to "ATZ;ATSP6;ATSH7E0",
+        "Toyota Hybrid Battery" to "ATZ;ATSP6;ATSH7E2",
+        "Toyota ABS" to "ATZ;ATSP6;ATSH7E1",
+
+        // BMW
+        "BMW DME" to "ATZ;ATSP6;ATSH7E0",
+        "BMW EGS" to "ATZ;ATSP6;ATSH7E1",
+        "BMW DSC" to "ATZ;ATSP6;ATSH7E2",
+        "BMW KOMBI" to "ATZ;ATSP6;ATSH720",
+
+        // Mercedes
+        "Mercedes ME" to "ATZ;ATSP6;ATSH7E0",
+        "Mercedes EGS" to "ATZ;ATSP6;ATSH7E1",
+        "Mercedes ESP" to "ATZ;ATSP6;ATSH7E2",
+        "Mercedes SAM/IC" to "ATZ;ATSP6;ATSH720",
+
+        // Hyundai/Kia
+        "Hyundai ECM" to "ATZ;ATSP6;ATSH7E0",
+        "Hyundai TCM" to "ATZ;ATSP6;ATSH7E1",
+        "Hyundai EV BMS" to "ATZ;ATSP6;ATSH7E4",
+
+        // Nissan/Infiniti
+        "Nissan ECM" to "ATZ;ATSP6;ATSH7E0",
+        "Nissan CVT" to "ATZ;ATSP6;ATSH7E1",
+
+        // PSA
+        "PSA ECM" to "ATZ;ATSP6;ATSH7E0",
+        "PSA ABS" to "ATZ;ATSP6;ATSH7E2",
+
+        // Volvo
+        "Volvo ECM" to "ATZ;ATSP6;ATSH7E0",
+        "Volvo Hybrid BMS" to "ATZ;ATSP6;ATSH7E4",
+
+        // Renault/Dacia
+        "Renault ECM" to "ATZ;ATSP6;ATSH7E0",
+        "Renault BCM" to "ATZ;ATSP6;ATSH7E3",
+
+        // Subaru
+        "Subaru ECM" to "ATZ;ATSP6;ATSH7E0",
+        "Subaru CVT" to "ATZ;ATSP6;ATSH7E1",
+
+        // Fiat/Alfa
+        "Fiat ECM" to "ATZ;ATSP6;ATSH7E0",
+        "Alfa Romeo TCM" to "ATZ;ATSP6;ATSH7E1",
+
+        // Jaguar/Land Rover
+        "JLR ECM" to "ATZ;ATSP6;ATSH7E0",
+        "JLR BCM Comfort" to "ATZ;ATSP6;ATSH7E3"
+    )
+
     private val predefinedInitStrings = mapOf(
+        // Universal
         "Default" to "ATZ;ATL0;ATE1;ATH1;ATAT1;ATSTFF;ATI;ATDP;ATSP0",
         "Lada Yanvar 5.1" to "ATZ;ATSP5;ATIB10;ATSH8110F1;ATST10;ATSW00",
         "Lada Yanvar 7.2" to "ATZ;ATAL;ATSP5;ATIB10;ATSH8110F1;ATST32;ATSW00;ATFI",
         "Toyota Hybrid" to "ATZ;ATSP6;ATSH7E2",
+        "Toyota JDM (CAN)" to "ATZ;ATSP6;ATAL;ATSH7E0;ATCRA7E8;ATST32;ATSW00",
+        "Toyota JDM (ISO)" to "ATZ;ATSP3;ATAL;ATIIA33;ATIB10;ATSH686AF1;ATST32;ATSW00",
         "VAG UDS" to "ATZ;ATSP6;ATSH7E0",
-        "Ford MSCAN" to "ATZ;ATSPB"
+        "Ford MSCAN" to "ATZ;ATSPB",
+        "Nissan JDM" to "ATZ;ATSP5;ATAL;ATIB10;ATSH8110FC;ATST32;ATSW00",
+        "Renault (K-Line)" to "ATZ;ATSP5;ATSH817AF1;ATSW00",
+        "Mitsubishi MUT" to "ATZ;ATSP0;ATAL;ATIB10",
+        "BMW / VAG K-Line" to "ATZ;ATSP2",
+        "Honda Accord" to "ATZ;ATSP7;ATSHDA1DF1",
+        "Opel KWP2000" to "ATZ;ATSP5;ATAL",
+        "ZAZ Mikas 10.3" to "ATZ;ATSP5;ATSH8110F1;ATFI",
+        "UAZ / VAZ Bosch 17.9.7" to "ATZ;ATSP5;ATAL;ATSH8110F1;ATFI",
+        "Mercedes CDI" to "ATZ;ATSP5;ATSH8112F1",
+        "Fiat / Alfa Romeo" to "ATZ;ATSP5;ATSH8110F1",
+        "Peugeot / Citroen" to "ATZ;ATSP5;ATSH8110F1;ATFI;3E",
+        "Chery Tiggo" to "ATZ;ATAL;ATSP5;ATIB10;ATSH8011F1;ATST10;ATSW00",
+        "BYD / Geely" to "ATZ;ATSP5;ATSH8111F1;ATSW00",
+        "Great Wall Delphi MT20U" to "ATZ;ATAL;ATIB10;ATSP5;ATSH8111F1;ATST10;ATSW00",
+        "Land Rover Discovery III" to "ATZ;ATSP7;ATSHDA10F1",
+        //"Subaru ABS" to "ATZ;ATSP5;ATSH8028F1;10",
+        "SsangYong MSE" to "ATZ;ATSP5;ATIB10;ATSH8101F3;ATST32;ATSW00",
+        "Suzuki Swift" to "ATZ;ATSP5;ATSH8111F1",
+        "Daihatsu Terios" to "ATZ;ATIB10;ATIIA10;ATSH8110F0;ATSPA5;ATSW00",
+        "Hyundai Elantra" to "ATZ;ATSP5;ATSH8111F1",
+        "Peugeot 308 (Complex)" to "ATZ;ATSP6;ATSH6A9;ATFCSH6A9;ATFCSD300000;ATFCSM1;ATCRA689;ATSTC4;81;ATST64;1003;10C0",
+        //"VW Haldex (Kodiaq)" to "ATZ;ATSP6;ATSH70F;ATCRA779;ATFCSH70F;ATFCSD300000;ATFCSM1;1003",
+        //"VAZ Largus ABS" to "ATZ;ATSP5;ATIB10;ATSH8101F1;ATST32;ATSW00",
+        //"VAZ Largus Airbag" to "ATZ;ATSP5;ATIB10;ATSH812CF1;ATST32;ATSW00",
+        //"Lifan Solano ABS" to "ATZ;ATSP5;ATSH8028F1;ATWM8028F1021081;ATFI",
+        "Sirius D42 (Chevrolet)" to "ATZ;ATSP5;ATAL;ATIB10;ATSH8211F1;ATST32;ATSW00;ATFI"
     )
 
     override fun getViewBinding(): FragmentAddCarBinding =
