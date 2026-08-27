@@ -63,13 +63,16 @@ enum class DeviceType(val value: Int) {
         DashboardPagerDevice.getDeviceByType(context, this).getDeviceSizes()
 }
 
-open class DeviceSize(val width: Int, val height: Int, val title: String = "") {
-    class Size2x2 : DeviceSize(2, 2)
-    class Size4x4 : DeviceSize(4, 4)
-    class Size6x6 : DeviceSize(6, 6)
-    class Size8x8 : DeviceSize(8, 8)
-    class Size10x10 : DeviceSize(10, 10)
-    class Size12x12 : DeviceSize(12, 12)
+sealed class DeviceSize(val width: Int, val height: Int, val title: String = "") {
+    class Mini(context: Context? = null) : DeviceSize(4, 4, context?.getString(R.string.device_size_mini_title) ?: "Mini")
+    class Small(context: Context? = null) : DeviceSize(6, 6, context?.getString(R.string.device_size_small_title) ?: "Small")
+    class Medium(context: Context? = null) : DeviceSize(9, 9, context?.getString(R.string.device_size_medium_title) ?: "Medium")
+    class Large(context: Context? = null) : DeviceSize(12, 12, context?.getString(R.string.device_size_big_title) ?: "Large")
+    class Full(context: Context? = null) : DeviceSize(18, 18, context?.getString(R.string.device_size_big_title) ?: "Full")
+
+    class WideSmall(context: Context? = null) : DeviceSize(9, 6, context?.getString(R.string.device_size_standard_title) ?: "Wide Small")
+    class WideMedium(context: Context? = null) : DeviceSize(12, 6, context?.getString(R.string.device_size_medium_title) ?: "Wide Medium")
+    class WideFull(context: Context? = null) : DeviceSize(18, 10, context?.getString(R.string.device_size_big_title) ?: "Wide Full")
 }
 
 abstract class DashboardPagerDevice : FrameLayout {

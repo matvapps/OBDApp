@@ -4,10 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
-import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize.Size8x8
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
 import com.matvappstudio.obdapp.databinding.LayoutGaugeDeviceBinding
 import com.matvappstudio.obdapp.utils.PidUtility
@@ -31,7 +29,7 @@ class GaugeDevice : DashboardPagerDevice {
     }
 
 
-    override var deviceSize: DeviceSize = Size8x8()
+    override var deviceSize: DeviceSize = DeviceSize.Small()
     override var deviceUnit: String = ""
         set(value) {
             field = value
@@ -59,9 +57,9 @@ class GaugeDevice : DashboardPagerDevice {
 
 
     override fun getDeviceSizes() = listOf(
-        DeviceSize(6, 6, context.getString(R.string.device_size_mini_title)),
-        DeviceSize(8, 8, context.getString(R.string.device_size_medium_title)),
-        DeviceSize(12, 12, context.getString(R.string.device_size_big_title))
+        DeviceSize.Small(context),
+        DeviceSize.Medium(context),
+        DeviceSize.Large(context)
     )
 
 

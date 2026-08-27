@@ -4,10 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
-import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize.Size4x4
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
 import com.matvappstudio.obdapp.databinding.LayoutDigitalDeviceBinding
 
@@ -29,7 +27,7 @@ class DigitalDevice : DashboardPagerDevice {
     }
 
 
-    override var deviceSize: DeviceSize = Size4x4()
+    override var deviceSize: DeviceSize = DeviceSize.Mini()
     override var deviceUnit: String = ""
         set(value) {
             field = value
@@ -48,9 +46,9 @@ class DigitalDevice : DashboardPagerDevice {
 
 
     override fun getDeviceSizes() = listOf(
-        DeviceSize(4, 4, context.getString(R.string.device_size_mini_title)),
-        DeviceSize(8, 8, context.getString(R.string.device_size_medium_title)),
-        DeviceSize(10, 10, context.getString(R.string.device_size_big_title))
+        DeviceSize.Mini(context),
+        DeviceSize.Small(context),
+        DeviceSize.Medium(context)
     )
 
 

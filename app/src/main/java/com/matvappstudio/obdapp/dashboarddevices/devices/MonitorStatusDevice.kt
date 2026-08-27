@@ -62,7 +62,7 @@ class MonitorStatusDevice : DashboardPagerDevice {
         })
     }
 
-    override var deviceSize: DeviceSize = DeviceSize.Size8x8()
+    override var deviceSize: DeviceSize = DeviceSize.Medium()
     override var deviceUnit: String = ""
     override var deviceId: String = "0101"
     override var title: String = ""
@@ -102,8 +102,8 @@ class MonitorStatusDevice : DashboardPagerDevice {
     }
 
     override fun getDeviceSizes() = listOf(
-        DeviceSize(8, 8, context.getString(R.string.device_size_medium_title)),
-        DeviceSize(12, 12, context.getString(R.string.device_size_big_title))
+        DeviceSize.Medium(context),
+        DeviceSize.Large(context)
     )
 
     override fun getDeviceType() = DeviceType.MONITOR_STATUS

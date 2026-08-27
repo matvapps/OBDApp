@@ -41,6 +41,7 @@
     <string name="lamp_indicator_device_title">Індикатор</string>
     <string name="consumption_device_title">Витрата палив.</string>
     <string name="device_size_mini_title">Міні</string>
+    <string name="device_size_small_title">Малий</string>
     <string name="device_size_medium_title">Середній</string>
     <string name="device_size_big_title">Великий</string>
     <string name="title_connection">Підключення</string>

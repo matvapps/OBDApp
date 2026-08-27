@@ -5,7 +5,6 @@ import android.content.Context
 import android.icu.util.Calendar
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
@@ -35,15 +34,15 @@ class ClockDevice : DashboardPagerDevice {
     }
 
 
-    override var deviceSize: DeviceSize = DeviceSize.Size4x4()
+    override var deviceSize: DeviceSize = DeviceSize.Mini()
     override var deviceUnit: String = ""
     override var deviceId: String = ""
     override var title: String = ""
 
 
     override fun getDeviceSizes() = listOf(
-        DeviceSize(4, 4, context.getString(R.string.device_size_mini_title)),
-        DeviceSize(8, 4, context.getString(R.string.device_size_medium_title)),
+        DeviceSize.Mini(context),
+        DeviceSize.WideSmall(context)
     )
 
 

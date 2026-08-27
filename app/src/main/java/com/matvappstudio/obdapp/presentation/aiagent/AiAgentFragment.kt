@@ -104,6 +104,10 @@ class AiAgentFragment : BaseFragment<FragmentAgentBinding>() {
         binding.btnBack.setOnClickListener {
             viewModel.goBack()
         }
+
+        binding.btnScrollToBottom.setOnClickListener {
+            binding.recyclerChat.smoothScrollToPosition(0)
+        }
     }
 
     private fun setupOptionsPanel() {
@@ -133,10 +137,20 @@ class AiAgentFragment : BaseFragment<FragmentAgentBinding>() {
 
         binding.recyclerChat.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val layoutManager = binding.recyclerChat.layoutManager as? LinearLayoutManager
+                
+                // Show/hide scroll to bottom button
+                if (layoutManager != null) {
+                    if (layoutManager.findFirstVisibleItemPosition() > 0) {
+                        binding.btnScrollToBottom.makeVisible()
+                    } else {
+                        binding.btnScrollToBottom.makeGone()
+                    }
+                }
+
                 // dy < 0: finger moves down, list moves down (scrolling UP to history in reverse layout)
                 // We only collapse if the user is actively scrolling up (away from newest messages)
                 if (dy < -20 && optionsBehavior.state == BottomSheetBehavior.STATE_EXPANDED) {
-                    val layoutManager = binding.recyclerChat.layoutManager as? LinearLayoutManager
                     // Only collapse if we are not at the bottom (newest messages)
                     if (layoutManager?.findFirstVisibleItemPosition() != 0) {
                         optionsBehavior.state = BottomSheetBehavior.STATE_COLLAPSED

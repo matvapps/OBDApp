@@ -4,11 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import com.matvappstudio.obdapp.Contract.Companion.CELL_COUNT
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.ComplexDashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
-import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize.Size6x6
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
 import com.matvappstudio.obdapp.databinding.LayoutCombinedSpeedometerBinding
 
@@ -63,7 +61,7 @@ open class CombinedSpeedometer : ComplexDashboardPagerDevice {
         }
     }
 
-    override var deviceSize: DeviceSize = Size6x6()
+    override var deviceSize: DeviceSize = DeviceSize.Medium()
 
     override var deviceUnit: String = ""
         set(value) {
@@ -93,8 +91,8 @@ open class CombinedSpeedometer : ComplexDashboardPagerDevice {
 
     override fun getDeviceSizes() =
         listOf(
-            DeviceSize(10, 10, context.getString(R.string.device_size_medium_title)),
-            DeviceSize(CELL_COUNT, CELL_COUNT, context.getString(R.string.device_size_big_title))
+            DeviceSize.Medium(context),
+            DeviceSize.Full(context)
         )
 
     override fun getUsedPids() = listOf(

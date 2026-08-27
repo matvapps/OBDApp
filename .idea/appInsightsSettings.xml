@@ -15,6 +15,14 @@
         <entry key="Firebase Crashlytics">
           <value>
             <InsightsFilterSettings>
+              <option name="connection">
+                <ConnectionSetting>
+                  <option name="appId" value="com.matvappstudio.obdapp" />
+                  <option name="mobileSdkAppId" value="1:1014038855035:android:2d7a573ed940a15db151de" />
+                  <option name="projectId" value="obd-app-6c93f" />
+                  <option name="projectNumber" value="1014038855035" />
+                </ConnectionSetting>
+              </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
               <option name="timeIntervalDays" value="THIRTY_DAYS" />
               <option name="visibilityType" value="ALL" />

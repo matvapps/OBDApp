@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
@@ -34,7 +33,7 @@ class LinearGaugeDevice : DashboardPagerDevice {
 
     }
 
-    override var deviceSize: DeviceSize = DeviceSize.Size6x6()
+    override var deviceSize: DeviceSize = DeviceSize.Small()
     var isMetric: Boolean = true
     private var minValue: Float = 0f
     private var maxValue: Float = 100f
@@ -74,9 +73,9 @@ class LinearGaugeDevice : DashboardPagerDevice {
 
     override fun getDeviceSizes() =
         listOf(
-            DeviceSize(6, 6, context.getString(R.string.device_size_mini_title)),
-            DeviceSize(10, 6, context.getString(R.string.device_size_medium_title)),
-            DeviceSize(18, 10, context.getString(R.string.device_size_big_title))
+            DeviceSize.Small(context),
+            DeviceSize.WideSmall(context),
+            DeviceSize.WideMedium(context)
         )
 
     override fun getDeviceType() = DeviceType.COMBINED_SPEEDOMETER

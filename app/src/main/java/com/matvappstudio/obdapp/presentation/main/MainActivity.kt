@@ -463,16 +463,18 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                 adapter?.setOnDragListener { item, event ->
                     dndItem = item
                     if (event.action == DragEvent.ACTION_DRAG_STARTED) {
+                        Timber.d("ACTION_DRAG_STARTED")
                         spaceNavigationView.makeInvisible()
                         deleteView.makeVisible()
                         deleteView.alpha = 0.2f
                     } else if (event.action == DragEvent.ACTION_DRAG_ENTERED) {
-
+                        Timber.d("ACTION_DRAG_ENTERED")
                     } else if (event.action == DragEvent.ACTION_DROP) {
+                        Timber.d("ACTION_DROP")
                         spaceNavigationView.makeVisible()
                         deleteView.makeGone()
                     } else if (event.action == DragEvent.ACTION_DRAG_EXITED) {
-
+                        Timber.d("ACTION_DRAG_EXITED")
                     }
 
                 }

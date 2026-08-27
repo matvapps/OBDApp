@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
@@ -32,7 +31,7 @@ class DeviceImageMini : DashboardPagerDevice {
         }
     }
 
-    override var deviceSize: DeviceSize = DeviceSize.Size6x6()
+    override var deviceSize: DeviceSize = DeviceSize.Mini()
 
     override fun setValue(pid: String, value: Float) {
         if (deviceId != pid) return
@@ -48,7 +47,7 @@ class DeviceImageMini : DashboardPagerDevice {
         }
 
     override fun getDeviceSizes() = listOf(
-        DeviceSize(4, 4, context.getString(R.string.device_size_standard_title))
+        DeviceSize.Mini(context)
     )
 
     override var deviceUnit: String = ""

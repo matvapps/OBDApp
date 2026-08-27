@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.ComplexDashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceType
@@ -32,7 +31,7 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
 
     }
 
-    override var deviceSize: DeviceSize = DeviceSize.Size6x6()
+    override var deviceSize: DeviceSize = DeviceSize.WideSmall()
 
     var isMetric: Boolean = true
 
@@ -131,8 +130,8 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
 
     override fun getDeviceSizes() =
         listOf(
-            DeviceSize(8, 4, context.getString(R.string.device_size_medium_title)),
-            DeviceSize(12, 6, context.getString(R.string.device_size_big_title))
+            DeviceSize.WideSmall(context),
+            DeviceSize.WideMedium(context)
         )
 
     override fun getUsedPids() = listOf(
