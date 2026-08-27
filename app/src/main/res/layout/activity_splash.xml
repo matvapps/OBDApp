@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/app_bg_2">
+
+    <View
+        android:id="@+id/view_ripple_1"
+        android:layout_width="340dp"
+        android:layout_height="170dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        tools:alpha="1"
+        android:background="@drawable/bg_splash_ripple" />
+
+    <View
+        android:id="@+id/view_ripple_2"
+        android:layout_width="240dp"
+        android:layout_height="120dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        tools:alpha="1"
+        android:background="@drawable/bg_splash_ripple" />
+
+    <View
+        android:id="@+id/view_ripple_3"
+        android:layout_width="140dp"
+        android:layout_height="70dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        tools:alpha="1"
+        android:background="@drawable/bg_splash_ripple" />
+
+    <ImageView
+        android:id="@+id/img_splash_car"
+        android:layout_width="200dp"
+        android:layout_height="100dp"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="56dp"
+        android:adjustViewBounds="true"
+        android:alpha="0"
+        tools:alpha="1"
+        android:src="@drawable/car_new" />
+
+    <TextView
+        android:id="@+id/txt_splash_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="64dp"
+        android:fontFamily="@font/montserrat_medium"
+        android:letterSpacing="0.2"
+        android:text="@string/splash_initializing"
+        android:textColor="@color/colorAccent"
+        android:textSize="11sp" />
+
+</FrameLayout>

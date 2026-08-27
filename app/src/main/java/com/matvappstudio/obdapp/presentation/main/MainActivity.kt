@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.DragEvent
-import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.core.app.ActivityCompat
 import androidx.core.graphics.toColorInt
@@ -17,7 +16,6 @@ import com.github.florent37.viewanimator.ViewAnimator
 import com.matvappstudio.convex_bottombar.SpaceItem
 import com.matvappstudio.convex_bottombar.SpaceOnClickListener
 import com.matvappstudio.dndp.Fragment.FCollectionAdapter
-import com.matvappstudio.dndp.Fragment.FPage
 import com.matvappstudio.obdapp.Contract.Companion.CELL_COUNT
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
@@ -53,8 +51,10 @@ import com.matvappstudio.obdapp.utils.makeGone
 import com.matvappstudio.obdapp.utils.makeInvisible
 import com.matvappstudio.obdapp.utils.makeVisible
 import com.matvappstudio.obdapp.utils.preventMultiTap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import timber.log.Timber
 
@@ -99,7 +99,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                     })
                 .build()
                 .show(supportFragmentManager)
-
     }
 
     private fun checkPermissions() {
@@ -122,21 +121,29 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
     }
 
     override fun setUp() {
-        binding.apply {
+        lifecycleScope.launch {
+            // 1. Починаємо фонове завантаження даних
+            viewModel.getPids()
+            viewModel.getDevices()
+
+            // 2. Ініціалізуємо компоненти
             setUpBottomBar()
             setUpViewPager()
-            setUpProgressBar()
 
-            btnAction.setOnClickListener { startConnectActivity() }
-            btnAddDevice.setOnClickListener {
-                it.preventMultiTap { startAddPidFlow() }
+            binding.apply {
+                btnAction.setOnClickListener { startConnectActivity() }
+                btnAddDevice.setOnClickListener {
+                    it.preventMultiTap { startAddPidFlow() }
+                }
             }
+
+            // 3. Починаємо спостереження
+            observe()
+            observeDiagnostic()
         }
-        observe()
-        observeDiagnostic()
-        viewModel.getPids()
-        viewModel.getDevices()
     }
+
+
 
     private fun observeDiagnostic() {
         lifecycleScope.launch {
@@ -161,12 +168,36 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
     private fun observe() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { 
+                launch {
                     viewModel.dashboardDevices.collect { devices ->
-                        val isMetric = PrefsRepo(this@MainActivity).isMetric
-                        viewModel.obdReader.isMetric = isMetric
-                        updateViewPager(devices.map { it.toDndItem(isMetric) })
-                    } 
+                        withContext(Dispatchers.Default) {
+                            val isMetric = PrefsRepo(this@MainActivity).isMetric
+                            viewModel.obdReader.isMetric = isMetric
+                            val dndItems = devices.map { it.toDndItem(isMetric) }
+
+                            val adapterList = adapter?.item_list ?: emptyList()
+                            val isSame = dndItems.size == adapterList.size &&
+                                    dndItems.all { newItem ->
+                                        adapterList.any { oldItem ->
+                                            oldItem.itemId == newItem.itemId &&
+                                                    oldItem.x == newItem.x &&
+                                                    oldItem.y == newItem.y &&
+                                                    oldItem.page_num == newItem.page_num &&
+                                                    oldItem.cell_width_ratio == newItem.cell_width_ratio &&
+                                                    oldItem.cell_height_ratio == newItem.cell_height_ratio &&
+                                                    oldItem.deviceId == newItem.deviceId &&
+                                                    oldItem.title == newItem.title &&
+                                                    oldItem.unit == newItem.unit
+                                        }
+                                    }
+
+                            if (!isSame || adapter == null) {
+                                withContext(Dispatchers.Main) {
+                                    updateViewPager(dndItems)
+                                }
+                            }
+                        }
+                    }
                 }
                 launch { viewModel.defaultPids.collect { 
                         defaultPids = it
@@ -210,39 +241,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
         }
     }
 
-    private fun setUpProgressBar() {
-//        val pb = CustomProgressBar(this, null)
-//        pb.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 18.dpToPx)
-//        pb.setPadding(20, 0, 20, 0)
-//        binding.layoutTest.addView(pb)
-//
-//        val l: OnSeekBarChangeListener = object : OnSeekBarChangeListener {
-//            override fun onStopTrackingTouch(seekBar: SeekBar) {}
-//            override fun onStartTrackingTouch(seekBar: SeekBar) {}
-//            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-//                val newProgress = pb.max * progress / seekBar.max
-//                Timber.d("onProgressChanged $newProgress")
-//                pb.progress = newProgress
-//            }
-//        }
-//
-//            val sb = SeekBar(this)
-//            sb.max = 20
-//            sb.setOnSeekBarChangeListener(l)
-//            sb.setPadding(20, 20, 20, 0)
-//            binding.layoutTest.addView(sb)
-
-    }
-
-
-    private fun getPidObjByCode(code: String) =
-        defaultPids.firstOrNull { it.pidCode == code }
-
     private fun getPagePids(pos: Int): List<String> {
         if (pos == 0) return homePids
         Timber.d("getPagePids() -> pos = $pos, adapter.count=${adapter?.count}")
-        val page = (adapter?.getItem(pos) as FPage)
-        val pids = page.getItemList().filter { it.page_num == pos }.map { it.deviceId }
+        val pids = adapter?.item_list?.filter { it.page_num == pos }?.map { it.deviceId } ?: emptyList()
 
         val simplePids = pids.filter { !it.contains("|") }.toMutableList()
         val complexPids = pids.filter { it.contains("|") }
@@ -264,8 +266,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
         viewModel.getDevices()
         viewModel.setVisiblePids(getPagePids(binding.viewPager.currentItem))
     }
-
-
 
     private fun startAddPidFlow() {
         binding.apply {
@@ -383,7 +383,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                 override fun onPageSelected(position: Int) {
                     pagePos = position
 
-                    viewModel.setVisiblePids(getPagePids(position))
+                    lifecycleScope.launch(Dispatchers.Default) {
+                        val pids = getPagePids(position)
+                        viewModel.setVisiblePids(pids)
+                    }
 
 
                     if (position == 0) {
@@ -411,92 +414,84 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
 
                 override fun onPageScrollStateChanged(state: Int) {}
             })
-
             viewPager.offscreenPageLimit = 5
-
-
-            viewPager.measure(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-
             viewPager.setUpOverScroll()
 
             viewPager.post {
                 val height = viewPager.height
                 val width = viewPager.width
 
+                lifecycleScope.launch {
+                    val newAdapter = withContext(Dispatchers.Default) {
+                        Timber.d("height = $height, width = $width")
+                        val multiplier = (width.toFloat() - 16.dpToPx) / height.toFloat()
+                        val rowCount = if (multiplier > 0) (CELL_COUNT / multiplier).toInt().coerceAtLeast(1) else 1
 
+                        FCollectionAdapter(
+                            supportFragmentManager,
+                            rowCount, CELL_COUNT,
+                            pendingItems ?: emptyList(),
+                            DNDUtils.defaultAutoSwipe(viewPager),
+                            pageCount = 5
+                        )
+                    }
 
-                Timber.d("height = $height, width = $width")
+                    adapter = newAdapter
 
-                val multiplier = (width.toFloat() - 16.dpToPx) / height.toFloat()
+                    var dndItem: DNDItem? = null
 
-                val rowCount = if (multiplier > 0) (CELL_COUNT / multiplier).toInt().coerceAtLeast(1) else 1
-
-                adapter = FCollectionAdapter(
-                    supportFragmentManager,
-                    rowCount, CELL_COUNT,
-                    pendingItems ?: emptyList(),
-                    DNDUtils.defaultAutoSwipe(viewPager),
-                    pageCount = 5
-                )
-
-
-                var dndItem: DNDItem? = null
-
-                deleteView.setOnDragListener { v, event ->
-                    if (event.action == DragEvent.ACTION_DRAG_ENTERED) {
-                        deleteView.alpha = 1.0f
-                    } else if (event.action == DragEvent.ACTION_DROP) {
-                        dndItem?.toDashboardDevice()?.let {
-                            viewModel.deleteDevice(it)
+                    deleteView.setOnDragListener { v, event ->
+                        if (event.action == DragEvent.ACTION_DRAG_ENTERED) {
+                            deleteView.alpha = 1.0f
+                        } else if (event.action == DragEvent.ACTION_DROP) {
+                            dndItem?.toDashboardDevice()?.let {
+                                viewModel.deleteDevice(it)
+                            }
+                            spaceNavigationView.makeVisible()
+                            deleteView.makeGone()
+                        } else if (event.action == DragEvent.ACTION_DRAG_EXITED) {
+                            deleteView.alpha = 0.2f
                         }
-                        spaceNavigationView.makeVisible()
-                        deleteView.makeGone()
-                    } else if (event.action == DragEvent.ACTION_DRAG_EXITED) {
-                        deleteView.alpha = 0.2f
-                    }
-                    true
-                }
-
-                adapter?.setOnDragListener { item, event ->
-                    dndItem = item
-                    if (event.action == DragEvent.ACTION_DRAG_STARTED) {
-                        Timber.d("ACTION_DRAG_STARTED")
-                        spaceNavigationView.makeInvisible()
-                        deleteView.makeVisible()
-                        deleteView.alpha = 0.2f
-                    } else if (event.action == DragEvent.ACTION_DRAG_ENTERED) {
-                        Timber.d("ACTION_DRAG_ENTERED")
-                    } else if (event.action == DragEvent.ACTION_DROP) {
-                        Timber.d("ACTION_DROP")
-                        spaceNavigationView.makeVisible()
-                        deleteView.makeGone()
-                    } else if (event.action == DragEvent.ACTION_DRAG_EXITED) {
-                        Timber.d("ACTION_DRAG_EXITED")
+                        true
                     }
 
-                }
+                    adapter?.setOnDragListener { item, event ->
+                        dndItem = item
+                        if (event.action == DragEvent.ACTION_DRAG_STARTED) {
+                            Timber.d("ACTION_DRAG_STARTED")
+                            spaceNavigationView.makeInvisible()
+                            deleteView.makeVisible()
+                            deleteView.alpha = 0.2f
+                        } else if (event.action == DragEvent.ACTION_DRAG_ENTERED) {
+                            Timber.d("ACTION_DRAG_ENTERED")
+                        } else if (event.action == DragEvent.ACTION_DROP) {
+                            Timber.d("ACTION_DROP")
+                            spaceNavigationView.makeVisible()
+                            deleteView.makeGone()
+                        } else if (event.action == DragEvent.ACTION_DRAG_EXITED) {
+                            Timber.d("ACTION_DRAG_EXITED")
+                        }
 
-                adapter?.deleteView = binding.deleteView
-
-                adapter?.setOnChangeLocationListener { view ->
-                    adapter?.item_list?.firstOrNull { it.itemId == view.itemId }?.let {
-                        it.validateProperties()
-                        viewModel.updateDevice(it.toDashboardDevice())
                     }
+
+                    adapter?.deleteView = binding.deleteView
+
+                    adapter?.setOnChangeLocationListener { view ->
+                        adapter?.item_list?.firstOrNull { it.itemId == view.itemId }?.let {
+                            it.validateProperties()
+                            viewModel.updateDevice(it.toDashboardDevice())
+                        }
+                    }
+
+                    adapter?.setEditable(true)
+
+                    adapter?.headerFragment = FragmentHome()
+                    viewPager.adapter = adapter
+
+                    handler.postDelayed({
+                        indicator.setViewPager(viewPager)
+                    }, 1000)
                 }
-
-                adapter?.setEditable(true)
-
-                adapter?.headerFragment = FragmentHome()
-                viewPager.adapter = adapter
-
-                handler.postDelayed({
-                    indicator.setViewPager(viewPager)
-                }, 1000)
-
             }
 
 

@@ -246,6 +246,7 @@
     <string name="btn_ai_analyze">AI analyze</string>
     <string name="titile_init_commands">Init Commands</string>
     <string name="label_pro" translatable="false">Pro</string>
+    <string name="splash_initializing" translatable="true">INITIALIZING SYSTEMS</string>
     <string name="gasoline">Gasoline</string>
     <string name="diesel">Diesel</string>
     <string name="electric">Electric</string>

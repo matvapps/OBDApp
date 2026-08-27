@@ -21,6 +21,10 @@
         <item name="floatingActionButtonStyle">@style/CustomFAB</item>
     </style>
 
+    <style name="Theme.OBDApp.Splash" parent="Theme.OBDApp">
+        <item name="android:windowBackground">@drawable/app_bg_2</item>
+    </style>
+
     <style name="CustomFAB" parent="Widget.MaterialComponents.FloatingActionButton">
         <item name="tint">@null</item>
     </style>
