@@ -1,24 +1,35 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-
-
-    <string name="title_connected_to">Подключено к <xliff:g id="device_name">%1$s</xliff:g></string>
+    <string name="title_connected_to" formatted="true">Подключено к <xliff:g id="device_name">%1$s</xliff:g></string>
     <string name="cancel">Отмена</string>
     <string name="please_wait">Подождите</string>
     <string name="save">Сохранить</string>
     <string name="add_autor">Новое авто</string>
+    <string name="update_car_profile">Обновить профиль авто</string>
     <string name="car_brand_hint">Марка</string>
     <string name="car_model_hint">Модель</string>
     <string name="car_year_hint">Год</string>
     <string name="add_car">Добавить профиль авто</string>
+    <string name="fuel_type">Тип топлива</string>
+    <string name="electric_fuel">Электро</string>
+    <string name="hint_engine_capacity">Объем двигателя (Л)</string>
+    <string name="hint_power">Мощность (кВт)</string>
+    <string name="hint_engine_capacity_power">Объем / Мощность</string>
+    <string name="hint_vin">VIN (Опционально)</string>
+    <string name="description_title">Описание</string>
+    <string name="title_additional_pid_sets">Дополнительные наборы PID</string>
+    <string name="init_string_label">Строка инициализации ELM327</string>
+    <string name="reset_to_default">Сбросить до стандартной</string>
+    <string name="select_init_string">Выбрать из списка</string>
+    <string name="at_commands_list">Справочник AT-команд</string>
+    <string name="obd_protocols_list">Справочник OBD-протоколов</string>
+    <string name="popular_brands">Популярные марки</string>
+    <string name="other_brands">Другие марки</string>
     <string name="no_cars_found">Ваш гараж пуст</string>
     <string name="no_bt_connection">Bluetooth недоступен</string>
     <string name="cannot_connect_to_device">Не удалось подключиться к устройству</string>
     <string name="connected_to">Подключено к %s</string>
-    <string name="description_title">Описание</string>
-    <string name="fuel_type">Тип топлива</string>
     <string name="no_description_str">Описание отсутствует</string>
-
+    <string name="title_activity_connect">ConnectActivity</string>
     <string name="speedometer_device_title">Спидометр</string>
     <string name="gauge_device_title">Круговая шкала</string>
     <string name="digital_device_title">Цифровой датчик</string>
@@ -27,6 +38,7 @@
     <string name="lamp_indicator_device_title">Индикатор</string>
     <string name="consumption_device_title">Расход топл.</string>
     <string name="device_size_mini_title">Мини</string>
+    <string name="device_size_small_title">Маленький</string>
     <string name="device_size_medium_title">Средний</string>
     <string name="device_size_big_title">Большой</string>
     <string name="title_connection">Подключение</string>
@@ -63,7 +75,7 @@
     <string name="settings_language_changed_to">Язык изменен на %s</string>
     <string name="settings_pid_sets">Наборы PID</string>
     <string name="no_pid_sets_added">Пользовательские наборы PID\nеще не добавлены</string>
-    <string name="btn_upload_csv">Выбрать набор</string>
+    <string name="btn_upload_csv">Добавить набор PID</string>
     <string name="pid_set_uploaded_on">Загружено %s</string>
     <string name="built_in_file">Встроенный файл</string>
     <string name="built_in_file_cannot_be_deleted">Встроенный файл нельзя удалить</string>
@@ -98,16 +110,6 @@
     <string name="title_found_devices">Найденные устройства</string>
     <string name="title_choose_sensor">Выберите датчик</string>
     <string name="title_choose_size">Выберите размер</string>
-    <string name="analysis_collecting_data">Сбор данных автомобиля...</string>
-    <string name="analysis_ai_thinking">ИИ анализирует полученные данные...</string>
-    <string name="ai_agent_analysis_completed">Анализ успешно завершен. Вы можете просмотреть полный отчет ниже.</string>
-    <string name="btn_view_analysis">Посмотреть анализ</string>
-    <string name="title_analysis_result">Результат анализа</string>
-    <string name="share_title">Поделиться анализом</string>
-    <string name="btn_back">Назад</string>
-    <string name="analysis_for_params">%1$s по: %2$s</string>
-    <string name="ai_agent_analysis_error">Извините, произошла ошибка во время анализа. Пожалуйста, попробуйте позже.</string>
-    <string name="ai_agent_analysis_not_supported">К сожалению, ваш автомобиль не поддерживает необходимые данные для проведения такого анализа.</string>
     <string name="no_charts_found">Графики не найдены</string>
     <string name="dialog_auto_run_title">Автозапуск</string>
     <string name="dialog_auto_run_subtitle">Опция автозапуска использует последнее использованное соединение (Bluetooth или Wi‑Fi) и последнее подключенное устройство</string>
@@ -120,7 +122,6 @@
     <string name="filter_all">Все</string>
     <string name="no_files_exists">Файлы отсутствуют</string>
     <string name="csv">.CSV</string>
-    <string name="update_car_profile">Обновить профиль авто</string>
     <string name="btn_change">Изменить</string>
     <string name="btn_save">Сохранить</string>
     <string name="btn_no_thanks">Нет, спасибо</string>
@@ -187,29 +188,69 @@
     <string name="waiting_status">Ожидание...</string>
 
     <string name="default_car_profile">Профиль по умолчанию</string>
-
     <string name="connection_failed">Ошибка подключения</string>
     <string name="disconnected">Отключено</string>
-    <string name="ai_agent_analysis_interrupted">Предыдущий анализ был прерван. Хотите продолжить его или начать сначала?</string>
-    <string name="btn_continue_analysis">Продолжить</string>
-    <string name="btn_start_over">Начать сначала</string>
-    <string name="analysis_success_completed_template">%1$s успешно завершено. Обработаны данные от: %2$s. %3$s</string>
-    <string name="analysis_duration_template">Длительность - %1$s</string>
-    <string name="duration_min_format">%1$d мин</string>
-    <string name="duration_sec_format">%1$d сек</string>
-    <string name="title_faults">Ошибки</string>
-    <string name="btn_select_all">Выбрать все</string>
-    <string name="btn_unselect_all">Снять выделение</string>
-    <string name="btn_analyze_ai">Анализировать ИИ ассистентом</string>
-    <string name="monitor_status_device_title">Статус мониторов</string>
+    <string name="car_label_default">По умолчанию</string>
 
-
-    <string name="monitor_dtc_count">Ошибок: %1$d</string>
-    <string name="monitor_ok">ОК</string>
-    <string name="monitor_inc">НЕЗАВ.</string>
-    <string name="monitor_status_label">Статус систем</string>
     <string name="home_car_profile_titile">Профиль: %1$s</string>
     <string name="units_km_h">км/ч</string>
     <string name="units_mph">мил/ч</string>
     <string name="units_l_100km">л/100км</string>
+    <string name="units_mpg">mpg</string>
+    <string name="subtitle_initializing_ecu_protocols">Инициализация протоколов ЭБУ…</string>
+    <string name="title_connecting">Подключение</string>
+    <string name="subtitle_please_wait_until_the_nconnection_is_completed">Пожалуйста подождите пока \nподключение будет выполнено</string>
+    <string name="btn_try_again">Повторить</string>
+    <string name="title_select_csv_files">Выбрать CSV файлы</string>
+    <string name="btn_done">Готово</string>
+    <string name="title_choose_widget">Выберите виджет</string>
+
+    <string name="analysis_collecting_data">Сбор данных автомобиля...</string>
+    <string name="analysis_ai_thinking">ИИ анализирует полученные данные...</string>
+    <string name="ai_agent_analysis_completed">Анализ успешно завершен. Вы можете просмотреть полный отчет ниже.</string>
+    <string name="btn_view_analysis">Посмотреть анализ</string>
+    <string name="title_analysis_result">Результат анализа</string>
+    <string name="share_title">Поделиться анализом</string>
+    <string name="btn_back">Назад</string>
+    <string name="analysis_for_params">%1$s по: %2$s</string>
+    <string name="ai_agent_analysis_interrupted">Предыдущий анализ был прерван. Хотите продолжить его или начать сначала?</string>
+    <string name="btn_continue_analysis">Продолжить</string>
+    <string name="btn_start_over">Начать сначала</string>
+    <string name="ai_agent_analysis_error">Извините, произошла ошибка во время анализа. Пожалуйста, попробуйте позже.</string>
+    <string name="ai_agent_analysis_not_supported">К сожалению, ваш автомобиль не поддерживает необходимые данные для проведения такого анализа.</string>
+    <string name="analysis_success_completed_template">%1$s успешно завершено. Обработаны данные от: %2$s. %3$s</string>
+    <string name="analysis_completed_template">%1$s завершено. Обработаны данные от: %2$s. %3$s</string>
+    <string name="analysis_duration_template">Длительность - %1$s</string>
+    <string name="duration_min_format">%1$d мин</string>
+    <string name="duration_sec_format">%1$d сек</string>
+    <string name="dialog_title_cancel_analisys">Вы действительно хотите остановить анализ? Данные не все получены, и вы получите не полный результат.</string>
+    <string name="dialog_btn_stop">Остановить</string>
+    <string name="dialog_title_filter">Фильтр</string>
+    <string name="title_faults">Ошибки</string>
+    <string name="btn_select_all">Выбрать все</string>
+    <string name="btn_unselect_all">Снять выделение</string>
+    <string name="btn_analyze_ai">Анализировать ИИ ассистентом</string>
+    <string name="immediately">немедленно</string>
+    <string name="monitor_status_device_title">Статус мониторов</string>
+    <string name="monitor_dtc_count">Ошибок: %1$d</string>
+    <string name="monitor_ok">ОК</string>
+    <string name="monitor_inc">НЕЗАВ.</string>
+    <string name="monitor_status_label">Статус систем</string>
+    <string name="btn_ai_analyze">AI анализ</string>
+    <string name="titile_init_commands">Команды инициализации</string>
+    <string name="splash_initializing">ИНИЦИАЛИЗАЦИЯ СИСТЕМ</string>
+    <string name="gasoline">Бензин</string>
+    <string name="diesel">Дизель</string>
+    <string name="electric">Электро</string>
+    <string name="lpg">LPG (Газ)</string>
+    <string name="cng">CNG (Газ)</string>
+    <string name="title_onboarding_1">Информативная панель</string>
+    <string name="title_onboarding_2">Bluetooth/Wifi подключение</string>
+    <string name="title_onboarding_3">Чтение DTC ошибок</string>
+    <string name="title_onboarding_4">Создание профилей авто</string>
+    <string name="skip">Пропустить</string>
+    <string name="dialog_tiitle_clearing_faults">Очистка ошибок</string>
+    <string name="dialog_subtitle_clearing_faults">Очищайте ошибки только если полностью понимаете — неправильные действия могут быть необратимы</string>
+    <string name="dialog_title_analyze_dtc">Анализ DTC</string>
+    <string name="dialog_subitlte_analyze_dtc">Вы можете анализировать одну или несколько DTC ошибок с помощью ИИ-агента. Просто нажмите кнопку агента в верхней панели инструментов и выберите ошибки для проверки</string>
 </resources>

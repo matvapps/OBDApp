@@ -1,7 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-
-
     <string name="title_connected_to">Підключено до <xliff:g id="device_name">%1$s</xliff:g></string>
     <string name="cancel">Відміна</string>
     <string name="please_wait">Зачекайте</string>
@@ -32,7 +29,7 @@
     <string name="cannot_connect_to_device">Не вдалося підключитися до пристрою</string>
     <string name="connected_to">Підключено до %s</string>
     <string name="no_description_str">Опис відсутній</string>
-
+    <string name="title_activity_connect">ConnectActivity</string>
     <string name="speedometer_device_title">Спідометр</string>
     <string name="gauge_device_title">Кругова шкала</string>
     <string name="digital_device_title">Цифровий датчик</string>
@@ -78,7 +75,7 @@
     <string name="settings_language_changed_to">Мову змінено на %s</string>
     <string name="settings_pid_sets">Набори PID</string>
     <string name="no_pid_sets_added">Користувацькі набори PID\nще не додані</string>
-    <string name="btn_upload_csv">Вибрати набір</string>
+    <string name="btn_upload_csv">Додати набір PID</string>
     <string name="pid_set_uploaded_on">Завантажено %s</string>
     <string name="built_in_file">Вбудований файл</string>
     <string name="built_in_file_cannot_be_deleted">Вбудований файл неможливо видалити</string>
@@ -113,17 +110,6 @@
     <string name="title_found_devices">Знайдені пристрої</string>
     <string name="title_choose_sensor">Виберіть датчик</string>
     <string name="title_choose_size">Виберіть розмір</string>
-
-    <string name="analysis_collecting_data">Збір даних автомобіля...</string>
-    <string name="analysis_ai_thinking">ШІ аналізує отримані дані...</string>
-    <string name="ai_agent_analysis_completed">Аналіз успішно завершено. Ви можете переглянути повний звіт нижче.</string>
-    <string name="btn_view_analysis">Подивитись аналіз</string>
-    <string name="title_analysis_result">Результат аналізу</string>
-    <string name="share_title">Поділитися аналізом</string>
-    <string name="btn_back">Назад</string>
-    <string name="analysis_for_params">%1$s за: %2$s</string>
-    <string name="ai_agent_analysis_error">Вибачте, сталася помилка під час аналізу. Будь ласка, спробуйте пізніше.</string>
-    <string name="ai_agent_analysis_not_supported">На жаль, ваше авто не підтримує необхідні дані для проведення такого аналізу.</string>
     <string name="no_charts_found">Графіки не знайдені</string>
     <string name="dialog_auto_run_title">Автозапуск</string>
     <string name="dialog_auto_run_subtitle">Опція автозапуску використовує останнє використане з\'єднання (Bluetooth або Wi‑Fi) та останній підключений пристрій</string>
@@ -202,32 +188,69 @@
     <string name="waiting_status">Очікування...</string>
 
     <string name="default_car_profile">Профіль за замовчуванням</string>
-
     <string name="connection_failed">Помилка підключення</string>
     <string name="disconnected">Від\'єднано</string>
+    <string name="car_label_default">За замовчуванням</string>
+
+    <string name="home_car_profile_titile">Профіль: %1$s</string>
+    <string name="units_km_h">км/год</string>
+    <string name="units_mph">міл/год</string>
+    <string name="units_l_100km">л/100км</string>
+    <string name="units_mpg">mpg</string>
+    <string name="subtitle_initializing_ecu_protocols">Ініціалізація протоколів ЕБУ…</string>
+    <string name="title_connecting">Підключення</string>
+    <string name="subtitle_please_wait_until_the_nconnection_is_completed">Будь ласка зачекайте доки \nпідключення буде виконано</string>
+    <string name="btn_try_again">Повторити</string>
+    <string name="title_select_csv_files">Вибрати CSV файли</string>
+    <string name="btn_done">Готово</string>
+    <string name="title_choose_widget">Оберіть віджет</string>
+
+    <string name="analysis_collecting_data">Збір даних автомобіля...</string>
+    <string name="analysis_ai_thinking">ШІ аналізує отримані дані...</string>
+    <string name="ai_agent_analysis_completed">Аналіз успішно завершено. Ви можете переглянути повний звіт нижче.</string>
+    <string name="btn_view_analysis">Подивитись аналіз</string>
+    <string name="title_analysis_result">Результат аналізу</string>
+    <string name="share_title">Поділитися аналізом</string>
+    <string name="btn_back">Назад</string>
+    <string name="analysis_for_params">%1$s за: %2$s</string>
     <string name="ai_agent_analysis_interrupted">Попередній аналіз було перервано. Бажаєте продовжити його чи почати спочатку?</string>
     <string name="btn_continue_analysis">Продовжити</string>
     <string name="btn_start_over">Почати спочатку</string>
+    <string name="ai_agent_analysis_error">Вибачте, сталася помилка під час аналізу. Будь ласка, спробуйте пізніше.</string>
+    <string name="ai_agent_analysis_not_supported">На жаль, ваше авто не підтримує необхідні дані для проведення такого аналізу.</string>
     <string name="analysis_success_completed_template">%1$s успішно завершено. Оброблено дані від: %2$s. %3$s</string>
+    <string name="analysis_completed_template">%1$s завершено. Оброблено дані від: %2$s. %3$s</string>
     <string name="analysis_duration_template">Тривалість - %1$s</string>
     <string name="duration_min_format">%1$d хв</string>
     <string name="duration_sec_format">%1$d сек</string>
     <string name="dialog_title_cancel_analisys">Ви дійсно хочете зупинити аналіз? Дані не всі отримані, і ви отримаєте не повний результат.</string>
+    <string name="dialog_btn_stop">Зупинити</string>
+    <string name="dialog_title_filter">Фільтр</string>
     <string name="title_faults">Помилки</string>
     <string name="btn_select_all">Вибрати всі</string>
     <string name="btn_unselect_all">Зняти виділення</string>
     <string name="btn_analyze_ai">Аналізувати ШІ асистентом</string>
+    <string name="immediately">негайно</string>
     <string name="monitor_status_device_title">Статус моніторів</string>
-
-
     <string name="monitor_dtc_count">Помилок: %1$d</string>
     <string name="monitor_ok">ОК</string>
     <string name="monitor_inc">НЕЗАВ.</string>
     <string name="monitor_status_label">Статус систем</string>
-    <string name="title_select_csv_files">Вибрати CSV файли</string>
-    <string name="btn_done">Готово</string>
-    <string name="home_car_profile_titile">Профіль: %1$s</string>
-    <string name="units_km_h">км/г</string>
-    <string name="units_mph">міл/г</string>
-    <string name="units_l_100km">л/100км</string>
+    <string name="btn_ai_analyze">AI аналіз</string>
+    <string name="titile_init_commands">Команди ініціалізації</string>
+    <string name="splash_initializing">ІНІЦІАЛІЗАЦІЯ СИСТЕМ</string>
+    <string name="gasoline">Бензин</string>
+    <string name="diesel">Дизель</string>
+    <string name="electric">Електро</string>
+    <string name="lpg">LPG (Газ)</string>
+    <string name="cng">CNG (Газ)</string>
+    <string name="title_onboarding_1">Інформативна панель</string>
+    <string name="title_onboarding_2">Bluetooth/Wifi підключення</string>
+    <string name="title_onboarding_3">Читання DTC помилок</string>
+    <string name="title_onboarding_4">Створення профілів авто</string>
+    <string name="skip">Пропустити</string>
+    <string name="dialog_tiitle_clearing_faults">Очищення помилок</string>
+    <string name="dialog_subtitle_clearing_faults">Очищуйте помилки лише якщо повністю розумієте — неправильні дії можуть бути незворотними</string>
+    <string name="dialog_title_analyze_dtc">Аналіз DTC</string>
+    <string name="dialog_subitlte_analyze_dtc">Ви можете аналізувати одну або кілька DTC помилок за допомогою ШІ-агента. Просто натисніть кнопку агента у верхній панелі інструментів та виберіть помилки для перевірки</string>
 </resources>
