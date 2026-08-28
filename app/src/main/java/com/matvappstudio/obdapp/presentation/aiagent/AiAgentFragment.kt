@@ -19,6 +19,8 @@ import com.matvappstudio.obdapp.domain.model.AnalysisWorkflow
 import com.matvappstudio.obdapp.domain.model.ChatOption
 import com.matvappstudio.obdapp.domain.model.ChatStep
 import com.matvappstudio.obdapp.domain.model.ChatUiType
+import com.matvappstudio.obdapp.presentation.aiagent.adapter.AiAgentAdapter
+import com.matvappstudio.obdapp.presentation.aiagent.adapter.SelectionAdapter
 import com.matvappstudio.obdapp.presentation.aiagent.result.AnalysisResultFragment
 import com.matvappstudio.obdapp.presentation.base.BaseContainerActivity
 import com.matvappstudio.obdapp.presentation.base.BaseFragment
@@ -35,6 +37,8 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class AiAgentFragment : BaseFragment<FragmentAgentBinding>() {
+
+    override fun isScrollable() = true
 
     companion object {
         const val EXTRA_WORKFLOW = "extra_workflow"

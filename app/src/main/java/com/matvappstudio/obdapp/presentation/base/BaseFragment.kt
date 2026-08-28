@@ -17,6 +17,7 @@ abstract class BaseFragment<VB : ViewBinding> : Fragment() {
     protected var binding: VB by viewLifecycle()
     protected val handler = Handler(Looper.getMainLooper())
     fun getBaseActivity(): BaseActivity<*>? = activity as? BaseActivity<*>
+    open fun isScrollable() = false
     abstract fun getViewBinding(): VB
 
     override fun onCreateView(
@@ -34,6 +35,13 @@ abstract class BaseFragment<VB : ViewBinding> : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        if (isScrollable()) {
+            getBaseActivity()?.baseBinding?.apply {
+                container.setPadding(0, 0, 0, 0)
+            }
+        }
+
         setUp()
     }
 

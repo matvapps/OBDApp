@@ -7,7 +7,6 @@ dependencies {
 android {
     namespace="com.github.mmin18.realtimeblurview"
     compileSdkVersion 36
-    buildToolsVersion "28.0.3"
 
     defaultConfig {
         minSdkVersion 15

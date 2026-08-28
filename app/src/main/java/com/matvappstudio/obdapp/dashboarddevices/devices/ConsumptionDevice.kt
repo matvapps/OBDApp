@@ -130,6 +130,7 @@ class ConsumptionDevice : ComplexDashboardPagerDevice {
 
     override fun getDeviceSizes() =
         listOf(
+            DeviceSize.WideMini(context),
             DeviceSize.WideSmall(context),
             DeviceSize.WideMedium(context)
         )

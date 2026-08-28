@@ -584,7 +584,7 @@ class OBDReader(val context: Context) {
     private fun onConnected() {
         Timber.d("onConnected: $mConnectedDeviceName")
         isConnectedToDevice = true
-        CustomToast.showToast(context, context.getString(R.string.connected_to, mConnectedDeviceName ?: "Ecu"))
+//        CustomToast.showToast(context, context.getString(R.string.connected_to, mConnectedDeviceName ?: "Ecu"))
         dataReceiverListeners.forEach { it.onConnected(mConnectedDeviceName ?: "Ecu") }
     }
 

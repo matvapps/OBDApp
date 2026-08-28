@@ -77,7 +77,7 @@
     <string name="settings_language_changed_to">Language changed to %s</string>
     <string name="settings_pid_sets">PID Sets</string>
     <string name="no_pid_sets_added">No custom PID sets\nadded yet</string>
-    <string name="btn_upload_csv">Choose set</string>
+    <string name="btn_upload_csv">Add pid set</string>
     <string name="pid_set_uploaded_on">Uploaded on %s</string>
     <string name="built_in_file">Built-in file</string>
     <string name="built_in_file_cannot_be_deleted">Built-in file cannot be deleted</string>
@@ -102,7 +102,7 @@
     <string name="settings_support">Support</string>
 
     <!-- Navigation Titles -->
-    <string name="title_ai_agent">AI Асистент</string>
+    <string name="title_ai_agent">AI Assistant</string>
     <string name="title_charts">Charts</string>
     <string name="title_my_garage">Car profiles</string>
     <string name="title_settings">Settings</string>
@@ -252,4 +252,13 @@
     <string name="electric">Electric</string>
     <string name="lpg">LPG</string>
     <string name="cng">CNG</string>
+    <string name="title_onboarding_1">Informative dashboard</string>
+    <string name="title_onboarding_2">Bluetooth/Wifi\nconnection</string>
+    <string name="title_onboarding_3">Read DTC errors</string>
+    <string name="title_onboarding_4">Create and manage\ncar profiles</string>
+    <string name="skip">Skip</string>
+    <string name="dialog_tiitle_clearing_faults">Clearing faults</string>
+    <string name="dialog_subtitle_clearing_faults">Clear errors only if you fully understand — improper actions may be irreversible</string>
+    <string name="dialog_title_analyze_dtc">Analyze DTC</string>
+    <string name="dialog_subitlte_analyze_dtc">You can analyze one or more DTC errors with the AI agent. Just press the agent button in the top toolbar and select the errors you want to check</string>
 </resources>

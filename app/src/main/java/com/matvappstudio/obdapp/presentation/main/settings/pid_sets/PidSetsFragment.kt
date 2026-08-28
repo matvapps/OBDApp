@@ -9,8 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.databinding.FragmentPidSetsBinding
-import com.matvappstudio.obdapp.presentation.base.BaseFragment
 import com.matvappstudio.obdapp.obd.models.PidFileInfo
+import com.matvappstudio.obdapp.presentation.base.BaseFragment
 import com.matvappstudio.obdapp.utils.CustomToast
 import com.matvappstudio.obdapp.utils.adapter.SRAdapter
 import com.matvappstudio.obdapp.utils.makeVisibleOrGone
@@ -20,6 +20,7 @@ import java.io.FileOutputStream
 class PidSetsFragment : BaseFragment<FragmentPidSetsBinding>() {
 
     private lateinit var adapter: PidSetsAdapter
+    override fun isScrollable() = true
 
     private val pickFileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {

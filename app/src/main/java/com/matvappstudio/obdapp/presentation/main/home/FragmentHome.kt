@@ -37,7 +37,7 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
     private val viewModel: HomeViewModel by viewModel()
 
     override fun setUp() {
-        initDevices()
+//        initDevices()
         observe()
         viewModel.loadSelectedCar()
     }
@@ -45,6 +45,7 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
     override fun onResume() {
         super.onResume()
         updateUnits()
+        initDevices()
         viewModel.loadSelectedCar()
     }
 

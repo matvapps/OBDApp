@@ -13,8 +13,10 @@ import com.matvappstudio.obdapp.presentation.aiagent.AiAgentFragment
 import com.matvappstudio.obdapp.presentation.base.BaseContainerActivity
 import com.matvappstudio.obdapp.presentation.base.BaseFragment
 import com.matvappstudio.obdapp.presentation.connect.startConnectActivity
+import com.matvappstudio.obdapp.presentation.dialog.AppAlertDialog
+import com.matvappstudio.obdapp.presentation.dialog.ButtonStyle
+import com.matvappstudio.obdapp.presentation.dialog.DialogButton
 import com.matvappstudio.obdapp.presentation.dialog.SelectionListDialog
-import com.matvappstudio.obdapp.utils.CustomToast
 import com.matvappstudio.obdapp.utils.adapter.RecyclerViewUtils.setUpSimple
 import com.matvappstudio.obdapp.utils.adapter.SRAdapter
 import com.matvappstudio.obdapp.utils.adapter.SelectionType
@@ -84,9 +86,24 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
     private fun setupButtons() {
         binding.apply {
             btnScan.setOnClickListener { viewModel.getFaults() }
-            btnClear.setOnClickListener { viewModel.clearSavedFaults() }
+            btnClear.setOnClickListener {
+                AppAlertDialog.Builder()
+                    .setTitle(getString(R.string.dialog_tiitle_clearing_faults))
+                    .setSubtitle(getString(R.string.dialog_subtitle_clearing_faults))
+                    .addButton(DialogButton(getString(R.string.cancel)))
+                    .addButton(
+                        DialogButton(
+                            getString(R.string.btn_clear_faults),
+                            style = ButtonStyle.ButtonOrange
+                        ) {
+                            viewModel.clearSavedFaults()
+                        })
+                    .build()
+                    .show(childFragmentManager)
+
+            }
             btnConnect.setOnClickListener { requireContext().startConnectActivity() }
-            
+
             btnSelectAll.setOnClickListener {
                 val currentFaults = viewModel.faults.value
                 val selectedCount = adapter.getSelectedItems().size
@@ -118,7 +135,17 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
             if (isMultiSelectMode) {
                 adapter.toggleSelection(fault)
             } else {
-                CustomToast.showToast(requireContext(), fault.code)
+                AppAlertDialog.Builder()
+                    .setTitle(getString(R.string.dialog_title_analyze_dtc))
+                    .setSubtitle(getString(R.string.dialog_subitlte_analyze_dtc))
+                    .addButton(
+                        DialogButton(
+                            getString(R.string.btn_ok),
+                            style = ButtonStyle.ButtonOrange
+                        )
+                    )
+                    .build()
+                    .show(childFragmentManager)
             }
         }
     }
@@ -127,7 +154,7 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
         isMultiSelectMode = !isMultiSelectMode
         adapter.selection = if (isMultiSelectMode) SelectionType.MULTISELECT else SelectionType.NONE
         adapter.setSelectedItems(emptyList())
-        
+
         binding.apply {
             if (isMultiSelectMode) {
                 getBaseActivity()?.btnAction2?.setImageResource(R.drawable.ic_cancel_action)
@@ -147,17 +174,18 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
 
     private fun updateMultiSelectButtons() {
         if (!isMultiSelectMode) return
-        
+
         val currentFaults = viewModel.faults.value
         val selectedItems = adapter.getSelectedItems()
-        
+
         binding.apply {
-            btnSelectAll.text = if (selectedItems.size == currentFaults.size && currentFaults.isNotEmpty()) {
-                getString(R.string.btn_unselect_all)
-            } else {
-                getString(R.string.btn_select_all)
-            }
-            
+            btnSelectAll.text =
+                if (selectedItems.size == currentFaults.size && currentFaults.isNotEmpty()) {
+                    getString(R.string.btn_unselect_all)
+                } else {
+                    getString(R.string.btn_select_all)
+                }
+
             btnAnalyzeAi.isEnabled = selectedItems.isNotEmpty()
             btnAnalyzeAi.alpha = if (btnAnalyzeAi.isEnabled) 1.0f else 0.5f
         }
@@ -212,7 +240,7 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
                             recycler.makeVisible()
                             noConnection.makeGone()
                             btnConnect.makeGone()
-                            
+
                             if (isMultiSelectMode) {
                                 btnScan.makeGone()
                                 btnClear.makeGone()
@@ -223,7 +251,8 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
                                 layoutMultiSelect.makeGone()
                             }
 
-                            getBaseActivity()?.btnAction2?.visibility = if (faults.isNotEmpty()) View.VISIBLE else View.GONE
+                            getBaseActivity()?.btnAction2?.visibility =
+                                if (faults.isNotEmpty()) View.VISIBLE else View.GONE
 
                             if (isLoading) {
                                 emptyList.makeGone()

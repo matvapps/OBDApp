@@ -35,6 +35,7 @@ import java.util.Calendar
 class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
 
     private val viewModel: MyGarageViewModel by viewModel()
+    override fun isScrollable() = true
 
     companion object {
         const val ARG_CAR_ENTITY = "arg_car_entity"
@@ -284,6 +285,8 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
         binding.btnResetInit.setOnClickListener {
             binding.actInitString.setText(DEFAULT_INIT_STRING)
         }
+
+        binding.viewProfModeDisable.setOnClickListener {  }
 
         binding.btnInitInfo.setOnClickListener {
             startActivityWithFragment(

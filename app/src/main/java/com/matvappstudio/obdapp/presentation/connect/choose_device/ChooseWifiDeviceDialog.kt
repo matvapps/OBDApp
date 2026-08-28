@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
+import androidx.core.content.ContextCompat
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.databinding.DialogWifiDevicesBinding
 import com.matvappstudio.obdapp.presentation.base.BaseBottomSheetDialog
@@ -58,7 +59,12 @@ class ChooseWifiDeviceDialog(
 
     private fun initWifi() {
         wifiManager = requireActivity().applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        requireActivity().registerReceiver(wifiReceiver, IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION))
+        ContextCompat.registerReceiver(
+            requireActivity(),
+            wifiReceiver,
+            IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     @SuppressLint("MissingPermission")

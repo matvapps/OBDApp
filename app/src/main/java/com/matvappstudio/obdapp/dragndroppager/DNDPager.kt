@@ -254,8 +254,8 @@ class DNDPager(
                     DragEvent.ACTION_DRAG_STARTED -> {
                         if (!isGridVisible) {
                             isGridVisible = true
-                            onDragEventChanged(dragEvent)
                             lastDraggableView = btn
+                            onDragEventChanged(dragEvent)
                             btn?.alpha = 0.3f
                             setBackgroundToAllSnapView(R.drawable.bg_snap_view_visible)
                         }

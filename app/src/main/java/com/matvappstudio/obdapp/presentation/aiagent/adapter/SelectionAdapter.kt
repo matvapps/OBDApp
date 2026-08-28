@@ -1,4 +1,4 @@
-package com.matvappstudio.obdapp.presentation.aiagent
+package com.matvappstudio.obdapp.presentation.aiagent.adapter
 
 import android.view.LayoutInflater
 import android.view.View

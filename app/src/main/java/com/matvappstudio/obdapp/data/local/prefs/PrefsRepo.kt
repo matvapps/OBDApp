@@ -24,6 +24,7 @@ class PrefsRepo constructor(val context: Context) {
         const val PREFS_WIFI_PORT = "key_wifi_port"
         const val PREFS_LAST_PROTOCOL = "key_last_protocol"
         const val PREFS_SELECTED_CAR_ID = "key_selected_car_id"
+        const val PREFS_SHOW_ONBOARDING = "key_show_onboarding"
     }
 
     val prefs: SharedPreferences =
@@ -93,6 +94,10 @@ class PrefsRepo constructor(val context: Context) {
     var lastProtocol: Int
         get() = prefs.getInt(PREFS_LAST_PROTOCOL, 0)
         set(value) = prefs.edit().putInt(PREFS_LAST_PROTOCOL, value).apply()
+
+    var showOnboarding: Boolean
+        get() = prefs.getBoolean(PREFS_SHOW_ONBOARDING, true)
+        set(value) = prefs.edit().putBoolean(PREFS_SHOW_ONBOARDING, value).apply()
 
     fun logout() {
         prefs.edit().clear().apply()

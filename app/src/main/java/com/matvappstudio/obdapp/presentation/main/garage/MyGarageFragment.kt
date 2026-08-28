@@ -25,7 +25,8 @@ class MyGarageFragment : BaseFragment<FragmentMyGarageBinding>() {
     
     private val viewModel: MyGarageViewModel by viewModel()
     private lateinit var adapter: MyGarageAdapter
-    
+
+    override fun isScrollable() = true
     override fun getViewBinding() = FragmentMyGarageBinding.inflate(layoutInflater)
     
     override fun setUp() {

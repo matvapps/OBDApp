@@ -419,6 +419,22 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
             viewPager.offscreenPageLimit = 5
             viewPager.setUpOverScroll()
 
+            // Safety net listener for drag start/end
+            viewPager.setOnDragListener { _, event ->
+                when (event.action) {
+                    DragEvent.ACTION_DRAG_STARTED -> {
+                        spaceNavigationView.makeInvisible()
+                        deleteView.makeVisible()
+                        deleteView.alpha = 0.2f
+                    }
+                    DragEvent.ACTION_DRAG_ENDED -> {
+                        spaceNavigationView.makeVisible()
+                        deleteView.makeGone()
+                    }
+                }
+                false // We don't want to consume other events
+            }
+
             viewPager.post {
                 val height = viewPager.height
                 val width = viewPager.width

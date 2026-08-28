@@ -70,6 +70,7 @@ sealed class DeviceSize(val width: Int, val height: Int, val title: String = "")
     class Large(context: Context? = null) : DeviceSize(12, 12, context?.getString(R.string.device_size_big_title) ?: "Large")
     class Full(context: Context? = null) : DeviceSize(18, 18, context?.getString(R.string.device_size_big_title) ?: "Full")
 
+    class WideMini(context: Context? = null) : DeviceSize(9, 4, context?.getString(R.string.device_size_mini_title) ?: "Wide Mini")
     class WideSmall(context: Context? = null) : DeviceSize(9, 6, context?.getString(R.string.device_size_standard_title) ?: "Wide Small")
     class WideMedium(context: Context? = null) : DeviceSize(12, 6, context?.getString(R.string.device_size_medium_title) ?: "Wide Medium")
     class WideFull(context: Context? = null) : DeviceSize(18, 10, context?.getString(R.string.device_size_big_title) ?: "Wide Full")

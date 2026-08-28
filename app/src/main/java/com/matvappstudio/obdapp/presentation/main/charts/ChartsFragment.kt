@@ -19,12 +19,14 @@ import com.matvappstudio.obdapp.utils.preventMultiTap
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-class ChartsFragment : BaseFragment<FragmentChartsBinding>(), ChoosePidDialog.ChoosePidDialogCallback {
+class ChartsFragment : BaseFragment<FragmentChartsBinding>(),
+    ChoosePidDialog.ChoosePidDialogCallback {
 
     private val viewModel: ChartsViewModel by viewModel()
     private lateinit var adapter: ObdChartsAdapter
     private lateinit var btnAction: ImageView
 
+    override fun isScrollable() = true
     override fun getViewBinding() = FragmentChartsBinding.inflate(layoutInflater)
 
     override fun setUp() {
@@ -94,6 +96,6 @@ class ChartsFragment : BaseFragment<FragmentChartsBinding>(), ChoosePidDialog.Ch
         }
     }
 
-    override fun getSupportedPids(): List<String> = emptyList() 
+    override fun getSupportedPids(): List<String> = emptyList()
     override fun isObdConnected(): Boolean = false
 }

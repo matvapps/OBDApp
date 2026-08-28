@@ -8,6 +8,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
+import androidx.core.content.ContextCompat
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.databinding.DialogBluetoothDevicesBinding
 import com.matvappstudio.obdapp.presentation.base.BaseBottomSheetDialog
@@ -67,7 +69,12 @@ class ChooseBluetoothDeviceDialog(
             addAction(BluetoothDevice.ACTION_PAIRING_REQUEST)
             addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
         }
-        requireActivity().registerReceiver(btReceiver, filter)
+        ContextCompat.registerReceiver(
+            requireActivity(),
+            btReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         val bluetoothManager = requireActivity().getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
         btAdapter = bluetoothManager.adapter
