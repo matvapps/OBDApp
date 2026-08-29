@@ -90,7 +90,7 @@ class FCollectionAdapter : FragmentPagerAdapter {
         item_list.forEach { it.reset() }
     }
 
-    fun setValueFor(pid: String, value: Float) {
+    fun setValueFor(pid: String, value: String) {
         item_list.forEach { it.setValue(pid, value) }
     }
 
@@ -224,6 +224,40 @@ class FCollectionAdapter : FragmentPagerAdapter {
      */
     fun setOnChangeLocationListener(event: OnChangeLocationListener) {
         on_change_location = event
+    }
+
+    fun findFirstFreeSpot(page: Int, width: Int, height: Int): Pair<Int, Int> {
+        val occupied = Array(row_num) { BooleanArray(col_num) }
+        
+        // Mark occupied cells
+        item_list.filter { it.page_num == page }.forEach { item ->
+            for (r in item.y until (item.y + item.cell_height_ratio)) {
+                for (c in item.x until (item.x + item.cell_width_ratio)) {
+                    if (r in 0 until row_num && c in 0 until col_num) {
+                        occupied[r][c] = true
+                    }
+                }
+            }
+        }
+
+        // Search for first free spot
+        for (y in 0 until (row_num - height + 1)) {
+            for (x in 0 until (col_num - width + 1)) {
+                var canFit = true
+                for (r in y until (y + height)) {
+                    for (c in x until (x + width)) {
+                        if (occupied[r][c]) {
+                            canFit = false
+                            break
+                        }
+                    }
+                    if (!canFit) break
+                }
+                if (canFit) return Pair(x, y)
+            }
+        }
+
+        return Pair(0, 0)
     }
 
     companion object {

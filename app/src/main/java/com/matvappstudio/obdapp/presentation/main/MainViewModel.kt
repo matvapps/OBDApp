@@ -32,6 +32,7 @@ class MainViewModel(
     val allPidsMap = _allPidsMap.asStateFlow()
 
     val obdData = ObdService.obdDataFlow
+    val obdCommandSent = ObdService.commandSentFlow
     val connectionState = ObdService.connectionFlow
     val defaultPids = MutableStateFlow<List<PidObj>>(emptyList())
 

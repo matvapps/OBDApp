@@ -53,7 +53,7 @@ class LampDevice : DashboardPagerDevice {
     }
 
 
-    override fun getDeviceType() = DeviceType.DIGITAL_DEVICE
+    override fun getDeviceType() = DeviceType.LAMP_DEVICE
     override fun reset() {
         binding.indicator.isSelected = false
     }

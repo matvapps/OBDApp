@@ -88,6 +88,9 @@ class ObdService : Service(), OnReceiveDataListener, OnReceiveFaultCodeListener 
 
         private val _monitorStatusFlow = MutableStateFlow<MonitorStatus?>(null)
         val monitorStatusFlow = _monitorStatusFlow.asStateFlow()
+
+        private val _commandSentFlow = MutableSharedFlow<String>(extraBufferCapacity = 1)
+        val commandSentFlow = _commandSentFlow.asSharedFlow()
         
         const val EXTRA_ADDRESS = "EXTRA_ADDRESS"
         const val EXTRA_NAME = "EXTRA_NAME"
@@ -248,6 +251,10 @@ class ObdService : Service(), OnReceiveDataListener, OnReceiveFaultCodeListener 
 
     override fun onMonitorStatusReceived(status: MonitorStatus) {
         _monitorStatusFlow.value = status
+    }
+
+    override fun onCommandSent(pid: String) {
+        _commandSentFlow.tryEmit(pid)
     }
 
     @SuppressLint("ForegroundServiceType")

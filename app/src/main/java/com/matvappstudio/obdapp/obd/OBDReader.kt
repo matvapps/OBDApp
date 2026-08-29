@@ -310,6 +310,7 @@ class OBDReader(val context: Context) {
         val cmd = commandQueue[queueIndex]
         queueIndex = (queueIndex + 1) % commandQueue.size
         
+        dataReceiverListeners.forEach { it.onCommandSent(cmd) }
         sendEcuMessage(cmd)
     }
 

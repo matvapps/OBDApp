@@ -68,6 +68,15 @@
 
         </LinearLayout>
 
+        <ImageView
+            android:id="@+id/btn_start"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="center"
+            android:visibility="gone"
+            tools:visibility="visible"
+            android:src="@drawable/fab_power"/>
+
     </FrameLayout>
 
 

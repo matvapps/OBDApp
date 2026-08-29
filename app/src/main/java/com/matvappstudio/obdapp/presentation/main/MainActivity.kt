@@ -66,6 +66,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
     private var defaultPids: List<PidObj> = emptyList()
     private var pagePos: Int = 0
     private var homeFragment: FragmentHome? = null
+    
+    private val pidAttemptCounts = mutableMapOf<String, Int>()
+    private val respondedPids = mutableSetOf<String>()
+    private val unsupportedPids = mutableSetOf<String>()
 
     private var homePids: List<String> = emptyList()
         get() {
@@ -207,7 +211,22 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                 } }
                 launch {
                     viewModel.obdData.collect { (pid, value) ->
-                        adapter?.setValueFor(pid, value.toFloatOrNull() ?: 0f)
+                        respondedPids.add(pid)
+                        adapter?.setValueFor(pid, value)
+                    }
+                }
+                launch {
+                    viewModel.obdCommandSent.collect { pid ->
+                        if (pid != "ATRV" && !respondedPids.contains(pid)) {
+                            val count = (pidAttemptCounts[pid] ?: 0) + 1
+                            pidAttemptCounts[pid] = count
+                            if (count >= 2) {
+                                if (unsupportedPids.add(pid)) {
+                                    Timber.w("PID $pid failed 2 attempts. Removing from visible list for this page visit.")
+                                    syncVisiblePids()
+                                }
+                            }
+                        }
                     }
                 }
                 launch {
@@ -244,16 +263,19 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
     }
 
     private fun getPagePids(pos: Int): List<String> {
-        if (pos == 0) return homePids
-        Timber.d("getPagePids() -> pos = $pos, adapter.count=${adapter?.count}")
-        val pids = adapter?.item_list?.filter { it.page_num == pos }?.map { it.deviceId } ?: emptyList()
+        val pidsOnPage = if (pos == 0) homePids else {
+            val pids = adapter?.item_list?.filter { it.page_num == pos }?.map { it.deviceId } ?: emptyList()
 
-        val simplePids = pids.filter { !it.contains("|") }.toMutableList()
-        val complexPids = pids.filter { it.contains("|") }
+            val simplePids = pids.filter { !it.contains("|") }.toMutableList()
+            val complexPids = pids.filter { it.contains("|") }
 
-        complexPids.forEach { it.split("|").forEach { simplePids.add(it) } }
-        Timber.d("getPagePids() -> pids=$simplePids")
-        return simplePids
+            complexPids.forEach { it.split("|").forEach { simplePids.add(it) } }
+            simplePids
+        }
+        
+        val filtered = pidsOnPage.filter { !unsupportedPids.contains(it) }.distinct()
+        Timber.d("getPagePids() -> pos = $pos, raw=${pidsOnPage.size}, filtered=${filtered.size}")
+        return filtered
     }
 
     override fun onPause() {
@@ -278,18 +300,38 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                 
                 if (deviceType == DeviceType.MONITOR_STATUS) {
                     ChooseSizeDialog(deviceType, "0101") { type, deviceID, deviceSize ->
+                        val spot = adapter?.findFirstFreeSpot(viewPager.currentItem, deviceSize.width, deviceSize.height)
                         val device = DNDItem(
                             itemId = System.currentTimeMillis(),
                             title = PidUtility.getDeviceNameBy(this@MainActivity, deviceID),
                             cell_height_ratio = deviceSize.height,
                             cell_width_ratio = deviceSize.width,
-                            x = 0, y = 0,
+                            x = spot?.first ?: 0, y = spot?.second ?: 0,
                             deviceType = type,
                             page_num = viewPager.currentItem,
                             deviceId = deviceID,
                             unit = ""
                         ).toDashboardDevice()
                         viewModel.addDevice(device)
+                    }.showWithDelay(supportFragmentManager, 250)
+                } else if (deviceType == DeviceType.MULTI_PID) {
+                    ChoosePidDialog(defaultPids, deviceType, isMultiSelect = true) { selectedPids ->
+                        val combinedId = selectedPids.joinToString("|") { it.pidCode }
+                        ChooseSizeDialog(deviceType, combinedId) { type, deviceID, deviceSize ->
+                            val spot = adapter?.findFirstFreeSpot(viewPager.currentItem, deviceSize.width, deviceSize.height)
+                            val device = DNDItem(
+                                itemId = System.currentTimeMillis(),
+                                title = getString(R.string.title_pid_monitor),
+                                cell_height_ratio = deviceSize.height,
+                                cell_width_ratio = deviceSize.width,
+                                x = spot?.first ?: 0, y = spot?.second ?: 0,
+                                deviceType = type,
+                                page_num = viewPager.currentItem,
+                                deviceId = deviceID,
+                                unit = ""
+                            ).toDashboardDevice()
+                            viewModel.addDevice(device)
+                        }.showWithDelay(supportFragmentManager, 250)
                     }.showWithDelay(supportFragmentManager, 250)
                 } else if (deviceId.isEmpty()) {
                     ChoosePidDialog(defaultPids, deviceType) { pid ->
@@ -298,12 +340,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                             pid.first().pidCode
                         ) { deviceType, deviceId, deviceSize ->
                             val isMetric = PrefsRepo(this@MainActivity).isMetric
+                            val spot = adapter?.findFirstFreeSpot(viewPager.currentItem, deviceSize.width, deviceSize.height)
                             val device = DNDItem(
                                 itemId = System.currentTimeMillis(),
                                 PidUtility.getDeviceNameBy(this@MainActivity, deviceId),
                                 deviceSize.height, deviceSize.width,
-                                0,
-                                0,
+                                spot?.first ?: 0,
+                                spot?.second ?: 0,
                                 deviceType,
                                 viewPager.currentItem,
                                 deviceId,
@@ -321,12 +364,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                         deviceId
                     ) { type, deviceID, deviceSize ->
                         val isMetric = PrefsRepo(this@MainActivity).isMetric
+                        val spot = adapter?.findFirstFreeSpot(viewPager.currentItem, deviceSize.width, deviceSize.height)
                         val device = DNDItem(
                             itemId = System.currentTimeMillis(),
-                            "",
+                            PidUtility.getDeviceNameBy(this@MainActivity, deviceID),
                             deviceSize.height, deviceSize.width,
-                            0,
-                            0,
+                            spot?.first ?: 0,
+                            spot?.second ?: 0,
                             type,
                             viewPager.currentItem,
                             deviceID,
@@ -344,6 +388,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
 
 
     private var pendingItems: List<DNDItem>? = null
+
+    private fun syncVisiblePids(pos: Int = binding.viewPager.currentItem) {
+        lifecycleScope.launch(Dispatchers.Default) {
+            val pids = getPagePids(pos)
+            viewModel.setVisiblePids(pids)
+        }
+    }
 
     private fun updateViewPager(items: List<DNDItem>) {
         Timber.d("updateViewPager() -> items = ${items.size}")
@@ -364,6 +415,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                 indicator.setViewPager(viewPager)
             }
             viewPager.currentItem = currentItem
+            
+            // Update visible PIDs when items change (e.g. new PID added to current page)
+            syncVisiblePids()
         }
     }
 
@@ -384,12 +438,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
 
                 override fun onPageSelected(position: Int) {
                     pagePos = position
+                    
+                    // Reset unsupported PIDs tracking on page change
+                    pidAttemptCounts.clear()
+                    respondedPids.clear()
+                    unsupportedPids.clear()
 
-                    lifecycleScope.launch(Dispatchers.Default) {
-                        val pids = getPagePids(position)
-                        viewModel.setVisiblePids(pids)
-                    }
-
+                    syncVisiblePids(position)
 
                     if (position == 0) {
                         ViewAnimator

@@ -77,10 +77,13 @@ class DNDPager(
      */
     protected var editable = false
 
+    val isEditable: Boolean
+        get() = settingsPreference.isEditable()
+
     /**
      * verify if the user is holding the button
      */
-    protected var is_holding = false
+    var is_holding = false
     /**
      * @return an integer of color
      */
@@ -615,9 +618,10 @@ class DNDPager(
                  * updates the current view being drag.
                  */
                 current_drag_view = v
-                if (me.action == MotionEvent.ACTION_UP) {
+                if (me.action == MotionEvent.ACTION_UP || me.action == MotionEvent.ACTION_CANCEL) {
                     v.performClick()
                     Log.d(TAG, "onTouch: unclicked")
+                    is_holding = false
                 }
                 if (me.action == MotionEvent.ACTION_DOWN) {
                     Log.d(TAG, "onTouch: cliked")

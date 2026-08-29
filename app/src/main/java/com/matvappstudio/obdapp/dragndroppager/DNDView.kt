@@ -1,6 +1,7 @@
 package com.matvappstudio.obdapp.dragndroppager
 
 import android.content.Context
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.matvappstudio.obdapp.dashboarddevices.base.DashboardPagerDevice
@@ -49,7 +50,7 @@ class DNDView(context: Context?) : FrameLayout(context!!), IDNDPager.Item {
             addView(dpDevice)
         }
 
-    fun setValue(pid: String, value: Float) {
+    fun setValue(pid: String, value: String) {
         dpDevice?.setValue(pid, value)
     }
 
@@ -57,9 +58,14 @@ class DNDView(context: Context?) : FrameLayout(context!!), IDNDPager.Item {
         dpDevice?.reset()
     }
 
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (pager?.isEditable == true && pager?.is_holding == true) {
+            return true
+        }
+        return super.onInterceptTouchEvent(ev)
+    }
+
     var dpDevice: DashboardPagerDevice? = null
-
-
 
     init {
         isFocusable = true

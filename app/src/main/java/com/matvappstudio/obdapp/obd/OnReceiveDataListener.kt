@@ -13,4 +13,5 @@ interface OnReceiveDataListener {
     fun onFaultScanningStateChanged(isScanning: Boolean) {}
     fun onSupportedPidsReceived(pids: List<String>) {}
     fun onMonitorStatusReceived(status: com.matvappstudio.obdapp.domain.model.MonitorStatus) {}
+    fun onCommandSent(pid: String) {}
 }

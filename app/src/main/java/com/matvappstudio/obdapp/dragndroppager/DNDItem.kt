@@ -22,7 +22,7 @@ class DNDItem(
     @JvmField
     var is_added = false
 
-    fun setValue(pid: String, value: Float) {
+    fun setValue(pid: String, value: String) {
         view?.setValue(pid, value)
     }
 

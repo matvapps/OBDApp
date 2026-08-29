@@ -29,12 +29,7 @@ class ChoosePidDialog(
 
             Timber.d("ChoosePidDialog() -> pids=${pids.map { it.pidCode }}")
 
-            val filteredPids = if (deviceType == DeviceType.LAMP_DEVICE) {
-                pids.filter { it.units.isNullOrEmpty() }
-            } else {
-                pids.filter { !it.units.isNullOrEmpty() }
-            }
-
+            val filteredPids = pids.filter { !it.isInternal }
 
             val adapter = ChoosePidAdapter(
                 requireContext(),
@@ -55,7 +50,7 @@ class ChoosePidDialog(
             
             if (isMultiSelect) {
                 adapter.selection = SelectionType.MULTISELECT
-                adapter.setMaxSelectedItems(3)
+                adapter.setMaxSelectedItems(if (deviceType == DeviceType.MULTI_PID) Int.MAX_VALUE else 3)
 
                 imgDone.makeVisible()
                 imgDone.setOnClickListener {

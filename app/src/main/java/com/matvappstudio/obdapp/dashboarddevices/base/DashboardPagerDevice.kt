@@ -23,6 +23,7 @@ import com.matvappstudio.obdapp.dashboarddevices.devices.GaugeDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.LampDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.LinearGaugeDevice
 import com.matvappstudio.obdapp.dashboarddevices.devices.MonitorStatusDevice
+import com.matvappstudio.obdapp.dashboarddevices.devices.MultiPidDevice
 
 enum class DeviceType(val value: Int) {
     COMBINED_SPEEDOMETER(1),
@@ -33,7 +34,8 @@ enum class DeviceType(val value: Int) {
     CONSUMPTION_DEVICE(6),
     GAUGE_DEVICE(7),
     LINEAR_GAUGE_DEVICE(8),
-    MONITOR_STATUS(9);
+    MONITOR_STATUS(9),
+    MULTI_PID(10);
 
     fun getTextRes() = when (this) {
         COMBINED_SPEEDOMETER -> R.string.speedometer_device_title
@@ -45,6 +47,7 @@ enum class DeviceType(val value: Int) {
         GAUGE_DEVICE -> R.string.gauge_device_title
         LINEAR_GAUGE_DEVICE -> R.string.linear_gauge
         MONITOR_STATUS -> R.string.monitor_status_device_title
+        MULTI_PID -> R.string.title_pid_monitor
     }
 
     fun getImageResource() = when (this) {
@@ -57,6 +60,7 @@ enum class DeviceType(val value: Int) {
         GAUGE_DEVICE -> R.drawable.ic_speedometer
         LINEAR_GAUGE_DEVICE -> R.drawable.ic_linear_gauge
         MONITOR_STATUS -> R.drawable.ic_file
+        MULTI_PID -> R.drawable.ic_pid_sets
     }
 
     fun getDeviceSizes(context: Context) =
@@ -68,10 +72,11 @@ sealed class DeviceSize(val width: Int, val height: Int, val title: String = "")
     class Small(context: Context? = null) : DeviceSize(6, 6, context?.getString(R.string.device_size_small_title) ?: "Small")
     class Medium(context: Context? = null) : DeviceSize(9, 9, context?.getString(R.string.device_size_medium_title) ?: "Medium")
     class Large(context: Context? = null) : DeviceSize(12, 12, context?.getString(R.string.device_size_big_title) ?: "Large")
-    class Full(context: Context? = null) : DeviceSize(18, 18, context?.getString(R.string.device_size_big_title) ?: "Full")
+    class Full(context: Context? = null) : DeviceSize(18, 18, context?.getString(R.string.device_size_full_title) ?: "Full")
+    class FullLong(context: Context? = null) : DeviceSize(18, 25, context?.getString(R.string.device_size_full_long_title) ?: "Full")
 
-    class WideMini(context: Context? = null) : DeviceSize(9, 4, context?.getString(R.string.device_size_mini_title) ?: "Wide Mini")
-    class WideSmall(context: Context? = null) : DeviceSize(9, 6, context?.getString(R.string.device_size_standard_title) ?: "Wide Small")
+    class WideMini(context: Context? = null) : DeviceSize(6, 4, context?.getString(R.string.device_size_mini_title) ?: "Wide Mini")
+    class WideSmall(context: Context? = null) : DeviceSize(9, 5, context?.getString(R.string.device_size_standard_title) ?: "Wide Small")
     class WideMedium(context: Context? = null) : DeviceSize(12, 6, context?.getString(R.string.device_size_medium_title) ?: "Wide Medium")
     class WideFull(context: Context? = null) : DeviceSize(18, 10, context?.getString(R.string.device_size_big_title) ?: "Wide Full")
 }
@@ -97,6 +102,11 @@ abstract class DashboardPagerDevice : FrameLayout {
 
     }
 
+    open fun setValue(pid: String, value: String) {
+        // Default implementation for numeric widgets: convert to float and call numeric version
+        setValue(pid, value.toFloatOrNull() ?: 0f)
+    }
+
     abstract fun getDeviceSizes(): List<DeviceSize>
     abstract fun getDeviceType(): DeviceType
     abstract fun reset()
@@ -114,6 +124,7 @@ abstract class DashboardPagerDevice : FrameLayout {
                 GAUGE_DEVICE -> GaugeDevice(context)
                 LINEAR_GAUGE_DEVICE -> LinearGaugeDevice(context)
                 MONITOR_STATUS -> MonitorStatusDevice(context)
+                DeviceType.MULTI_PID -> MultiPidDevice(context)
             }
         }
     }

@@ -21,8 +21,17 @@ class PidObj(
         
         return when (equation?.uppercase(Locale.getDefault())) {
             "HEX_TO_ASCII" -> hexToAscii(raw)
-            "HEX" -> raw
+            "HEX" -> if (raw.startsWith("0x")) raw else "0x$raw"
             "PAIR_HEX_TO_INT" -> "${(A shl 8) or B}, ${(C shl 8) or D}"
+            "FUEL_SYS_STATUS" -> decodeFuelSysStatus(A)
+            "FUEL_TYPE" -> decodeFuelType(A)
+            "OBD_STD" -> decodeObdStd(A)
+            "EMISSION_REQ" -> decodeEmissionReq(A)
+            "MON_STATUS" -> decodeMonitorStatus(A, B, C, D)
+            "SEC_AIR_STATUS" -> decodeSecAirStatus(A)
+            "O2_SENSORS_PRESENT" -> decodeO2SensorsPresent(A)
+            "AUX_INPUT_STATUS" -> if ((A and 1) == 1) "PTO Active" else "PTO Inactive"
+            "DTC" -> decodeDtc(raw)
             else -> try {
                 val formula = equation!!.lowercase(Locale.getDefault())
                     .replace("int24(a:b:c)", "((a*65536)+(b*256)+c)")
@@ -65,6 +74,110 @@ class PidObj(
         }
     }
 
+    private fun decodeFuelSysStatus(a: Int): String {
+        return when (a) {
+            1 -> "Open loop"
+            2 -> "Closed loop"
+            4 -> "OL-Drive"
+            8 -> "OL-Fault"
+            16 -> "CL-Fault"
+            else -> "Unknown ($a)"
+        }
+    }
+
+    private fun decodeFuelType(a: Int): String {
+        return when (a) {
+            1 -> "Gasoline"
+            2 -> "Methanol"
+            3 -> "Ethanol"
+            4 -> "Diesel"
+            5 -> "LPG"
+            6 -> "CNG"
+            7 -> "Propane"
+            8 -> "Electric"
+            9 -> "Bifuel Gasoline"
+            10 -> "Bifuel Methanol"
+            11 -> "Bifuel Ethanol"
+            12 -> "Bifuel LPG"
+            13 -> "Bifuel CNG"
+            14 -> "Bifuel Propane"
+            15 -> "Bifuel Electric"
+            16 -> "Bifuel Hybrid"
+            17 -> "Hybrid Gasoline"
+            18 -> "Hybrid Ethanol"
+            19 -> "Hybrid Diesel"
+            20 -> "Hybrid Electric"
+            21 -> "Hybrid Mixed"
+            22 -> "Hybrid Regen"
+            else -> "Other ($a)"
+        }
+    }
+
+    private fun decodeObdStd(a: Int): String {
+        return when (a) {
+            1 -> "OBD-II (US)"
+            2 -> "EOBD (EU)"
+            3 -> "OBD and EOBD"
+            4 -> "OBD-I"
+            5 -> "Not OBD"
+            6 -> "EOBD (Japan)"
+            7 -> "EOBD (Brazil)"
+            8 -> "EOBD (Korea)"
+            9 -> "EOBD (India)"
+            else -> "Other ($a)"
+        }
+    }
+
+    private fun decodeEmissionReq(a: Int): String {
+        return when (a) {
+            1 -> "Euro 3"
+            2 -> "Euro 4"
+            3 -> "Euro 5"
+            4 -> "Euro 6"
+            else -> "Standard ($a)"
+        }
+    }
+
+    private fun decodeMonitorStatus(a: Int, b: Int, c: Int, d: Int): String {
+        val mil = if ((a and 0x80) != 0) "MIL ON" else "MIL OFF"
+        val dtcCount = a and 0x7F
+        return "$mil, $dtcCount DTCs"
+    }
+
+    private fun decodeSecAirStatus(a: Int): String {
+        return when (a) {
+            1 -> "Upstream"
+            2 -> "Downstream"
+            4 -> "Atmosphere/Off"
+            8 -> "On for diagnostics"
+            else -> "Unknown ($a)"
+        }
+    }
+
+    private fun decodeO2SensorsPresent(a: Int): String {
+        val b1 = a and 0x0F
+        val b2 = (a and 0xF0) shr 4
+        return "B1: ${Integer.toBinaryString(b1)}, B2: ${Integer.toBinaryString(b2)}"
+    }
+
+    private fun decodeDtc(raw: String): String {
+        val hex = raw.trim().replace(" ", "")
+        if (hex.length < 4) return "P0000"
+        
+        // Use the first 4 characters for one DTC
+        val code = hex.substring(0, 4)
+        val firstHexDigit = code.substring(0, 1).toInt(16)
+        val type = when (firstHexDigit shr 2) {
+            0 -> "P"
+            1 -> "C"
+            2 -> "B"
+            3 -> "U"
+            else -> "P"
+        }
+        val secondDigit = firstHexDigit and 0x03
+        return type + secondDigit + code.substring(1)
+    }
+
     private fun convertToImperial(value: Double): Double {
         return when (units?.lowercase()) {
             "km/h", "км/ч", "км/год" -> value * 0.621371
@@ -96,6 +209,11 @@ class PidObj(
 
     val pidCode: String
         get() = if (pid == "ATRV") pid else (mode ?: "01") + pid
+
+    val isInternal: Boolean
+        get() = pid.endsWith("00") || pid.endsWith("20") || pid.endsWith("40") || 
+                pid.endsWith("60") || pid.endsWith("80") || pid.endsWith("A0") || 
+                pid.endsWith("C0")
 
     companion object {
         fun fromCsv(line: String): PidObj? {

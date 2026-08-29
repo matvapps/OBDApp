@@ -104,6 +104,7 @@
     <string name="title_charts">Графіки</string>
     <string name="title_my_garage">Профілі авто</string>
     <string name="title_settings">Налаштування</string>
+    <string name="title_pid_monitor">Монітор PID-ів</string>
 
     <!-- Dialogs -->
     <string name="title_already_used_bt_device">Вже використані Bluetooth пристрої</string>

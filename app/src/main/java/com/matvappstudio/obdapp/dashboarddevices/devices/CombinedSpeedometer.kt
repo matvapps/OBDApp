@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.View
 import com.matvappstudio.obdapp.R
 import com.matvappstudio.obdapp.dashboarddevices.base.ComplexDashboardPagerDevice
 import com.matvappstudio.obdapp.dashboarddevices.base.DeviceSize
@@ -39,6 +40,10 @@ open class CombinedSpeedometer : ComplexDashboardPagerDevice {
 
         setOnClickListener {
             toggleMode()
+        }
+
+        setOnLongClickListener {
+            (parent as? View)?.performLongClick() ?: false
         }
     }
 

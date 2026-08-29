@@ -73,12 +73,12 @@ class LinearGaugeDevice : DashboardPagerDevice {
 
     override fun getDeviceSizes() =
         listOf(
-            DeviceSize.Small(context),
+            DeviceSize.WideMini(context),
             DeviceSize.WideSmall(context),
             DeviceSize.WideMedium(context)
         )
 
-    override fun getDeviceType() = DeviceType.COMBINED_SPEEDOMETER
+    override fun getDeviceType() = DeviceType.LINEAR_GAUGE_DEVICE
     override fun reset() {
         binding.apply {
             progressBar.progress = 0

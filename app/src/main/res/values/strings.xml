@@ -106,6 +106,7 @@
     <string name="title_charts">Charts</string>
     <string name="title_my_garage">Car profiles</string>
     <string name="title_settings">Settings</string>
+    <string name="title_pid_monitor">PIDs Monitor</string>
 
     <!-- Dialogs -->
     <string name="title_already_used_bt_device">Already used bluetooth device</string>
@@ -261,4 +262,6 @@
     <string name="dialog_subtitle_clearing_faults">Clear errors only if you fully understand — improper actions may be irreversible</string>
     <string name="dialog_title_analyze_dtc">Analyze DTC</string>
     <string name="dialog_subitlte_analyze_dtc">You can analyze one or more DTC errors with the AI agent. Just press the agent button in the top toolbar and select the errors you want to check</string>
+    <string name="device_size_full_title" translatable="false">Full</string>
+    <string name="device_size_full_long_title" translatable="false">Full Long</string>
 </resources>

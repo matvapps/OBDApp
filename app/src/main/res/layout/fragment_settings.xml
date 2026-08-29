@@ -83,6 +83,24 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
+
+        <LinearLayout style="@style/SettingsRow">
+
+            <ImageView
+                style="@style/SettingsIcon"
+                android:src="@drawable/ic_autorun" />
+
+            <TextView
+                style="@style/SettingsText"
+                android:text="Save history" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_history"
+                style="@style/SettingsSwitchStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
 <!--        &lt;!&ndash; FEATURES GROUP &ndash;&gt;-->
 <!--        <TextView-->
 <!--            android:layout_width="match_parent"-->
