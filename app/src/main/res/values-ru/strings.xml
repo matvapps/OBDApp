@@ -105,6 +105,7 @@
     <string name="title_my_garage">Профили авто</string>
     <string name="title_settings">Настройки</string>
     <string name="title_pid_monitor">Монитор PID-ов</string>
+    <string name="title_session_history">Активность сессии</string>
 
     <!-- Dialogs -->
     <string name="title_already_used_bt_device">Ранее использованные Bluetooth устройства</string>
@@ -219,6 +220,9 @@
     <string name="btn_start_over">Начать сначала</string>
     <string name="ai_agent_analysis_error">Извините, произошла ошибка во время анализа. Пожалуйста, попробуйте позже.</string>
     <string name="ai_agent_analysis_not_supported">К сожалению, ваш автомобиль не поддерживает необходимые данные для проведения такого анализа.</string>
+    <string name="analysis_success_completed_template_with_car">%1$s успешно завершено. Обработаны данные от: %2$s. %3$s</string>
+    <string name="analysis_dtc_completed_no_errors_with_car">Анализ DTC для %1$s завершен. Ошибок не найдено.</string>
+    <string name="analysis_dtc_completed_with_errors_with_car">Анализ DTC для %1$s завершен для кодов: %2$s. Выявлены неисправные узлы.</string>
     <string name="analysis_success_completed_template">%1$s успешно завершено. Обработаны данные от: %2$s. %3$s</string>
     <string name="analysis_completed_template">%1$s завершено. Обработаны данные от: %2$s. %3$s</string>
     <string name="analysis_duration_template">Длительность - %1$s</string>
@@ -254,4 +258,26 @@
     <string name="dialog_subtitle_clearing_faults">Очищайте ошибки только если полностью понимаете — неправильные действия могут быть необратимы</string>
     <string name="dialog_title_analyze_dtc">Анализ DTC</string>
     <string name="dialog_subitlte_analyze_dtc">Вы можете анализировать одну или несколько DTC ошибок с помощью ИИ-агента. Просто нажмите кнопку агента в верхней панели инструментов и выберите ошибки для проверки</string>
+
+    <string name="pid_name_03">Сохраненные ошибки (Stored)</string>
+    <string name="pid_name_07">Ожидающие ошибки (Pending)</string>
+    <string name="pid_name_0A">Постоянные ошибки (Permanent)</string>
+    <string name="title_optimize_performance">Оптимизация производительности</string>
+    <string name="dialog_subtitle_optimize_performance">Если вы отключите эту опцию, приложение будет запрашивать все данные со всех страниц, что может вызвать повышенную нагрузку и замедление работы</string>
+    <string name="dialog_title_close_edit">Закрыть редактирование</string>
+    <string name="dialog_subtitle_close_edit">Вы действительно хотите выйти без сохранения изменений?</string>
+    <string name="title_save_history">Сохранить историю</string>
+    <string name="title_history">История</string>
+    <string name="title_session_details">Детали сессии</string>
+    <string name="pids_recorded">Записано PID-ов</string>
+    <string name="data_points_count">Точек данных</string>
+    <string name="btn_show_as_chart">Показать как график</string>
+    <string name="ai_agent_confirm_analysis">Все готово к началу анализа. Проверьте параметры ниже.</string>
+    <string name="btn_start_analysis">Начать анализ</string>
+    <string name="analysis_summary_template">%1$s для %2$s: %3$s %4$s</string>
+    <string name="analysis_summary_with_time">со временем: %1$s</string>
+    <string name="analysis_summary_pids">PID-ы</string>
+    <string name="analysis_summary_dtc_codes">кодов DTC</string>
+    <string name="analysis_summary_all_sensors">Все доступные датчики</string>
+    <string name="selected_prefix">Выбрано: </string>
 </resources>

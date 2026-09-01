@@ -7,7 +7,7 @@
 
     <fragment
         android:id="@+id/faultListFragment"
-        android:name="com.matvappstudio.obdapp.presentation.diagnostic.fault_list.FaultListFragment"
+        android:name="com.matvappstudio.brrrum.presentation.diagnostic.fault_list.FaultListFragment"
         android:label="FaultListFragment"
         tools:layout="@layout/fragment_fault_list">
         <action
@@ -16,7 +16,7 @@
     </fragment>
     <fragment
         android:id="@+id/faultDescriptionFragment"
-        android:name="com.matvappstudio.obdapp.presentation.diagnostic.fault_description.FaultDescriptionFragment"
+        android:name="com.matvappstudio.brrrum.presentation.diagnostic.fault_description.FaultDescriptionFragment"
         android:label="FaultDescriptionFragment"
         tools:layout="@layout/fragment_fault_description" />
 </navigation>

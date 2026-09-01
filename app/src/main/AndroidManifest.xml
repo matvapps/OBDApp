@@ -26,15 +26,16 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.OBDApp">
+        android:theme="@style/Theme.Brrrum">
         <activity
             android:name=".presentation.onboarding.OnboardingActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.OBDApp" />
+            android:theme="@style/Theme.Brrrum" />
         <activity
             android:name=".presentation.base.BaseContainerActivity"
             android:screenOrientation="portrait"
@@ -51,12 +52,12 @@
             android:name=".presentation.connect.ConnectActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.OBDApp" />
+            android:theme="@style/Theme.Brrrum" />
         <activity
             android:name=".presentation.splash.SplashActivity"
             android:exported="true"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.OBDApp.Splash">
+            android:theme="@style/Theme.Brrrum.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

@@ -6,7 +6,7 @@
     android:orientation="vertical">
 
 
-    <com.matvappstudio.obdapp.dashboarddevices.devices.CombinedSpeedometer
+    <com.matvappstudio.brrrum.dashboarddevices.devices.CombinedSpeedometer
         android:id="@+id/combinedSpeedometer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

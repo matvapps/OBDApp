@@ -11,13 +11,13 @@ plugins {
 apply from: '../versions.gradle'
 
 android {
-    namespace 'com.matvappstudio.obdapp'
+    namespace 'com.matvappstudio.brrrum'
     compileSdk 36
 
     flavorDimensions "default"
 
     defaultConfig {
-        applicationId "com.matvappstudio.obdapp"
+        applicationId "com.matvappstudio.brrrum"
         minSdk 24
         targetSdk 36
         versionCode computeVersionCode()
@@ -28,17 +28,17 @@ android {
             useSupportLibrary true
         }
 
-        setProperty("archivesBaseName", "OBDApp_v" + computeVersionName())
+        setProperty("archivesBaseName", "Brrrum_v" + computeVersionName())
         buildConfigField "String", "GEMINI_API_KEY", "\"AQ.Ab8RN6LglWncnkLPDiwmRPNq0Pn6n8FjFdbaEqqPBJ0dGRNwdQ\""
     }
 
     productFlavors {
         beta {
-            resValue "string", "app_name", "OBDApp-BETA"
+            resValue "string", "app_name", "Brrrum-BETA"
         }
 
         prod {
-            resValue "string", "app_name", "OBDApp"
+            resValue "string", "app_name", "Brrrum"
         }
     }
 
@@ -69,7 +69,7 @@ android {
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
             def flavor = variant.productFlavors[0].name
-            def appName = "OBDApp"
+            def appName = "Brrrum"
             outputFileName = "${appName}v${computeVersionName()}-${flavor}.apk"
         }
     }
@@ -116,6 +116,9 @@ dependencies {
     implementation "androidx.navigation:navigation-runtime-ktx:2.7.7"
     implementation "androidx.navigation:navigation-dynamic-features-fragment:2.7.7"
     implementation "androidx.navigation:navigation-ui-ktx:2.7.7"
+
+    implementation 'com.google.android.play:feature-delivery:2.1.0'
+    implementation 'com.google.android.play:feature-delivery-ktx:2.1.0'
 
     // Import the BoM for the Firebase platform
     implementation(platform("com.google.firebase:firebase-bom:33.1.2"))

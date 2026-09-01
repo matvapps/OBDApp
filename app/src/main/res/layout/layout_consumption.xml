@@ -28,7 +28,7 @@
         android:textColor="#BA8FFF"
         app:autoSizeTextType="uniform" />
 
-    <com.matvappstudio.obdapp.utils.view.CustomProgressBar
+    <com.matvappstudio.brrrum.utils.view.CustomProgressBar
         android:id="@+id/progress_bar"
         android:layout_width="match_parent"
         android:layout_height="0dp"

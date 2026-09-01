@@ -105,6 +105,7 @@
     <string name="title_my_garage">Perfiles de coche</string>
     <string name="title_settings">Ajustes</string>
     <string name="title_pid_monitor">Monitor de PIDs</string>
+    <string name="title_session_history">Actividad de la sesión</string>
 
     <!-- Dialogs -->
     <string name="title_already_used_bt_device">Dispositivo Bluetooth ya utilizado</string>
@@ -219,6 +220,9 @@
     <string name="btn_start_over">Empezar de nuevo</string>
     <string name="ai_agent_analysis_error">Lo siento, encontré un error durante el análisis. Por favor, inténtelo de nuevo más tarde.</string>
     <string name="ai_agent_analysis_not_supported">Lamentablemente, su vehículo no admite los parámetros de datos requeridos para este análisis.</string>
+    <string name="analysis_success_completed_template_with_car">%1$s completado con éxito. Datos procesados de: %2$s. %3$s</string>
+    <string name="analysis_dtc_completed_no_errors_with_car">El análisis DTC para %1$s se ha completado. No se han encontrado errores.</string>
+    <string name="analysis_dtc_completed_with_errors_with_car">El análisis DTC para %1$s se ha completado para los códigos: %2$s. Nodos defectuosos identificados.</string>
     <string name="analysis_success_completed_template">%1$s completado con éxito. Datos procesados de: %2$s. %3$s</string>
     <string name="analysis_completed_template">%1$s completado. Datos procesados de: %2$s. %3$s</string>
     <string name="analysis_duration_template">Duración - %1$s</string>
@@ -254,4 +258,26 @@
     <string name="dialog_subtitle_clearing_faults">Borre los errores solo si comprende plenamente; las acciones incorrectas pueden ser irreversibles</string>
     <string name="dialog_title_analyze_dtc">Analizar DTC</string>
     <string name="dialog_subitlte_analyze_dtc">Puede analizar uno o más errores DTC con el agente de IA. Simplemente presione el botón del agente en la barra de herramientas superior y seleccione los errores que desea verificar</string>
+
+    <string name="pid_name_03">DTC almacenados (Stored)</string>
+    <string name="pid_name_07">DTC pendientes (Pending)</string>
+    <string name="pid_name_0A">DTC permanentes (Permanent)</string>
+    <string name="title_optimize_performance">Optimizar rendimiento</string>
+    <string name="dialog_subtitle_optimize_performance">Si desactiva esta opción, la aplicación solicitará todos los datos de todas las páginas, lo que puede causar una mayor carga y un rendimiento más lento</string>
+    <string name="dialog_title_close_edit">Cerrar edición</string>
+    <string name="dialog_subtitle_close_edit">¿Realmente desea salir sin guardar sus cambios?</string>
+    <string name="title_save_history">Guardar historial</string>
+    <string name="title_history">Historial</string>
+    <string name="title_session_details">Detalles de la sesión</string>
+    <string name="pids_recorded">PIDs registrados</string>
+    <string name="data_points_count">Puntos de datos</string>
+    <string name="btn_show_as_chart">Mostrar como gráfico</string>
+    <string name="ai_agent_confirm_analysis">Listo para comenzar el análisis. Revise los parámetros a continuación.</string>
+    <string name="btn_start_analysis">Iniciar análisis</string>
+    <string name="analysis_summary_template">%1$s para %2$s: %3$s %4$s</string>
+    <string name="analysis_summary_with_time">con tiempo: %1$s</string>
+    <string name="analysis_summary_pids">PIDs</string>
+    <string name="analysis_summary_dtc_codes">códigos DTC</string>
+    <string name="analysis_summary_all_sensors">Todos los sensores compatibles</string>
+    <string name="selected_prefix">Seleccionado: </string>
 </resources>

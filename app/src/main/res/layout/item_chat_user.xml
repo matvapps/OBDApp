@@ -10,9 +10,8 @@
     android:paddingEnd="0dp">
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minWidth="150dp"
         android:background="@drawable/bg_btn_accent_round_16_without_right_corner"
         android:orientation="vertical"
         android:padding="12dp">

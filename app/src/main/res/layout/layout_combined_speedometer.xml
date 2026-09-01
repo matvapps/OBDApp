@@ -7,7 +7,7 @@
     android:layout_height="match_parent">
 
 
-    <com.matvappstudio.obdapp.dashboarddevices.base.NewSpeedometer
+    <com.matvappstudio.brrrum.dashboarddevices.base.NewSpeedometer
         android:id="@+id/speedometer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,7 +20,7 @@
         app:dd_use_unit="true" />
 
 
-    <com.matvappstudio.obdapp.dashboarddevices.base.NewTachometer
+    <com.matvappstudio.brrrum.dashboarddevices.base.NewTachometer
         android:id="@+id/tachometer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -20,7 +20,7 @@ dependencyResolutionManagement {
 
     }
 }
-rootProject.name = "OBDApp"
+rootProject.name = "Brrrum"
 include ':app'
 include ':viewanimator'
 include ':mathparser'

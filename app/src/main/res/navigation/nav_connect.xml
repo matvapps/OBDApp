@@ -7,7 +7,7 @@
 
     <fragment
         android:id="@+id/fragmentConnection"
-        android:name="com.matvappstudio.obdapp.presentation.connect.connection.FragmentConnection"
+        android:name="com.matvappstudio.brrrum.presentation.connect.connection.FragmentConnection"
         android:label="FragmentConnection"
         tools:layout="@layout/fragment_connection"/>
 </navigation>
