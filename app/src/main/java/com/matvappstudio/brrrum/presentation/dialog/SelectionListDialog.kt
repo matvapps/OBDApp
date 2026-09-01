@@ -7,7 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.databinding.DialogSelectionListBinding
 import com.matvappstudio.brrrum.databinding.ItemSelectionBinding
-import com.matvappstudio.brrrum.presentation.base.BaseBottomSheetDialog
+import com.matvappstudio.brrrum.presentation.base.BaseAppBottomSheet
 import com.matvappstudio.brrrum.utils.adapter.SRAdapter
 import com.matvappstudio.brrrum.utils.adapter.SelectionType
 import com.matvappstudio.brrrum.utils.makeGone
@@ -20,7 +20,7 @@ class SelectionListDialog(
     private val selectionType: SelectionType = SelectionType.SINGLE,
     private val initialSelectedIds: List<String> = emptyList(),
     private val onSelected: (List<SelectionItem>) -> Unit
-) : BaseBottomSheetDialog<DialogSelectionListBinding>() {
+) : BaseAppBottomSheet<DialogSelectionListBinding>() {
 
     override fun getViewBinding() = DialogSelectionListBinding.inflate(layoutInflater)
     override fun getDialogTag() = "SelectionListDialog"

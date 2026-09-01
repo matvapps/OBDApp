@@ -7,7 +7,7 @@ import com.google.gson.Gson
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.data.db.app.entities.CarEntity
 import com.matvappstudio.brrrum.databinding.DialogAddCarBinding
-import com.matvappstudio.brrrum.presentation.base.BaseBottomSheetDialog
+import com.matvappstudio.brrrum.presentation.base.BaseAppBottomSheet
 import com.matvappstudio.brrrum.presentation.main.garage.select_csv.SelectCSVDialog
 import com.matvappstudio.brrrum.utils.dpToPx
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +20,7 @@ import java.net.URL
 class AddCarDialog(
     private val carEntity: CarEntity? = null,
     private val onResult: (CarEntity) -> Unit
-) : BaseBottomSheetDialog<DialogAddCarBinding>() {
+) : BaseAppBottomSheet<DialogAddCarBinding>() {
     override fun getViewBinding(): DialogAddCarBinding = DialogAddCarBinding.inflate(layoutInflater)
     override fun getDialogTag() = "AddCarDialog"
     override fun getStandardHeight() = 600.dpToPx

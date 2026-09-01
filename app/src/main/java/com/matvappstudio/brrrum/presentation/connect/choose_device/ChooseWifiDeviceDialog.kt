@@ -10,14 +10,14 @@ import android.net.wifi.WifiManager
 import androidx.core.content.ContextCompat
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.databinding.DialogWifiDevicesBinding
-import com.matvappstudio.brrrum.presentation.base.BaseBottomSheetDialog
+import com.matvappstudio.brrrum.presentation.base.BaseAppBottomSheet
 import com.matvappstudio.brrrum.utils.adapter.RecyclerViewUtils.setUpSimple
 import com.matvappstudio.brrrum.utils.adapter.SRAdapter
 
 class ChooseWifiDeviceDialog(
     private val selectListener: (ScanResult) -> Unit,
     var onCancelListener: () -> Unit = {}
-) : BaseBottomSheetDialog<DialogWifiDevicesBinding>() {
+) : BaseAppBottomSheet<DialogWifiDevicesBinding>() {
 
     override fun getViewBinding() = DialogWifiDevicesBinding.inflate(layoutInflater)
     override fun getDialogTag() = "ChooseWifiDeviceDialog"

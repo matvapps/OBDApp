@@ -11,14 +11,14 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.databinding.DialogBluetoothDevicesBinding
-import com.matvappstudio.brrrum.presentation.base.BaseBottomSheetDialog
+import com.matvappstudio.brrrum.presentation.base.BaseAppBottomSheet
 import com.matvappstudio.brrrum.utils.adapter.RecyclerViewUtils.setUpSimple
 import com.matvappstudio.brrrum.utils.adapter.SRAdapter
 
 class ChooseBluetoothDeviceDialog(
     val selectListener: (BluetoothDevice) -> Unit,
     var onCancelListener: () -> Unit = {}
-) : BaseBottomSheetDialog<DialogBluetoothDevicesBinding>() {
+) : BaseAppBottomSheet<DialogBluetoothDevicesBinding>() {
     override fun getViewBinding() = DialogBluetoothDevicesBinding.inflate(layoutInflater)
     override fun getDialogTag() = ChooseBluetoothDeviceDialog::class.simpleName
 

@@ -5,7 +5,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.matvappstudio.brrrum.dashboarddevices.base.DeviceType
 import com.matvappstudio.brrrum.databinding.DialogChoosePidBinding
 import com.matvappstudio.brrrum.obd.models.PidObj
-import com.matvappstudio.brrrum.presentation.base.BaseBottomSheetDialog
+import com.matvappstudio.brrrum.presentation.base.BaseAppBottomSheet
 import com.matvappstudio.brrrum.utils.adapter.SelectionType
 import com.matvappstudio.brrrum.utils.dpToPx
 import com.matvappstudio.brrrum.utils.makeVisible
@@ -16,7 +16,7 @@ class ChoosePidDialog(
     val deviceType: DeviceType,
     val isMultiSelect: Boolean = false,
     val onSelect: (List<PidObj>) -> Unit
-) : BaseBottomSheetDialog<DialogChoosePidBinding>() {
+) : BaseAppBottomSheet<DialogChoosePidBinding>() {
 
     override fun getViewBinding() = DialogChoosePidBinding.inflate(layoutInflater)
     override fun getDialogTag(): String? = ChoosePidDialog::class.simpleName
