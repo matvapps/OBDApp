@@ -63,12 +63,26 @@ class HomeViewModel(
                 }
             }
         }
-        
+
         viewModelScope.launch {
             connectionState.collect { deviceName ->
                 if (deviceName == null) {
                     isVinHandledForCurrentSession = false
                     lastReceivedVin = null
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            prefs.selectedCarIdFlow.collect {
+                loadSelectedCar()
+            }
+        }
+
+        viewModelScope.launch {
+            prefs.defaultCarFlow.collect {
+                if (prefs.selectedCarId == -1L) {
+                    loadSelectedCar()
                 }
             }
         }
@@ -119,11 +133,7 @@ class HomeViewModel(
     fun loadSelectedCar() {
         val carId = prefs.selectedCarId
         if (carId == -1L) {
-            _selectedCar.value = CarEntity(
-                id = -1, 
-                name = resourceManager.getString(R.string.car_profile_default),
-                vin = "---"
-            )
+            _selectedCar.value = prefs.defaultCar ?: getDefaultCar()
         } else {
             carsRepo.getCarById(carId)
                 .applySchedulers()
@@ -131,15 +141,17 @@ class HomeViewModel(
                     _selectedCar.value = car
                 }, { error ->
                     Timber.e(error)
-                    _selectedCar.value = CarEntity(
-                        id = -1, 
-                        name = resourceManager.getString(R.string.car_profile_default),
-                        vin = "---"
-                    )
+                    _selectedCar.value = prefs.defaultCar ?: getDefaultCar()
                 })
                 .addTo(disposables)
         }
     }
+
+    private fun getDefaultCar() = CarEntity(
+        id = -1,
+        name = resourceManager.getString(R.string.car_label_default),
+        vin = "---"
+    )
 
     fun disconnect() = obdReader.disconnect()
 

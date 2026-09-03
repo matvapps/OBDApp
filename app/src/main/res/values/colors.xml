@@ -8,6 +8,7 @@
 
     <color name="colorAccentSecondary">@color/colorOrange</color>
 
+<!--    -->
     <color name="colorGreen">#00FF99</color>
     <color name="colorRed">#FF0000</color>
     <color name="colorPurple">#BA8FFF</color>

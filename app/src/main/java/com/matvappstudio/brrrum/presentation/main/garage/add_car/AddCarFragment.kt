@@ -70,12 +70,12 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
     private var selectedColorIndex: Int = 0
 
     private val colorToDrawable = mapOf(
-        0 to R.drawable.ic_car_red,
-        1 to R.drawable.ic_car_teal,
-        2 to R.drawable.ic_car_orange,
-        3 to R.drawable.ic_car_blue,
-        4 to R.drawable.ic_car_yellow,
-        5 to R.drawable.ic_car_purple
+        0 to R.drawable.car_mustang_red,
+        1 to R.drawable.car_mustang_teal,
+        2 to R.drawable.car_mustang_orange,
+        3 to R.drawable.car_mustang_blue,
+        4 to R.drawable.car_mustang_yellow,
+        5 to R.drawable.car_mustang_violet
     )
 
     private val popularMakes = listOf(
@@ -338,7 +338,7 @@ class AddCarFragment : BaseFragment<FragmentAddCarBinding>() {
     }
 
     private fun updateCarImageColor(index: Int) {
-        val drawableRes = colorToDrawable[index] ?: R.drawable.ic_car_red
+        val drawableRes = colorToDrawable[index] ?: R.drawable.car_mustang_red
         binding.imgCarBrand.setImageResource(drawableRes)
     }
 

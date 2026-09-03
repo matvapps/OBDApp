@@ -24,7 +24,7 @@ import com.matvappstudio.brrrum.presentation.main.garage.add_car.AddCarFragment
 import com.matvappstudio.brrrum.presentation.main.garage.add_car.AddCarFragment.Companion.ARG_CAR_ENTITY
 import com.matvappstudio.brrrum.utils.addColorSpan
 import com.matvappstudio.brrrum.utils.dpToPx
-import com.matvappstudio.brrrum.utils.makeVisibleOrGone
+import com.matvappstudio.brrrum.utils.makeVisibleOrInvisible
 import com.matvappstudio.brrrum.utils.setMarginTop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -94,10 +94,11 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                 launch {
                     combine(
                         viewModel.connectionState,
-                        viewModel.isHistoryEnabled
-                    ) { deviceName, isHistoryEnabled ->
-                        deviceName to isHistoryEnabled
-                    }.collect { (deviceName, isHistoryEnabled) ->
+                        viewModel.isHistoryEnabled,
+                        viewModel.selectedCar
+                    ) { deviceName, isHistoryEnabled, car ->
+                        Triple(deviceName, isHistoryEnabled, car)
+                    }.collect { (deviceName, isHistoryEnabled, car) ->
                         if (deviceName == null) {
                             binding.combinedSpeedometer.reset()
                             devices.forEach { it.reset() }
@@ -108,31 +109,13 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                             if (deviceName == null) R.color.colorRed else R.color.colorAccent
                         )
 
-                        val isPro = viewModel.selectedCar.value?.isProfessionalMode ?: false
-
                         binding.layoutCarProfile.apply {
                             imgProfileStatus.setColorFilter(color)
-                            txtvCarPro.makeVisibleOrGone(isPro)
-                            txtvCarPro.isEnabled = deviceName != null
-
-                            val showHistory = deviceName != null && isHistoryEnabled
-                            imgWritingHistory.makeVisibleOrGone(showHistory)
-                            if (showHistory) {
-                                val drawable = imgWritingHistory.drawable
-                                if (drawable is AnimatedVectorDrawable) {
-                                    drawable.start()
-                                }
-                            }
-                        }
-                    }
-                }
-                launch {
-                    viewModel.selectedCar.collect { car ->
-                        car?.let {
-                            binding.layoutCarProfile.apply {
+                            car?.let {
                                 txtvCarProfile.text =
                                     getString(R.string.home_car_profile_titile, it.name)
-                                txtvCarPro.makeVisibleOrGone(car.isProfessionalMode)
+                                txtvCarPro.makeVisibleOrInvisible(it.isProfessionalMode)
+
                                 root.setOnClickListener {
                                     startActivityWithFragment(
                                         AddCarFragment::class.java,
@@ -142,6 +125,17 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
                                 }
                             }
 
+                            imgProfileStatus.setColorFilter(color)
+                            txtvCarPro.isEnabled = deviceName != null
+
+                            val showHistory = deviceName != null && isHistoryEnabled
+                            imgWritingHistory.makeVisibleOrInvisible(showHistory)
+                            if (showHistory) {
+                                val drawable = imgWritingHistory.drawable
+                                if (drawable is AnimatedVectorDrawable) {
+                                    drawable.start()
+                                }
+                            }
                         }
                     }
                 }

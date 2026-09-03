@@ -13,7 +13,7 @@
         android:layout_height="80dp"
         android:layout_marginStart="16dp"
         android:scaleType="centerInside"
-        android:src="@drawable/car_image"
+        android:src="@drawable/car_mustang_orange"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
