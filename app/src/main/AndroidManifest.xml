@@ -4,13 +4,17 @@
 
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <!--From Android 12-->
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <!-- From Android 12 -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -18,19 +22,35 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <uses-feature android:name="android.hardware.bluetooth" android:required="true"/>
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="true" />
 
     <application
         android:name=".ObdApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Brrrum">
+
+        <activity
+            android:name=".presentation.ui.test.TestActivity"
+            android:exported="true"
+            android:label="@string/title_activity_test"
+            android:theme="@style/Theme.Brrrum"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".presentation.onboarding.OnboardingActivity"
             android:exported="false"
@@ -38,16 +58,16 @@
             android:theme="@style/Theme.Brrrum" />
         <activity
             android:name=".presentation.base.BaseContainerActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".presentation.base.LandscapeContainerActivity"
-            android:screenOrientation="sensorLandscape"
-            android:exported="false" />
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
         <activity
             android:name=".presentation.diagnostic.DiagnosticActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".presentation.connect.ConnectActivity"
             android:exported="false"
@@ -85,27 +105,31 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- <queries> -->
 
-<!--        <queries>-->
 
-<!--            <intent>-->
-<!--                <action android:name="android.intent.action.VIEW" />-->
+        <!-- <intent> -->
+        <!-- <action android:name="android.intent.action.VIEW" /> -->
 
-<!--                <category android:name="android.intent.category.BROWSABLE" />-->
 
-<!--                <data android:scheme="https" />-->
-<!--            </intent>-->
+        <!-- <category android:name="android.intent.category.BROWSABLE" /> -->
 
-<!--            &lt;!&ndash; Mail &ndash;&gt;-->
-<!--            <intent>-->
-<!--                <action android:name="android.intent.action.SENDTO" />-->
 
-<!--                <data android:scheme="mailto" />-->
+        <!-- <data android:scheme="https" /> -->
+        <!-- </intent> -->
 
-<!--                <category android:name="android.intent.category.DEFAULT" />-->
-<!--            </intent>-->
-<!--        </queries>-->
 
+        <!-- &lt;!&ndash; Mail &ndash;&gt; -->
+        <!-- <intent> -->
+        <!-- <action android:name="android.intent.action.SENDTO" /> -->
+
+
+        <!-- <data android:scheme="mailto" /> -->
+
+
+        <!-- <category android:name="android.intent.category.DEFAULT" /> -->
+        <!-- </intent> -->
+        <!-- </queries> -->
 
     </application>
 
