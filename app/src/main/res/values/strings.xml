@@ -289,4 +289,5 @@
     <string name="selected_prefix">Selected: </string>
     <string name="title_optimize_performance">Optimize Performance</string>
     <string name="dialog_subtitle_optimize_performance">If you disable this option the app requests all data from all pages, which may cause higher load and slower performance</string>
+    <string name="title_activity_test">TestActivity</string>
 </resources>
