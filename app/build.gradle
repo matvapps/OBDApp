@@ -34,11 +34,11 @@ android {
 
     productFlavors {
         beta {
-            resValue "string", "app_name", "Brrrum"
+//            resValue "string", "app_name", "Brrrum"
         }
 
         prod {
-            resValue "string", "app_name", "Brrrum"
+//            resValue "string", "app_name", "Brrrum"
         }
     }
 
