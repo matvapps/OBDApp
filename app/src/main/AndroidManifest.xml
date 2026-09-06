@@ -39,7 +39,7 @@
         android:theme="@style/Theme.Brrrum">
 
         <activity
-            android:name=".presentation.ui.test.TestActivity"
+            android:name=".presentation.y_compose_ui.features.test.TestActivity"
             android:exported="true"
             android:label="@string/title_activity_test"
             android:theme="@style/Theme.Brrrum"

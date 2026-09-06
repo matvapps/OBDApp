@@ -29,6 +29,7 @@ import com.matvappstudio.brrrum.presentation.main.charts.detail.ChartsDetailView
 import com.matvappstudio.brrrum.presentation.main.garage.MyGarageViewModel
 import com.matvappstudio.brrrum.presentation.main.garage.history.HistoryViewModel
 import com.matvappstudio.brrrum.presentation.main.home.HomeViewModel
+import com.matvappstudio.brrrum.presentation.y_compose_ui.features.settings.SettingsViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
@@ -87,4 +88,5 @@ val appModule = module {
     viewModel { MyGarageViewModel(get(), get(), get()) }
     viewModel { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get()) }
+    viewModel { SettingsViewModel(get()) }
 }

@@ -10,10 +10,4 @@
         </shape>
     </item>
 
-<!--    <item android:drawable="@drawable/ellipse_smooth_anim"-->
-<!--        android:width="47dp"-->
-<!--        android:height="10dp"-->
-<!--        android:top="13dp"-->
-<!--        android:gravity="center_horizontal"/>-->
-
 </layer-list>
