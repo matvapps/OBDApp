@@ -26,9 +26,9 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1014038855035:android:2d7a573ed940a15db151de",
+        "mobilesdk_app_id": "1:1014038855035:android:a87bf0348141afbfb151de",
         "android_client_info": {
-          "package_name": "com.matvappstudio.brrrum"
+          "package_name": "com.matvappstudio.brrrum.dev"
         }
       },
       "oauth_client": [],
