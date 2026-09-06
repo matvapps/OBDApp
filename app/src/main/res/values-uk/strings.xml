@@ -279,5 +279,7 @@
     <string name="title_session_details">Деталі сесії</string>
     <string name="pids_recorded">Записано PID-ів</string>
     <string name="data_points_count">Точок даних</string>
+    <string name="title_choose_connection_type">Оберіть тип підключення</string>
+    <string name="subtitle_choose_connection_method">Виберіть метод з\'єднання з вашим OBD-II адаптером</string>
     <string name="btn_show_as_chart">Показати як графік</string>
 </resources>
