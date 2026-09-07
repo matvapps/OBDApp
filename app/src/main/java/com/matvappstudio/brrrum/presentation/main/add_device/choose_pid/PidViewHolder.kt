@@ -21,7 +21,7 @@ class PidViewHolder(
     override fun bindHolder(pid: PidObj) {
         ItemDeviceTypeBinding.bind(view).apply {
             val context = root.context
-            val pidDimension = PidUtility.getDeviceDimenBy(context, pid.pidCode)
+            val pidDimension = PidUtility.getDeviceDimenBy(pid.pidCode)
             val pidText = StringBuilder()
             val pidName = if (pid.name.isNullOrBlank()) pid.shortName else pid.name
             pidText.append(pidName)

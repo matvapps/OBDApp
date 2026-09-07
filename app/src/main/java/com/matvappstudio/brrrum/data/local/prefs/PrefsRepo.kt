@@ -82,7 +82,13 @@ class PrefsRepo constructor(val context: Context) {
 
     var isMetric: Boolean
         get() = prefs.getBoolean(PREFS_UNITS_METRIC, true)
-        set(value) = prefs.edit().putBoolean(PREFS_UNITS_METRIC, value).apply()
+        set(value) {
+            prefs.edit().putBoolean(PREFS_UNITS_METRIC, value).apply()
+            _isMetricFlow.value = value
+        }
+
+    private val _isMetricFlow = MutableStateFlow(isMetric)
+    val isMetricFlow = _isMetricFlow.asStateFlow()
 
     var isNotificationsEnabled: Boolean
         get() = prefs.getBoolean(PREFS_NOTIFICATIONS, true)

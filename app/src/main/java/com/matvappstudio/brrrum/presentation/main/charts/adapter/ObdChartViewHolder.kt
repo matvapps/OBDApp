@@ -98,7 +98,7 @@ class ObdChartViewHolder(
                         if (!hasEntries) {
                             val dataSets = chart.pids.mapIndexed { index, pid ->
                                 val history = viewModel.getHistoryOnce(pid)
-                                val label = PidUtility.getDeviceNameBy(view.context, pid)
+                                val label = PidUtility.getDeviceNameBy(pid)
                                 createDataSet(history.toMutableList(), label, index)
                             }
                             binding.lineChart.data = LineData(dataSets)
@@ -124,7 +124,7 @@ class ObdChartViewHolder(
             // Initialize DataSets
             val initialDataSets = chart.pids.mapIndexed { index, pid ->
                 // history will be loaded in combine flow if active
-                createDataSet(mutableListOf(), PidUtility.getDeviceNameBy(view.context, pid), index)
+                createDataSet(mutableListOf(), PidUtility.getDeviceNameBy(pid), index)
             }
             binding.lineChart.data = LineData(initialDataSets)
             binding.lineChart.invalidate()

@@ -7,7 +7,6 @@ import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.matvappstudio.brrrum.Contract.Companion.CELL_COUNT
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.brrrum.dashboarddevices.devices.ClockDevice
@@ -22,6 +21,7 @@ import com.matvappstudio.brrrum.presentation.dialog.ButtonStyle
 import com.matvappstudio.brrrum.presentation.dialog.DialogButton
 import com.matvappstudio.brrrum.presentation.main.garage.add_car.AddCarFragment
 import com.matvappstudio.brrrum.presentation.main.garage.add_car.AddCarFragment.Companion.ARG_CAR_ENTITY
+import com.matvappstudio.brrrum.presentation.y_compose_ui.Contract.Companion.CELL_COUNT
 import com.matvappstudio.brrrum.utils.addColorSpan
 import com.matvappstudio.brrrum.utils.dpToPx
 import com.matvappstudio.brrrum.utils.makeVisibleOrInvisible
@@ -63,7 +63,6 @@ class FragmentHome : BaseFragment<FragmentHomeBinding>() {
         devices.forEach { device ->
             if (device is DeviceImageMini) {
                 device.deviceUnit = com.matvappstudio.brrrum.utils.PidUtility.getDeviceDimenBy(
-                    requireContext(),
                     device.deviceId,
                     isMetric
                 )

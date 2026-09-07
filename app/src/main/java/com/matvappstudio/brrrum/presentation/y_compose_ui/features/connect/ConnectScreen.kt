@@ -85,7 +85,6 @@ fun ConnectScreen(
     // ---------------------------------------
 
     BaseScreen(
-        title = stringResource(R.string.title_connection),
         onBackClick = onBack
     ) {
         val scrollState = rememberScrollState()

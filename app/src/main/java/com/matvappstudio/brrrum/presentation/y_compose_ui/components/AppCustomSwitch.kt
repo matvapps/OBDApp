@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppDisabledBrush
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppGray
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppTealBrush
 
@@ -43,7 +44,7 @@ fun AppCustomSwitch(
         modifier = modifier
             .size(trackWidth, trackHeight)
             .clip(CircleShape)
-            .background(if (checked) activeBrush else Brush.linearGradient(listOf(AppGray, AppGray)))
+            .background(if (checked) activeBrush else AppDisabledBrush)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null

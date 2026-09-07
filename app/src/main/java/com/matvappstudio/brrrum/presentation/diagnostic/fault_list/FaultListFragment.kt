@@ -29,18 +29,6 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
 
-    enum class Filter(val id: Int, @param:StringRes val titleRes: Int, val prefix: String) {
-        ALL(-1, R.string.filter_all, ""),
-        POWERTRAIN(0, R.string.filter_powertrain, "P"),
-        BODY(1, R.string.filter_body, "B"),
-        CHASSIS(2, R.string.filter_chassis, "C"),
-        NETWORK(3, R.string.filter_network, "U");
-
-        companion object {
-            fun fromInt(id: Int) = values().firstOrNull { it.id == id } ?: ALL
-        }
-    }
-
     private val viewModel: FaultListViewModel by viewModel()
 
     override fun getViewBinding() = FragmentFaultListBinding.inflate(layoutInflater)
@@ -72,13 +60,13 @@ class FaultListFragment : BaseFragment<FragmentFaultListBinding>() {
     private fun showFilterDialog() {
         SelectionListDialog(
             requireContext().getString(R.string.dialog_title_filter),
-            Filter.values().map {
+            FaultListViewModel.Filter.values().map {
                 SelectionListDialog.SelectionItem(it.id.toString(), getString(it.titleRes))
             },
             selectionType = SelectionType.SINGLE,
             initialSelectedIds = listOf(viewModel.getFilter().id.toString())
         ) { items ->
-            val filter = Filter.fromInt(items.first().id.toInt())
+            val filter = FaultListViewModel.Filter.fromInt(items.first().id.toInt())
             viewModel.setFilter(filter)
         }.show(childFragmentManager)
     }

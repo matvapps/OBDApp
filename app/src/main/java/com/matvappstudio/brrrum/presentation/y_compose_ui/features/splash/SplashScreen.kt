@@ -2,6 +2,7 @@ package com.matvappstudio.brrrum.presentation.y_compose_ui.features.splash
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -34,6 +36,7 @@ import com.matvappstudio.brrrum.presentation.y_compose_ui.utils.rememberAppPaint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
@@ -42,6 +45,7 @@ fun SplashScreen(onAnimationFinished: () -> Unit) {
     val carAlpha = remember { Animatable(0f) }
     val textAlpha = remember { Animatable(0f) }
     val pulseProgress = remember { Animatable(0f) }
+    val textPulseProgress = remember { Animatable(0f) }
     
     val ripple1Progress = remember { Animatable(0f) }
     val ripple2Progress = remember { Animatable(0f) }
@@ -53,7 +57,7 @@ fun SplashScreen(onAnimationFinished: () -> Unit) {
     LaunchedEffect(Unit) {
         launch { carScale.animateTo(1f, tween(450, easing = FastOutSlowInEasing)) }
         launch { carAlpha.animateTo(1f, tween(450, easing = FastOutSlowInEasing)) }
-        launch { textAlpha.animateTo(1f, tween(450, easing = FastOutSlowInEasing)) }
+        launch { textAlpha.animateTo(1f, tween(500, easing = FastOutSlowInEasing)) }
 
         delay(450)
 
@@ -61,7 +65,15 @@ fun SplashScreen(onAnimationFinished: () -> Unit) {
             delay(400)
             repeat(30) {
                 pulseProgress.snapTo(0f)
-                pulseProgress.animateTo(1f, tween(1200, easing = FastOutSlowInEasing))
+                pulseProgress.animateTo(1f, tween(1200, easing = LinearEasing))
+            }
+        }
+
+        launch {
+            delay(400)
+            repeat(60) {
+                textPulseProgress.snapTo(0f)
+                textPulseProgress.animateTo(1f, tween(900, easing = LinearEasing))
             }
         }
 
@@ -114,7 +126,10 @@ fun SplashScreen(onAnimationFinished: () -> Unit) {
     val r3Alpha = if (explosionProgress.value > 0f) explosionAlpha.value else (sin(ripple3Progress.value * PI.toFloat()) * 0.4f).coerceAtLeast(0f)
 
     val currentCarScale = carScale.value + (0.04f * sin(pulseProgress.value * PI.toFloat()))
-    val currentTextAlpha = (textAlpha.value - (0.6f * sin(pulseProgress.value * PI.toFloat()))).coerceIn(0f, 1f)
+    // Text pulses independently from the car
+    val textPulseFactor = (1f - cos(textPulseProgress.value * 2 * PI.toFloat())) / 2f
+    // Inverted: text is mostly dim and pulses to full brightness
+    val currentTextAlpha = (textAlpha.value * (0.2f + 0.8f * textPulseFactor)).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -166,6 +181,7 @@ fun RippleView(scale: Float, alpha: Float, width: Int, height: Int) {
             .size(width.dp, height.dp)
             .scale(scale)
             .alpha(alpha)
+            .blur(4.dp)
     ) {
         val accentColor = AppOrange
         drawOval(

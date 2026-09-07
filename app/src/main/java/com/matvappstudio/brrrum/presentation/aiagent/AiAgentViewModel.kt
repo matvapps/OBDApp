@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.matvappstudio.brrrum.presentation.y_compose_ui.Contract
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.data.db.app.dao.ChatDao
 import com.matvappstudio.brrrum.data.db.app.entities.ChatMessage
@@ -68,7 +69,7 @@ class AiAgentViewModel(
     private val _isLoading = MutableStateFlow(true)
     val isLoading = _isLoading.asStateFlow()
 
-    private val _isConnected = MutableStateFlow(false)
+    private val _isConnected = MutableStateFlow(Contract.TEST_MODE)
     val isConnected = _isConnected.asStateFlow()
 
     private var tempSelectedIds: List<String> = emptyList()
@@ -134,7 +135,7 @@ class AiAgentViewModel(
     private fun observeConnection() {
         viewModelScope.launch {
             ObdService.connectionFlow.collect { deviceName ->
-                val isNowConnected = deviceName != null
+                val isNowConnected = deviceName != null || Contract.TEST_MODE
                 val wasConnected = _isConnected.value
 
                 if (isNowConnected) {

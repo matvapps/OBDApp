@@ -109,13 +109,13 @@ object PidUtility {
 
     fun getPidObj(pidCode: String): PidObj? = pidsCache[pidCode]
 
-    fun getDeviceDimenBy(context: Context, pidCode: String, isMetric: Boolean = true): String {
+    fun getDeviceDimenBy(pidCode: String, isMetric: Boolean = true): String {
         return if (pidCode == "ATRV") "V"
         else pidsCache[pidCode]?.getUnitLabel(isMetric) ?: ""
     }
 
-    fun getDeviceNameBy(context: Context, pidCode: String): String {
-        return pidsCache[pidCode]?.shortName ?: context.getString(R.string.no_description_str)
+    fun getDeviceNameBy(pidCode: String): String {
+        return pidsCache[pidCode]?.shortName ?: "no description"
     }
 
     fun getDeviceIconIdBy(pidCode: String): Int {

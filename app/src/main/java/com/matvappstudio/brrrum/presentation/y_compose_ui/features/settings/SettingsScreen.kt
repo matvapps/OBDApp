@@ -1,7 +1,6 @@
 package com.matvappstudio.brrrum.presentation.y_compose_ui.features.settings
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -33,26 +32,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import com.matvappstudio.brrrum.R
-import com.matvappstudio.brrrum.presentation.y_compose_ui.base.BaseComposeBottomSheet
 import com.matvappstudio.brrrum.presentation.y_compose_ui.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.y_compose_ui.base.LocalDialogController
 import com.matvappstudio.brrrum.presentation.y_compose_ui.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.y_compose_ui.components.AppCustomSwitch
-import com.matvappstudio.brrrum.presentation.y_compose_ui.components.AppMainButton
 import com.matvappstudio.brrrum.presentation.y_compose_ui.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.y_compose_ui.components.AppStrokeButton
+import com.matvappstudio.brrrum.presentation.y_compose_ui.components.AppTealButton
+import com.matvappstudio.brrrum.presentation.y_compose_ui.components.SelectionBottomSheet
+import com.matvappstudio.brrrum.presentation.y_compose_ui.components.SelectionItem
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppGray
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppOrangeBrush
-import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppTealBrush
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppTheme
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.Montserrat
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.Typography
 import com.matvappstudio.brrrum.presentation.y_compose_ui.utils.rememberAppPainter
 import org.koin.androidx.compose.koinViewModel
-
-data class SelectionItem(val id: String, val title: String)
 
 @Composable
 fun SettingsScreen(
@@ -123,7 +121,7 @@ fun SettingsScreen(
         onSoundToggle = viewModel::toggleSound,
         onSupportClick = {
             val intent = Intent(Intent.ACTION_SENDTO).apply {
-                data = Uri.parse("mailto:")
+                data = "mailto:".toUri()
                 putExtra(Intent.EXTRA_EMAIL, arrayOf("matvappstudio@gmail.com"))
                 putExtra(Intent.EXTRA_SUBJECT, "")
                 putExtra(Intent.EXTRA_TEXT, "\n\nDevice Model: ${Build.BRAND} ${Build.MODEL}\nSystem Version: ${Build.VERSION.RELEASE}")
@@ -135,10 +133,9 @@ fun SettingsScreen(
                 SelectionBottomSheet(
                     title = stringResource(id = R.string.settings_select_language),
                     items = languages,
-                    selectedId = uiState.languageCode,
-                    onItemSelected = {
-                        viewModel.setLanguage(it.id)
-                        showLanguageDialog = false
+                    initialSelectedIds = listOf(uiState.languageCode),
+                    onSelected = { items ->
+                        items.firstOrNull()?.let { viewModel.setLanguage(it.id) }
                     },
                     onDismissRequest = { showLanguageDialog = false }
                 )
@@ -148,10 +145,9 @@ fun SettingsScreen(
                 SelectionBottomSheet(
                     title = stringResource(id = R.string.settings_select_units),
                     items = units,
-                    selectedId = if (uiState.isMetric) "metric" else "imperial",
-                    onItemSelected = {
-                        viewModel.setUnits(it.id == "metric")
-                        showUnitsDialog = false
+                    initialSelectedIds = listOf(if (uiState.isMetric) "metric" else "imperial"),
+                    onSelected = { items ->
+                        items.firstOrNull()?.let { viewModel.setUnits(it.id == "metric") }
                     },
                     onDismissRequest = { showUnitsDialog = false }
                 )
@@ -164,7 +160,7 @@ fun SettingsScreen(
                     onDismissRequest = { showAutoRunConfirm = false }
                 ) {
                     val controller = LocalDialogController.current
-                    AppMainButton(
+                    AppTealButton(
                         text = stringResource(id = R.string.btn_ok),
                         onClick = {
                             viewModel.toggleAutoRun(true)
@@ -347,70 +343,6 @@ fun SettingsScreenContent(
             )
         }
         dialogs()
-    }
-}
-
-@Composable
-fun SelectionBottomSheet(
-    title: String,
-    items: List<SelectionItem>,
-    selectedId: String,
-    onItemSelected: (SelectionItem) -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    BaseComposeBottomSheet(
-        onDismissRequest = onDismissRequest,
-        peekHeight = 400.dp,
-        hasBlur = true
-    ) {
-        val controller = LocalDialogController.current
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-        ) {
-            Text(
-                text = title,
-                style = Typography.h2,
-                color = Color.White,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-            
-            items.forEach { item ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { 
-                            onItemSelected(item)
-                            controller.dismiss()
-                        }
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = item.title,
-                        style = Typography.body1,
-                        color = if (item.id == selectedId) AppTeal else Color.White,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (item.id == selectedId) {
-                        Icon(
-                            painter = rememberAppPainter(id = R.drawable.ic_done),
-                            contentDescription = null,
-                            tint = AppTeal,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            AppStrokeButton(
-                text = stringResource(id = R.string.cancel),
-                onClick = { controller.dismiss() },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
     }
 }
 

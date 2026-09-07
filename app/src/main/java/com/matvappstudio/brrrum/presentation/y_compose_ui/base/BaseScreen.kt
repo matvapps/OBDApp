@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.presentation.y_compose_ui.components.AppToolbar
 import com.matvappstudio.brrrum.presentation.y_compose_ui.components.BlurryScene
+import com.matvappstudio.brrrum.presentation.y_compose_ui.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.y_compose_ui.navigation.LocalAppExitHandler
 import com.matvappstudio.brrrum.presentation.y_compose_ui.navigation.LocalNavController
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppTheme
@@ -68,7 +69,7 @@ fun BaseScreen(
                             .fillMaxSize()
                             .padding(
                                 start = 0.dp,
-                                top = if (useTopPadding) 100.dp else 0.dp,
+                                top = if (useTopPadding) FullToolbarHeight else 0.dp,
                                 end = 0.dp,
                                 bottom = 0.dp
                             )

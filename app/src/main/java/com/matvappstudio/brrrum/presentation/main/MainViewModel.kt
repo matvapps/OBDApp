@@ -2,10 +2,15 @@ package com.matvappstudio.brrrum.presentation.main
 
 import android.content.Intent
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.matvappstudio.brrrum.R
+import com.matvappstudio.brrrum.data.db.app.entities.CarEntity
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.DashboardDevice
+import com.matvappstudio.brrrum.domain.repository.ICarsRepo
 import com.matvappstudio.brrrum.domain.repository.IDashboardDeviceRepo
 import com.matvappstudio.brrrum.domain.repository.IPidsRepo
+import com.matvappstudio.brrrum.domain.util.IResourceManager
 import com.matvappstudio.brrrum.obd.OBDReader
 import com.matvappstudio.brrrum.obd.ObdService
 import com.matvappstudio.brrrum.obd.models.PidObj
@@ -14,12 +19,15 @@ import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.rxkotlin.addTo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 class MainViewModel(
     private val dashboardDeviceRepo: IDashboardDeviceRepo,
     private val pidsRepo: IPidsRepo,
+    private val carsRepo: ICarsRepo,
     private val prefsRepo: PrefsRepo,
+    private val resourceManager: IResourceManager,
     val obdReader: OBDReader
 ) : ViewModel() {
 
@@ -31,15 +39,37 @@ class MainViewModel(
     private val _allPidsMap = MutableStateFlow<Map<String, PidObj>>(emptyMap())
     val allPidsMap = _allPidsMap.asStateFlow()
 
+    private val _selectedCar = MutableStateFlow<CarEntity?>(null)
+    val selectedCar = _selectedCar.asStateFlow()
+
     val obdData = ObdService.obdDataFlow
     val obdCommandSent = ObdService.commandSentFlow
     val connectionState = ObdService.connectionFlow
     val defaultPids = MutableStateFlow<List<PidObj>>(emptyList())
 
+    val isOptimizePerformance = prefsRepo.optimizePerformanceFlow
+    val isHistoryEnabled = prefsRepo.historyEnableFlow
+    val isMetric = prefsRepo.isMetricFlow
+
     init {
         getPids()
         getDevices()
         checkAutorun()
+        loadSelectedCar()
+        
+        viewModelScope.launch {
+            prefsRepo.selectedCarIdFlow.collect {
+                loadSelectedCar()
+            }
+        }
+
+        viewModelScope.launch {
+            prefsRepo.defaultCarFlow.collect {
+                if (prefsRepo.selectedCarId == -1L) {
+                    loadSelectedCar()
+                }
+            }
+        }
     }
 
     private fun checkAutorun() {
@@ -117,6 +147,29 @@ class MainViewModel(
             putStringArrayListExtra(ObdService.EXTRA_PIDS, ArrayList(items))
         })
     }
+
+    fun loadSelectedCar() {
+        val carId = prefsRepo.selectedCarId
+        if (carId == -1L) {
+            _selectedCar.value = prefsRepo.defaultCar ?: getDefaultCar()
+        } else {
+            carsRepo.getCarById(carId)
+                .applySchedulers()
+                .subscribe({ car ->
+                    _selectedCar.value = car
+                }, { error ->
+                    Timber.e(error)
+                    _selectedCar.value = prefsRepo.defaultCar ?: getDefaultCar()
+                })
+                .addTo(disposables)
+        }
+    }
+
+    private fun getDefaultCar() = CarEntity(
+        id = -1,
+        name = resourceManager.getString(R.string.car_label_default),
+        vin = "---"
+    )
 
     fun disconnect() = obdReader.disconnect()
     fun isConnected() = obdReader.isConnected()

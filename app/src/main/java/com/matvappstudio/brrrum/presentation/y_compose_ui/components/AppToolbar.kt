@@ -3,9 +3,13 @@ package com.matvappstudio.brrrum.presentation.y_compose_ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,15 +18,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.matvappstudio.brrrum.R
-import com.matvappstudio.brrrum.presentation.y_compose_ui.utils.rememberAppPainter
+import com.matvappstudio.brrrum.presentation.y_compose_ui.Contract.Companion.AppToolbarHeight
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.Typography
+import com.matvappstudio.brrrum.presentation.y_compose_ui.utils.rememberAppPainter
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
+
+
+
+val statusBarShift = 8.dp
+
+/**
+ * Динамічна константа повної висоти тулбару (з урахуванням статус-бару)
+ */
+val FullToolbarHeight: Dp
+    @Composable
+    get() = (AppToolbarHeight + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() - statusBarShift).coerceAtLeast(0.dp)
+
 
 @Composable
 fun AppToolbar(
@@ -33,54 +51,63 @@ fun AppToolbar(
     hazeState: HazeState? = null
 ) {
     val isPreview = LocalInspectionMode.current
-    
     val navIcon = navigationIcon ?: rememberAppPainter(id = R.drawable.ic_btn_back)
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(84.dp)
-            .run {
-                if (hazeState != null && !isPreview) {
-                    hazeBlur(
+            .height(FullToolbarHeight)
+    ) {
+        // Фоновий шар з блюром
+        if (hazeState != null && !isPreview) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeBlur(
                         input = HazeInput.Sources(
                             state = hazeState,
                             selection = HazeSourceSelection.All
                         ),
                         style = HazeBlurStyle {
-                            blurRadius(5.dp)
+                            blurRadius(8.dp)
                         }
                     )
-                } else this
-            }
-            .padding(top = 28.dp)
-
-    ) {
-        if (onNavigationClick != null) {
-            ActionIconButton(
-                navIcon
-            ) {
-                onNavigationClick()
-            }
+            )
         }
 
-        Text(
-            text = title,
+        // Шар з контентом (зміщений під статус-бар)
+        Box(
             modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 56.dp),
-            style = Typography.body1,
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
-
-        Row(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(top = (statusBarHeight - statusBarShift).coerceAtLeast(0.dp), start = 4.dp, end = 4.dp)
         ) {
-            actions()
+            if (onNavigationClick != null) {
+                ActionIconButton(
+                    navIcon
+                ) {
+                    onNavigationClick()
+                }
+            }
+
+            Text(
+                text = title,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 56.dp),
+                style = Typography.body1,
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                actions()
+            }
         }
     }
 }
