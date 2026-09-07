@@ -9,29 +9,52 @@ import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppGray
+import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.Typography
 
 @Composable
 fun AppTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    height: Dp = 56.dp,
+    readOnly: Boolean = false,
+    enabled: Boolean = true,
+    isHorizontalScroll: Boolean = true,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null
 ) {
     TextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, color = AppGray) },
+        readOnly = readOnly,
+        enabled = enabled,
+        singleLine = isHorizontalScroll,
+        label = { 
+            Text(
+                text = label, 
+                color = AppGray, 
+                style = Typography.caption.copy(fontSize = 14.sp)
+            ) 
+        },
+        textStyle = Typography.body1.copy(color = Color.White),
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(height),
         shape = RoundedCornerShape(19.dp),
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
         colors = TextFieldDefaults.textFieldColors(
             backgroundColor = Color.White.copy(alpha = 0.1f),
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            textColor = Color.White
+            textColor = Color.White,
+            disabledTextColor = Color.White,
+            disabledLabelColor = AppGray
         )
     )
 }

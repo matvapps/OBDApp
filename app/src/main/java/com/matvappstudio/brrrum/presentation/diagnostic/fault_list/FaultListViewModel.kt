@@ -1,13 +1,16 @@
 package com.matvappstudio.brrrum.presentation.diagnostic.fault_list
 
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.matvappstudio.brrrum.presentation.y_compose_ui.Contract
+import com.matvappstudio.brrrum.R
+import com.matvappstudio.brrrum.domain.repository.IFaultsRepo
 import com.matvappstudio.brrrum.obd.OBDReader
 import com.matvappstudio.brrrum.obd.ObdService
 import com.matvappstudio.brrrum.obd.models.Fault
 import com.matvappstudio.brrrum.obd.models.FaultStatus
-import com.matvappstudio.brrrum.domain.repository.IFaultsRepo
 import com.matvappstudio.brrrum.utils.RxExtensions.applySchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.rxkotlin.addTo
@@ -25,31 +28,48 @@ class FaultListViewModel(
     private val faultsRepo: IFaultsRepo
 ) : ViewModel() {
 
+    enum class Filter(val id: Int, @param:StringRes val titleRes: Int, val prefix: String) {
+        ALL(-1, R.string.filter_all, ""),
+        POWERTRAIN(0, R.string.filter_powertrain, "P"),
+        BODY(1, R.string.filter_body, "B"),
+        CHASSIS(2, R.string.filter_chassis, "C"),
+        NETWORK(3, R.string.filter_network, "U");
+
+        companion object {
+            fun fromInt(id: Int) = values().firstOrNull { it.id == id } ?: ALL
+        }
+    }
+
     private val disposables = CompositeDisposable()
     private val _faultMap = MutableStateFlow<Map<String, Fault>>(emptyMap())
-    private val activeFilter = MutableStateFlow(FaultListFragment.Filter.ALL)
-    
+    private val activeFilter = MutableStateFlow(Filter.ALL)
+
     val faults = combine(_faultMap, activeFilter) { map, filter ->
         val list = map.values.toList()
-        if (filter == FaultListFragment.Filter.ALL) list
+        if (filter == Filter.ALL) list
         else list.filter { it.code.startsWith(filter.prefix, ignoreCase = true) }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val isLoading = ObdService.scanningStateFlow
-    val isConnected = ObdService.connectionFlow.map { it != null }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val isConnected = ObdService.connectionFlow.map { it != null || Contract.TEST_MODE }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Contract.TEST_MODE)
 
     init {
+        if (Contract.TEST_MODE) {
+            loadMockFaults()
+        }
         viewModelScope.launch {
             ObdService.currentFaults.collect { faultsSet ->
-                faultsSet.forEach { (code, status) ->
-                    getFault(code, status)
+                if (!Contract.TEST_MODE) {
+                    faultsSet.forEach { (code, status) ->
+                        getFault(code, status)
+                    }
                 }
             }
         }
     }
 
-    fun setFilter(filter: FaultListFragment.Filter) {
+    fun setFilter(filter: Filter) {
         activeFilter.value = filter
     }
 
@@ -110,5 +130,52 @@ class FaultListViewModel(
     override fun onCleared() {
         disposables.clear()
         super.onCleared()
+    }
+
+    fun loadMockFaults() {
+        _faultMap.update { 
+            mockFaults.associateBy { it.code.uppercase() }
+        }
+    }
+
+    companion object {
+        val mockFaults = listOf(
+            Fault(
+                id = 1,
+                code = "P0101",
+                title = "Mass Air Flow Circuit Range/Performance",
+                titleRu = "Датчик масової витрати повітря - діапазон/продуктивність",
+                description = "The engine control module (ECM) detects that the mass air flow (MAF) sensor signal is not within a legal range.",
+                descriptionRu = "Модуль керування двигуном (ECM) виявляє, що сигнал датчика масової витрати повітря (MAF) знаходиться поза межами допустимого діапазону.",
+                status = FaultStatus.CONFIRMED
+            ),
+            Fault(
+                id = 2,
+                code = "B0001",
+                title = "Driver Frontal Airbag Deployment Control",
+                titleRu = "Керування розгортанням передньої подушки безпеки водія",
+                description = "Issue with the driver's side airbag deployment system.",
+                descriptionRu = "Проблема з системою розгортання подушки безпеки з боку водія.",
+                status = FaultStatus.PENDING
+            ),
+            Fault(
+                id = 3,
+                code = "C0031",
+                title = "Left Front Wheel Speed Sensor",
+                titleRu = "Датчик швидкості лівого переднього колеса",
+                description = "Incorrect signal from the left front wheel speed sensor.",
+                descriptionRu = "Неправильний сигнал від датчика швидкості лівого переднього колеса.",
+                status = FaultStatus.PERMANENT
+            ),
+            Fault(
+                id = 4,
+                code = "U0100",
+                title = "Lost Communication With ECM/PCM A",
+                titleRu = "Втрачено зв'язок з ECM/PCM A",
+                description = "The data bus has lost communication with the engine control module.",
+                descriptionRu = "Шина даних втратила зв'язок з модулем керування двигуном.",
+                status = FaultStatus.HISTORY
+            )
+        )
     }
 }

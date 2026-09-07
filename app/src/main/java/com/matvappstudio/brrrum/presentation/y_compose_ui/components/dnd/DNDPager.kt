@@ -1,0 +1,311 @@
+package com.matvappstudio.brrrum.presentation.y_compose_ui.components.dnd
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppGray
+import com.matvappstudio.brrrum.presentation.y_compose_ui.theme.AppTeal
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+
+@Composable
+fun DragAndDropPager(
+    state: DNDState,
+    pagerState: PagerState,
+    modifier: Modifier = Modifier,
+    headerContent: @Composable () -> Unit = {},
+    itemContent: @Composable (DNDItemData) -> Unit
+) {
+    var gridPositionInWindow by remember { mutableStateOf(Offset.Zero) }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned {
+                gridPositionInWindow = it.positionInWindow()
+            }
+    ) {
+        val width = constraints.maxWidth.toFloat()
+        val height = constraints.maxHeight.toFloat()
+        val cellSize = width / state.cellCount
+        val rowCount = (height / cellSize).toInt()
+        val pageCount = pagerState.pageCount
+
+        // Sync grid size with state
+        LaunchedEffect(rowCount) {
+            state.updateGridSize(rowCount)
+        }
+
+        // Logic for auto-scrolling
+        LaunchedEffect(state.dragOffset, state.draggingItem) {
+            if (state.draggingItem == null) return@LaunchedEffect
+            val x = state.dragOffset.x
+            val edgeThreshold = width * 0.15f
+            
+            if (x < edgeThreshold && pagerState.currentPage > 0) {
+                // Left edge zone
+                delay(500.milliseconds) // Fast response for auto-scroll
+                if (state.dragOffset.x < edgeThreshold && !pagerState.isScrollInProgress) {
+                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                }
+            } else if (x > width - edgeThreshold && pagerState.currentPage < pageCount - 1) {
+                // Right edge zone
+                delay(500.milliseconds)
+                if (state.dragOffset.x > width - edgeThreshold && !pagerState.isScrollInProgress) {
+                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                }
+            }
+        }
+
+        // Sync currentDragPage and recalculate target when pager scrolls
+        LaunchedEffect(pagerState.currentPage) {
+            if (state.draggingItem != null) {
+                // When page changes, we need to recalculate the target position on the NEW page
+                val itemTopLeftX = state.dragOffset.x - state.touchOffset.x
+                val itemTopLeftY = state.dragOffset.y - state.touchOffset.y
+                
+                val targetX = (itemTopLeftX / cellSize).roundToInt()
+                val targetY = (itemTopLeftY / cellSize).roundToInt()
+                
+                state.updateDrag(
+                    offset = state.dragOffset,
+                    pageIndex = pagerState.currentPage,
+                    newTarget = GridPosition(targetX, targetY, pagerState.currentPage)
+                )
+            }
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = state.draggingItem == null
+        ) { pageIndex ->
+            if (pageIndex == 0) {
+                headerContent()
+            } else {
+                DNDPageGrid(
+                    state = state,
+                    pageIndex = pageIndex,
+                    cellSize = cellSize,
+                    rowCount = rowCount,
+                    itemContent = itemContent,
+                    modifier = Modifier.dndController(state, cellSize, rowCount, pagerState, gridPositionInWindow)
+                )
+            }
+        }
+
+        // Overlay for dragging item and target shadow
+        DNDOverlay(
+            state = state,
+            cellSize = cellSize,
+            currentPage = pagerState.currentPage,
+            gridPositionInWindow = gridPositionInWindow,
+            itemContent = itemContent
+        )
+    }
+}
+
+
+@Composable
+fun DNDPagerIndicator(
+    pagerState: PagerState,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(pagerState.pageCount) { iteration ->
+            val isSelected = pagerState.currentPage == iteration
+            
+            Box(
+                modifier = Modifier
+                    .padding(4.dp)
+                    .size(if (isSelected) 8.dp else 8.dp)
+                    .drawBehind {
+                        if (isSelected) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        AppTeal.copy(alpha = 0.6f),
+                                        AppTeal.copy(alpha = 0.2f),
+                                        Color.Transparent
+                                    ),
+                                    center = center,
+                                    radius = size.width * 0.85f
+                                ),
+                                radius = size.width * 0.85f,
+                                center = center
+                            )
+                        }
+                    }
+                    .clip(CircleShape)
+                    .background(
+                        if (isSelected) AppTeal 
+                        else AppGray.copy(alpha = 0.4f)
+                    )
+            )
+        }
+    }
+}
+
+@Composable
+fun DNDPageGrid(
+    state: DNDState,
+    pageIndex: Int,
+    cellSize: Float,
+    rowCount: Int,
+    modifier: Modifier = Modifier,
+    itemContent: @Composable (DNDItemData) -> Unit
+) {
+    val density = LocalDensity.current
+    val cellSizeDp = with(density) { cellSize.toDp() }
+    
+    Box(modifier = modifier.fillMaxSize()) {
+        if (state.draggingItem != null && state.currentDragPage == pageIndex) {
+            GridBackground(state.cellCount, rowCount, cellSize)
+        }
+
+        val pageItems = state.items.filter { it.pageIndex == pageIndex }
+        
+        pageItems.forEach { item ->
+            // Only show items that fit within the calculated row count
+            if (item.y + item.heightRatio <= rowCount) {
+                val isDragging = state.draggingItem?.id == item.id
+                
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (item.x * cellSize).toInt(),
+                                (item.y * cellSize).toInt()
+                            )
+                        }
+                        .size(
+                            width = cellSizeDp * item.widthRatio,
+                            height = cellSizeDp * item.heightRatio
+                        )
+                        .graphicsLayer {
+                            alpha = if (isDragging) 0.3f else 1.0f
+                        }
+                ) {
+                    itemContent(item)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun GridBackground(cellCount: Int, rowCount: Int, cellSize: Float) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val color = Color.Gray.copy(alpha = 0.2f)
+        val gridHeight = rowCount * cellSize
+
+        for (i in 0..cellCount) {
+            drawLine(
+                color = color,
+                start = Offset(i * cellSize, 0f),
+                end = Offset(i * cellSize, gridHeight),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+        for (i in 0..rowCount) {
+            drawLine(
+                color = color,
+                start = Offset(0f, i * cellSize),
+                end = Offset(size.width, i * cellSize),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+    }
+}
+
+fun Modifier.dndController(
+    state: DNDState,
+    cellSize: Float,
+    rowCount: Int,
+    pagerState: PagerState,
+    gridPositionInWindow: Offset
+): Modifier = this.pointerInput(cellSize, rowCount, state, gridPositionInWindow) {
+    detectDragGesturesAfterLongPress(
+        onDragStart = { offset ->
+            val pageIndex = pagerState.currentPage
+            
+            // Header page (index 0) is static
+            if (pageIndex == 0) return@detectDragGesturesAfterLongPress
+            
+            val gridX = (offset.x / cellSize).toInt()
+            val gridY = (offset.y / cellSize).toInt()
+
+            // Respect grid bounds
+            if (gridX < 0 || gridX >= state.cellCount || gridY < 0 || gridY >= rowCount) return@detectDragGesturesAfterLongPress
+
+            val item = state.items.find {
+                it.pageIndex == pageIndex &&
+                        gridX >= it.x && gridX < it.x + it.widthRatio &&
+                        gridY >= it.y && gridY < it.y + it.heightRatio
+            }
+
+            if (item != null) {
+                val itemTouchOffset = Offset(offset.x - item.x * cellSize, offset.y - item.y * cellSize)
+                state.startDrag(item, offset + gridPositionInWindow, itemTouchOffset, pageIndex)
+            }
+        },
+        onDrag = { change, dragAmount ->
+            change.consume()
+            val newOffset = state.dragOffset + dragAmount
+            
+            if (state.draggingItem == null) return@detectDragGesturesAfterLongPress
+            
+            // Local offset for grid calculation
+            val localOffset = newOffset - gridPositionInWindow
+            val itemTopLeftX = localOffset.x - state.touchOffset.x
+            val itemTopLeftY = localOffset.y - state.touchOffset.y
+            
+            val targetX = (itemTopLeftX / cellSize).roundToInt()
+            val targetY = (itemTopLeftY / cellSize).roundToInt()
+            
+            state.updateDrag(
+                offset = newOffset,
+                pageIndex = pagerState.currentPage,
+                newTarget = GridPosition(targetX, targetY, pagerState.currentPage)
+            )
+        },
+        onDragEnd = { state.stopDrag() },
+        onDragCancel = { state.stopDrag() }
+    )
+}

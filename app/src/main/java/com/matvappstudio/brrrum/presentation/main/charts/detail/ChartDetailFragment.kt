@@ -45,7 +45,7 @@ class ChartDetailFragment : BaseFragment<FragmentChartDetailBinding>() {
                 if (sessionId != -1L && pids.isNotEmpty()) {
                     val dataSets = pids.mapIndexed { index, pid ->
                         val history = viewModel.getSessionHistoryPoints(sessionId, pid)
-                        val label = PidUtility.getDeviceNameBy(requireContext(), pid)
+                        val label = PidUtility.getDeviceNameBy(pid)
                         createDataSet(history.toMutableList(), label, index)
                     }
                     binding.lineChart.data = LineData(dataSets)
@@ -58,7 +58,7 @@ class ChartDetailFragment : BaseFragment<FragmentChartDetailBinding>() {
                     
                     val dataSets = chart.pids.mapIndexed { index, pid ->
                         val history = viewModel.getHistoryOnce(pid)
-                        val label = PidUtility.getDeviceNameBy(requireContext(), pid)
+                        val label = PidUtility.getDeviceNameBy(pid)
                         createDataSet(history.toMutableList(), label, index)
                     }
                     

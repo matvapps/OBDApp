@@ -14,7 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager.widget.ViewPager.OnPageChangeListener
 import com.github.florent37.viewanimator.ViewAnimator
-import com.matvappstudio.brrrum.Contract.Companion.CELL_COUNT
+import com.matvappstudio.brrrum.presentation.y_compose_ui.Contract.Companion.CELL_COUNT
 import com.matvappstudio.brrrum.R
 import com.matvappstudio.brrrum.dashboarddevices.base.DashboardPagerDevice
 import com.matvappstudio.brrrum.dashboarddevices.base.DeviceType
@@ -303,7 +303,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                         val spot = adapter?.findFirstFreeSpot(viewPager.currentItem, deviceSize.width, deviceSize.height)
                         val device = DNDItem(
                             itemId = System.currentTimeMillis(),
-                            title = PidUtility.getDeviceNameBy(this@MainActivity, deviceID),
+                            title = PidUtility.getDeviceNameBy(deviceID),
                             cell_height_ratio = deviceSize.height,
                             cell_width_ratio = deviceSize.width,
                             x = spot?.first ?: 0, y = spot?.second ?: 0,
@@ -343,14 +343,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                             val spot = adapter?.findFirstFreeSpot(viewPager.currentItem, deviceSize.width, deviceSize.height)
                             val device = DNDItem(
                                 itemId = System.currentTimeMillis(),
-                                PidUtility.getDeviceNameBy(this@MainActivity, deviceId),
+                                PidUtility.getDeviceNameBy(deviceId),
                                 deviceSize.height, deviceSize.width,
                                 spot?.first ?: 0,
                                 spot?.second ?: 0,
                                 deviceType,
                                 viewPager.currentItem,
                                 deviceId,
-                                PidUtility.getDeviceDimenBy(this@MainActivity, deviceId, isMetric)
+                                PidUtility.getDeviceDimenBy(deviceId, isMetric)
                             ).toDashboardDevice()
 
                             viewModel.addDevice(device)
@@ -367,14 +367,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ChoosePidDialog.Choose
                         val spot = adapter?.findFirstFreeSpot(viewPager.currentItem, deviceSize.width, deviceSize.height)
                         val device = DNDItem(
                             itemId = System.currentTimeMillis(),
-                            PidUtility.getDeviceNameBy(this@MainActivity, deviceID),
+                            PidUtility.getDeviceNameBy(deviceID),
                             deviceSize.height, deviceSize.width,
                             spot?.first ?: 0,
                             spot?.second ?: 0,
                             type,
                             viewPager.currentItem,
                             deviceID,
-                            PidUtility.getDeviceDimenBy(this@MainActivity, deviceID, isMetric)
+                            PidUtility.getDeviceDimenBy(deviceID, isMetric)
                         ).toDashboardDevice()
 
                         viewModel.addDevice(device)

@@ -58,7 +58,7 @@ class DeviceImageMini : DashboardPagerDevice {
     override var deviceId: String = ""
         set(value) {
             field = value
-            deviceUnit = PidUtility.getDeviceDimenBy(context, deviceId)
+            deviceUnit = PidUtility.getDeviceDimenBy(deviceId)
             binding.img.setImageResource(PidUtility.getDeviceIconIdBy(deviceId))
         }
 

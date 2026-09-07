@@ -29,7 +29,10 @@ import com.matvappstudio.brrrum.presentation.main.charts.detail.ChartsDetailView
 import com.matvappstudio.brrrum.presentation.main.garage.MyGarageViewModel
 import com.matvappstudio.brrrum.presentation.main.garage.history.HistoryViewModel
 import com.matvappstudio.brrrum.presentation.main.home.HomeViewModel
+import com.matvappstudio.brrrum.presentation.y_compose_ui.features.garage.GarageViewModel
+import com.matvappstudio.brrrum.presentation.y_compose_ui.features.garage.add_car.AddCarViewModel
 import com.matvappstudio.brrrum.presentation.y_compose_ui.features.settings.SettingsViewModel
+import com.matvappstudio.brrrum.presentation.y_compose_ui.features.settings.pid_sets.PidSetsViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
@@ -79,7 +82,7 @@ val appModule = module {
     single<IResourceManager> { ResourceManager(get(), get()) }
     single { AiDecisionTree(get()) }
 
-    viewModel { MainViewModel(get(), get(), get(), get()) }
+    viewModel { MainViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { FaultListViewModel(get(), get()) }
     viewModel { ConnectionViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get(), get()) }
@@ -88,5 +91,10 @@ val appModule = module {
     viewModel { MyGarageViewModel(get(), get(), get()) }
     viewModel { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get()) }
+
+//    compose
     viewModel { SettingsViewModel(get()) }
+    viewModel { GarageViewModel(get(), get(), get()) }
+    viewModel { AddCarViewModel(get(), get(), get()) }
+    viewModel { PidSetsViewModel(get()) }
 }
