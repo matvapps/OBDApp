@@ -40,3 +40,4 @@ Thumbs.db
 /app/prod/release/
 /.artifacts/
 /.kotlin/
+/.idea/
