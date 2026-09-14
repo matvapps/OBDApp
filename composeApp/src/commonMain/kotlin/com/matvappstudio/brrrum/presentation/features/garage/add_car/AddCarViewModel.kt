@@ -1,0 +1,260 @@
+package com.matvappstudio.brrrum.presentation.features.garage.add_car
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
+import com.matvappstudio.brrrum.domain.model.CarEntity
+import com.matvappstudio.brrrum.domain.repository.CarsRepository
+import com.matvappstudio.brrrum.presentation.Contract
+import com.matvappstudio.brrrum.utils.ToastManager
+import com.matvappstudio.brrrum.utils.ToastType
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.get
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+data class AddCarUiState(
+    val carId: Long = 0,
+    val make: String = "",
+    val model: String = "",
+    val year: String = "",
+    val fuelType: String = "",
+    val engineCapacity: String = "",
+    val vin: String = "",
+    val note: String = "",
+    val selectedColorIndex: Int = 0,
+    val isProfessionalMode: Boolean = false,
+    val initString: String = Contract.DEFAULT_PRO_INIT_STRING,
+    val selectedCsvFiles: List<String> = emptyList(),
+    val allCsvFiles: List<String> = emptyList(),
+    val makes: List<String> = emptyList(),
+    val models: List<String> = emptyList(),
+    val isLoadingMakes: Boolean = false,
+    val isLoadingModels: Boolean = false,
+    val initialCar: CarEntity? = null
+) {
+    val isDefaultCar: Boolean get() = carId == -1L
+
+    fun isChanged(): Boolean {
+        val initial = initialCar
+        if (initial == null) {
+            return make.isNotEmpty() || model.isNotEmpty() || year.isNotEmpty() ||
+                    fuelType.isNotEmpty() || engineCapacity.isNotEmpty() ||
+                    vin.isNotEmpty() || note.isNotEmpty() ||
+                    selectedCsvFiles.isNotEmpty() ||
+                    initString != Contract.DEFAULT_PRO_INIT_STRING ||
+                    isProfessionalMode || selectedColorIndex != 0
+        }
+
+        return make != initial.make ||
+                model != initial.model ||
+                (year.toIntOrNull() ?: 0) != initial.year ||
+                fuelType != initial.fuelType ||
+                engineCapacity != initial.engineCapacity ||
+                vin != initial.vin ||
+                note != (initial.note ?: "") ||
+                selectedCsvFiles != (initial.csvFiles ?: emptyList<String>()) ||
+                initString != (initial.initString ?: Contract.DEFAULT_PRO_INIT_STRING) ||
+                isProfessionalMode != initial.isProfessionalMode ||
+                selectedColorIndex != initial.carColor
+    }
+}
+
+class AddCarViewModel(
+    private val carsRepository: CarsRepository,
+    private val prefs: PrefsRepo
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AddCarUiState())
+    val uiState: StateFlow<AddCarUiState> = _uiState.asStateFlow()
+
+    private val client = HttpClient {
+        install(ContentNegotiation) {
+            json(Json { ignoreUnknownKeys = true })
+        }
+    }
+
+    private val popularMakes = listOf(
+        "Audi", "BMW", "BYD", "Chery", "Chevrolet", "Citroen", "Dacia",
+        "Fiat", "Ford", "Genesis", "Geely", "Great Wall", "Honda", "Hyundai",
+        "Infiniti", "Jaguar", "Jeep", "Kia", "Lada", "Land Rover", "Lexus",
+        "Mazda", "Mercedes-Benz", "Mini", "Mitsubishi", "Nissan", "Opel",
+        "Peugeot", "Porsche", "Renault", "Seat", "Skoda", "SsangYong",
+        "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo"
+    )
+
+    fun initCar(car: CarEntity?) {
+        loadCsvFiles()
+        if (car == null) {
+            fetchMakes()
+            return
+        }
+        _uiState.update {
+            it.copy(
+                carId = car.id,
+                make = car.make,
+                model = car.model,
+                year = if (car.year != 0) car.year.toString() else "",
+                fuelType = car.fuelType,
+                engineCapacity = car.engineCapacity,
+                vin = car.vin,
+                note = car.note ?: "",
+                selectedColorIndex = if (car.carColor in 0..5) car.carColor else 0,
+                isProfessionalMode = car.isProfessionalMode,
+                initString = car.initString ?: Contract.DEFAULT_PRO_INIT_STRING,
+                selectedCsvFiles = car.csvFiles ?: emptyList(),
+                initialCar = car
+            )
+        }
+        fetchMakes()
+        if (car.make.isNotEmpty()) {
+            fetchModels(car.make)
+        }
+    }
+
+    private fun loadCsvFiles() {
+        // List of files present in commonMain/composeResources/files/
+        _uiState.update { it.copy(allCsvFiles = Contract.BUILT_IN_PID_FILES) }
+    }
+
+    fun updateMake(make: String) {
+        val currentMake = _uiState.value.make
+        _uiState.update { it.copy(make = make) }
+        if (make != currentMake && make.length > 1) {
+            // Only fetch models if the make is reasonably long or selected
+            // In a real app we might want to debounce this
+            fetchModels(make)
+        }
+    }
+
+    fun updateModel(model: String) {
+        _uiState.update { it.copy(model = model) }
+    }
+
+    fun updateYear(year: String) {
+        _uiState.update { it.copy(year = year) }
+    }
+
+    fun updateFuelType(fuelType: String) {
+        _uiState.update { it.copy(fuelType = fuelType) }
+    }
+
+    fun updateEngineCapacity(capacity: String) {
+        _uiState.update { it.copy(engineCapacity = capacity) }
+    }
+
+    fun updateVin(vin: String) {
+        _uiState.update { it.copy(vin = vin) }
+    }
+
+    fun updateNote(note: String) {
+        _uiState.update { it.copy(note = note) }
+    }
+
+    fun updateColor(index: Int) {
+        _uiState.update { it.copy(selectedColorIndex = index) }
+    }
+
+    fun updateProfMode(enabled: Boolean) {
+        _uiState.update { it.copy(isProfessionalMode = enabled) }
+    }
+
+    fun updateInitString(initString: String) {
+        _uiState.update { it.copy(initString = initString) }
+    }
+
+    fun updateCsvFiles(files: List<String>) {
+        _uiState.update { it.copy(selectedCsvFiles = files) }
+    }
+
+    private fun fetchMakes() {
+        _uiState.update { it.copy(isLoadingMakes = true) }
+        viewModelScope.launch {
+            try {
+                val response: NhtsaMakesResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetAllMakes?format=json").body()
+                val apiMakes = response.Results.mapNotNull { it.Make_Name }.sorted()
+                val combinedMakes = popularMakes + (apiMakes - popularMakes.toSet())
+                _uiState.update { it.copy(makes = combinedMakes, isLoadingMakes = false) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(makes = popularMakes.sorted(), isLoadingMakes = false) }
+            }
+        }
+    }
+
+    private fun fetchModels(make: String) {
+        _uiState.update { it.copy(isLoadingModels = true) }
+        viewModelScope.launch {
+            try {
+                val response: NhtsaModelsResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/$make?format=json").body()
+                val models = response.Results.mapNotNull { it.Model_Name }.sorted()
+                _uiState.update { it.copy(models = models, isLoadingModels = false) }
+
+                // Auto-select CSV if available
+                val brandCsv = _uiState.value.allCsvFiles.find { it.equals("$make.csv", ignoreCase = true) }
+                if (brandCsv != null && !_uiState.value.selectedCsvFiles.contains(brandCsv)) {
+                    _uiState.update { it.copy(selectedCsvFiles = it.selectedCsvFiles + brandCsv) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoadingModels = false) }
+            }
+        }
+    }
+
+    fun saveCar(onSuccess: () -> Unit) {
+        val state = _uiState.value
+        if (!state.isDefaultCar && (state.make.isEmpty() || state.model.isEmpty())) {
+            ToastManager.show("Please fill in both make and model", ToastType.WARNING)
+            return
+        }
+
+        val newCar = CarEntity(
+            id = state.carId,
+            name = if (state.make.isNotEmpty() && state.model.isNotEmpty()) "${state.make} ${state.model}" else (state.initialCar?.name ?: ""),
+            make = state.make,
+            model = state.model,
+            year = state.year.toIntOrNull() ?: 0,
+            fuelType = state.fuelType,
+            engineCapacity = state.engineCapacity,
+            vin = state.vin,
+            note = state.note,
+            csvFiles = state.selectedCsvFiles,
+            imagePath = state.initialCar?.imagePath,
+            initString = state.initString,
+            isProfessionalMode = state.isProfessionalMode,
+            carColor = state.selectedColorIndex
+        )
+
+        viewModelScope.launch {
+            if (newCar.id == 0L) {
+                carsRepository.addCar(newCar)
+            } else {
+                if (newCar.id == -1L) {
+                    prefs.defaultCar = newCar
+                } else {
+                    carsRepository.updateCar(newCar)
+                }
+            }
+            onSuccess()
+        }
+    }
+
+    fun hasChanges(): Boolean = _uiState.value.isChanged()
+
+    @Serializable
+    private data class NhtsaMakesResponse(val Results: List<NhtsaMakeResult>)
+    @Serializable
+    private data class NhtsaMakeResult(val Make_Name: String?)
+
+    @Serializable
+    private data class NhtsaModelsResponse(val Results: List<NhtsaModelResult>)
+    @Serializable
+    private data class NhtsaModelResult(val Model_Name: String?)
+}

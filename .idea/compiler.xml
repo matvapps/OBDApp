@@ -2,6 +2,9 @@
 <project version="4">
   <component name="CompilerConfiguration">
     <bytecodeTargetLevel target="18">
+      <module name="Brrrum.convex_bottombar" target="25" />
+      <module name="Brrrum.realtimeblur" target="25" />
+      <module name="Brrrum.viewanimator" target="25" />
       <module name="OBDApp.app" target="17" />
       <module name="OBDApp.convex_bottombar" target="17" />
       <module name="OBDApp.realtimeblur" target="17" />

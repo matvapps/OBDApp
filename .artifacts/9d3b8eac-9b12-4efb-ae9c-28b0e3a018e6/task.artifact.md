@@ -1,7 +1,0 @@
-- [x] Modify `CarEntity.kt` to add `initString` field
-- [x] Update `strings.xml` with new UI labels
-- [x] Create `fragment_add_car.xml` layout
-- [x] Implement `AddCarFragment.kt` (Logic for init strings, popular brands, fuel type)
-- [x] Implement `InitStringInfoFragment.kt` (AT commands & OBD protocols reference)
-- [x] Update `MyGarageFragment` to use `AddCarFragment`
-- [x] Verify persistence and UI functionality (Logic verified, build pending user interaction)

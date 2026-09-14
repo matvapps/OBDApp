@@ -1,0 +1,86 @@
+package com.matvappstudio.brrrum.di
+
+import com.matvappstudio.brrrum.data.remote.api.KmpGeminiRepo
+import com.matvappstudio.brrrum.data.remote.api.LingvaTranslationRepository
+import com.matvappstudio.brrrum.data.repository.KmpCarsRepository
+import com.matvappstudio.brrrum.data.repository.KmpDashboardDeviceRepository
+import com.matvappstudio.brrrum.data.repository.KmpFaultsRepository
+import com.matvappstudio.brrrum.data.repository.KmpPidsRepository
+import com.matvappstudio.brrrum.domain.repository.CarsRepository
+import com.matvappstudio.brrrum.domain.repository.DashboardDeviceRepository
+import com.matvappstudio.brrrum.domain.repository.FaultsRepository
+import com.matvappstudio.brrrum.domain.repository.HistoryRepository
+import com.matvappstudio.brrrum.domain.repository.PidsRepository
+import com.matvappstudio.brrrum.domain.repository.TranslationRepository
+import com.matvappstudio.brrrum.obd.KmpObdReader
+import com.matvappstudio.brrrum.obd.ObdSessionManager
+import com.matvappstudio.brrrum.presentation.features.ai_agent.AiAgentViewModel
+import com.matvappstudio.brrrum.presentation.features.ai_agent.AiDecisionTree
+import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisLauncher
+import com.matvappstudio.brrrum.presentation.features.ai_agent.KmpAnalysisManager
+import com.matvappstudio.brrrum.presentation.features.ai_agent.result.AnalysisResultViewModel
+import com.matvappstudio.brrrum.presentation.features.charts.ChartsLiveViewModel
+import com.matvappstudio.brrrum.presentation.features.charts.details.ChartsDetailViewModel
+import com.matvappstudio.brrrum.presentation.features.connect.ConnectViewModel
+import com.matvappstudio.brrrum.presentation.features.fault_list.FaultListViewModel
+import com.matvappstudio.brrrum.presentation.features.fault_list.detail.FaultDetailViewModel
+import com.matvappstudio.brrrum.presentation.features.freeze_frame.FreezeFrameViewModel
+import com.matvappstudio.brrrum.presentation.features.garage.GarageViewModel
+import com.matvappstudio.brrrum.presentation.features.garage.add_car.AddCarViewModel
+import com.matvappstudio.brrrum.presentation.features.history.details.HistorySessionDetailsViewModel
+import com.matvappstudio.brrrum.presentation.features.history.pid_data.HistoryPidDataViewModel
+import com.matvappstudio.brrrum.presentation.features.history.sessions.HistorySessionsViewModel
+import com.matvappstudio.brrrum.presentation.features.main.MainViewModel
+import com.matvappstudio.brrrum.presentation.features.self_tests.SelfTestsViewModel
+import com.matvappstudio.brrrum.presentation.features.settings.SettingsViewModel
+import com.matvappstudio.brrrum.presentation.features.settings.pid_sets.PidSetsViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.koin.core.module.Module
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+
+val commonModule = module {
+    single(named("appScope")) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+
+    single<CarsRepository> { KmpCarsRepository(get()) }
+    single<DashboardDeviceRepository> { KmpDashboardDeviceRepository(get()) }
+    single<FaultsRepository> { KmpFaultsRepository(get(), get()) }
+    single<PidsRepository> { KmpPidsRepository(get(), get()) }
+    single<TranslationRepository> { LingvaTranslationRepository() }
+    
+    single { HistoryRepository(get(), get()) }
+    single { ObdSessionManager(get(), get(), get(), get(), get(), get(named("appScope"))) }
+    single { KmpGeminiRepo("AQ.Ab8RN6LglWncnkLPDiwmRPNq0Pn6n8FjFdbaEqqPBJ0dGRNwdQ") } // TODO: get from safe place
+    single<AnalysisLauncher> { KmpAnalysisManager(get(), get(), get(), get(), get(), get(), get(), get(), get(named("appScope"))) }
+    
+    single { KmpObdReader(get(), get(named("appScope"))) }
+    single { AiDecisionTree() }
+    
+    factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { FaultListViewModel(get(), get()) }
+    factory { (code: String) -> FaultDetailViewModel(code, get(), get(), get()) }
+    factory { SettingsViewModel(get()) }
+    factory { PidSetsViewModel() }
+    factory { SelfTestsViewModel(get()) }
+    factory { GarageViewModel(get(), get()) }
+    factory { AddCarViewModel(get(), get()) }
+    factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { (messageId: Long) -> AnalysisResultViewModel(get(), messageId) }
+    factory { ConnectViewModel(get(), get()) }
+    factory { ChartsLiveViewModel(get(), get(), get(), get(), get()) }
+    factory { (chartId: Long, pids: List<String>?, sessionId: Long?) -> 
+        ChartsDetailViewModel(chartId, pids, sessionId, get(), get(), get(), get(), get()) 
+    }
+    
+    factory { (dtc: String, sessionId: Long?, initialData: Map<String, String>?) -> 
+        FreezeFrameViewModel(get(), get(), dtc, sessionId, initialData) 
+    }
+    
+    factory { (carId: Long) -> HistorySessionsViewModel(carId, get()) }
+    factory { (sessionId: Long) -> HistorySessionDetailsViewModel(sessionId, get(), get(), get()) }
+    factory { (sessionId: Long, pid: String) -> HistoryPidDataViewModel(sessionId, pid, get(), get()) }
+}
+
+expect fun platformModule(): Module

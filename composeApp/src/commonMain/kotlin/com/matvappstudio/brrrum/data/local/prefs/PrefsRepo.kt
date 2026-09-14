@@ -1,0 +1,173 @@
+package com.matvappstudio.brrrum.data.local.prefs
+
+import com.matvappstudio.brrrum.domain.model.CarEntity
+import com.matvappstudio.brrrum.utils.PlatformUtils
+import com.russhwolf.settings.Settings
+import com.russhwolf.settings.set
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
+
+class PrefsRepo(private val settings: Settings) {
+
+    companion object {
+        const val PREFS_FIRST_LAUNCH = "key_first_launch"
+        const val PREFS_REMIND_BETA ="key_dont_remind_beta"
+        const val PREFS_LANGUAGE = "key_language"
+        const val PREFS_AUTO_RUN = "key_auto_run"
+        const val PREFS_UNITS_METRIC = "key_units_metric"
+        const val PREFS_NOTIFICATIONS = "key_notifications"
+        const val PREFS_SOUND = "key_sound"
+        const val PREFS_LAST_CONN_TYPE = "key_last_conn_type"
+        const val PREFS_BT_ADDR = "key_bt_addr"
+        const val PREFS_BT_NAME = "key_bt_name"
+        const val PREFS_WIFI_IP = "key_wifi_ip"
+        const val PREFS_WIFI_PORT = "key_wifi_port"
+        const val PREFS_LAST_PROTOCOL = "key_last_protocol"
+        const val PREFS_SELECTED_CAR_ID = "key_selected_car_id"
+        const val PREFS_SHOW_ONBOARDING = "key_show_onboarding"
+        const val PREFS_HISTORY_ENABLED = "key_history_enabled"
+        const val PREFS_ACTIVE_CHARTS = "key_active_charts"
+        const val PREFS_DEFAULT_CAR = "key_default_car"
+        const val PREFS_OPTIMIZE_PERFORMANCE = "key_optimize_performance"
+    }
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    init {
+        // Apply the saved language on startup
+        PlatformUtils.setLocale(language)
+    }
+
+    var selectedCarId: Long
+        get() = settings.getLong(PREFS_SELECTED_CAR_ID, -1L)
+        set(value) {
+            settings[PREFS_SELECTED_CAR_ID] = value
+            _selectedCarIdFlow.tryEmit(value)
+        }
+
+    private val _selectedCarIdFlow = MutableSharedFlow<Long>(replay = 1).apply {
+        tryEmit(selectedCarId)
+    }
+    val selectedCarIdFlow = _selectedCarIdFlow.asSharedFlow()
+
+    private val _historyEnabledFlow = MutableStateFlow(isHistoryEnabled)
+    val historyEnableFlow = _historyEnabledFlow.asStateFlow()
+
+    private val _optimizePerformanceFlow = MutableStateFlow(isOptimizePerformance)
+    val optimizePerformanceFlow = _optimizePerformanceFlow.asStateFlow()
+
+    private val _defaultCarFlow = MutableSharedFlow<CarEntity?>(replay = 1).apply {
+        tryEmit(defaultCar)
+    }
+    val defaultCarFlow = _defaultCarFlow.asSharedFlow()
+
+    var isFirstLaunch: Boolean
+        get() = settings.getBoolean(PREFS_FIRST_LAUNCH, true)
+        set(value) { settings[PREFS_FIRST_LAUNCH] = value }
+
+    var isShowBetaDialog: Boolean
+        get() = settings.getBoolean(PREFS_REMIND_BETA, true)
+        set(value) { settings[PREFS_REMIND_BETA] = value }
+
+    var language: String
+        get() = settings.getString(PREFS_LANGUAGE, PlatformUtils.getSystemLanguage())
+        set(value) {
+            settings[PREFS_LANGUAGE] = value
+            _languageFlow.value = value
+            PlatformUtils.setLocale(value)
+        }
+
+    private val _languageFlow = MutableStateFlow(language)
+    val languageFlow = _languageFlow.asStateFlow()
+
+    var isAutoRun: Boolean
+        get() = settings.getBoolean(PREFS_AUTO_RUN, false)
+        set(value) { settings[PREFS_AUTO_RUN] = value }
+
+    var isMetric: Boolean
+        get() = settings.getBoolean(PREFS_UNITS_METRIC, true)
+        set(value) {
+            settings[PREFS_UNITS_METRIC] = value
+            _isMetricFlow.value = value
+        }
+
+    private val _isMetricFlow = MutableStateFlow(isMetric)
+    val isMetricFlow = _isMetricFlow.asStateFlow()
+
+    var isNotificationsEnabled: Boolean
+        get() = settings.getBoolean(PREFS_NOTIFICATIONS, true)
+        set(value) { settings[PREFS_NOTIFICATIONS] = value }
+
+    var isSoundEnabled: Boolean
+        get() = settings.getBoolean(PREFS_SOUND, true)
+        set(value) { settings[PREFS_SOUND] = value }
+
+    var lastConnectionType: String?
+        get() = settings.getStringOrNull(PREFS_LAST_CONN_TYPE)
+        set(value) { settings[PREFS_LAST_CONN_TYPE] = value }
+
+    var lastBtAddress: String?
+        get() = settings.getStringOrNull(PREFS_BT_ADDR)
+        set(value) { settings[PREFS_BT_ADDR] = value }
+
+    var lastBtName: String?
+        get() = settings.getStringOrNull(PREFS_BT_NAME)
+        set(value) { settings[PREFS_BT_NAME] = value }
+
+    var wifiIp: String
+        get() = settings.getString(PREFS_WIFI_IP, "192.168.0.10")
+        set(value) { settings[PREFS_WIFI_IP] = value }
+
+    var wifiPort: Int
+        get() = settings.getInt(PREFS_WIFI_PORT, 35000)
+        set(value) { settings[PREFS_WIFI_PORT] = value }
+
+    var lastProtocol: Int
+        get() = settings.getInt(PREFS_LAST_PROTOCOL, 0)
+        set(value) { settings[PREFS_LAST_PROTOCOL] = value }
+
+    var showOnboarding: Boolean
+        get() = settings.getBoolean(PREFS_SHOW_ONBOARDING, true)
+        set(value) { settings[PREFS_SHOW_ONBOARDING] = value }
+
+    var isHistoryEnabled: Boolean
+        get() = settings.getBoolean(PREFS_HISTORY_ENABLED, false)
+        set(value) {
+            settings[PREFS_HISTORY_ENABLED] = value
+            _historyEnabledFlow.value = value
+        }
+
+    var isOptimizePerformance: Boolean
+        get() = settings.getBoolean(PREFS_OPTIMIZE_PERFORMANCE, true)
+        set(value) {
+            settings[PREFS_OPTIMIZE_PERFORMANCE] = value
+            _optimizePerformanceFlow.value = value
+        }
+
+    var defaultCar: CarEntity?
+        get() {
+            val jsonString = settings.getStringOrNull(PREFS_DEFAULT_CAR) ?: return null
+            return try {
+                json.decodeFromString<CarEntity>(jsonString)
+            } catch (e: Exception) {
+                null
+            }
+        }
+        set(value) {
+            if (value != null) {
+                val jsonString = json.encodeToString(CarEntity.serializer(), value)
+                settings[PREFS_DEFAULT_CAR] = jsonString
+            } else {
+                settings.remove(PREFS_DEFAULT_CAR)
+            }
+            _defaultCarFlow.tryEmit(value)
+        }
+
+    fun logout() {
+        settings.clear()
+        // Platform specific logout logic should be handled via a listener or separate service
+    }
+}
