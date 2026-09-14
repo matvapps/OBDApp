@@ -1,0 +1,15 @@
+package com.matvappstudio.brrrum.domain.model
+
+enum class ChatStepId {
+    LIST_ANALYSIS,
+    ANALYSIS_DURATION,
+    CONFIRM_ANALYSIS,
+    DTC_FETCHING,
+    INPUT_DATA_SELECTION,
+    DTC_SELECTION,
+    INTERRUPTED_ANALYSIS,
+    ASK_ADD_DTC,
+    CAR_SELECTION,
+    SESSION_SELECTION,
+    ASK_ADD_FREEZE_FRAME
+}
