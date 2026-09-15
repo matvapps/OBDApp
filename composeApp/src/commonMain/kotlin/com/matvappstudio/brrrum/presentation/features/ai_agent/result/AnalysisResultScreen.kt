@@ -39,7 +39,8 @@ fun AnalysisResultScreen(
     val shareManager = rememberShareManager()
     val languageCode = LocalLanguageCode.current
     
-    val reportTitle = remember(message) { message?.analysisType?.name ?: "Analysis Result" }
+    val defaultTitle = stringResource(Res.string.title_analysis_result)
+    val reportTitle = remember(message, defaultTitle) { message?.analysisType?.name ?: defaultTitle }
     val reportText = remember(message) { message?.fullAnalysis ?: message?.text ?: "" }
 
     val htmlContent = remember(message, languageCode) {

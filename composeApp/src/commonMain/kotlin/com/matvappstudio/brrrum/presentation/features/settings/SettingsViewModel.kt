@@ -15,7 +15,7 @@ data class SettingsUiState(
     val isOptimizePerformance: Boolean = true,
     val isNotificationsEnabled: Boolean = true,
     val isSoundEnabled: Boolean = true,
-    val version: String = "ver 1.0.0"
+    val version: String = "1.0.1"
 )
 
 class SettingsViewModel(

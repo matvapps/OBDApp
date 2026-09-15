@@ -18,8 +18,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.label_component_prefix
 import brrrum.composeapp.generated.resources.self_tests_run_all
 import brrrum.composeapp.generated.resources.self_tests_title
+import brrrum.composeapp.generated.resources.status_not_checked
+import brrrum.composeapp.generated.resources.status_unavailable
 import com.matvappstudio.brrrum.obd.SelfTestCatalog
 import com.matvappstudio.brrrum.obd.SelfTestResult
 import com.matvappstudio.brrrum.obd.SelfTestStatus
@@ -64,8 +67,8 @@ fun SelfTestsScreen(
                         name = name,
                         result = result,
                         status = when {
-                            !state.hasRun -> "Not checked"
-                            result == null -> "Unavailable"
+                            !state.hasRun -> stringResource(Res.string.status_not_checked)
+                            result == null -> stringResource(Res.string.status_unavailable)
                             else -> result.status.name
                         },
                         onClick = { result?.let(onTestClick) }
@@ -104,12 +107,12 @@ private fun SelfTestRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text("$id - $name", style = getAppTypography().body1)
                 Text(
-                    text = if (result == null) status else "$status, component ${result.componentIdHex}",
+                    text = if (result == null) status else "$status, ${stringResource(Res.string.label_component_prefix, result.componentIdHex)}",
                     color = if (result?.status == SelfTestStatus.OUT_OF_RANGE) AppOrange else AppGray,
                     fontSize = 12.sp
                 )
             }
-            if (result == null && status == "Not checked") {
+            if (result == null && status == stringResource(Res.string.status_not_checked)) {
                 Text("—", color = AppGray)
             }
         }

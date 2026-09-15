@@ -3,10 +3,12 @@ package com.matvappstudio.brrrum.di
 import com.matvappstudio.brrrum.data.remote.api.KmpGeminiRepo
 import com.matvappstudio.brrrum.data.remote.api.LingvaTranslationRepository
 import com.matvappstudio.brrrum.data.repository.KmpCarsRepository
+import com.matvappstudio.brrrum.data.repository.KmpChartsRepository
 import com.matvappstudio.brrrum.data.repository.KmpDashboardDeviceRepository
 import com.matvappstudio.brrrum.data.repository.KmpFaultsRepository
 import com.matvappstudio.brrrum.data.repository.KmpPidsRepository
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
+import com.matvappstudio.brrrum.domain.repository.ChartsRepository
 import com.matvappstudio.brrrum.domain.repository.DashboardDeviceRepository
 import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
@@ -48,6 +50,7 @@ val commonModule = module {
     single<DashboardDeviceRepository> { KmpDashboardDeviceRepository(get()) }
     single<FaultsRepository> { KmpFaultsRepository(get(), get()) }
     single<PidsRepository> { KmpPidsRepository(get(), get()) }
+    single<ChartsRepository> { KmpChartsRepository(get()) }
     single<TranslationRepository> { LingvaTranslationRepository() }
     
     single { HistoryRepository(get(), get()) }
@@ -69,9 +72,9 @@ val commonModule = module {
     factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { (messageId: Long) -> AnalysisResultViewModel(get(), messageId) }
     factory { ConnectViewModel(get(), get()) }
-    factory { ChartsLiveViewModel(get(), get(), get(), get(), get()) }
-    factory { (chartId: Long, pids: List<String>?, sessionId: Long?) -> 
-        ChartsDetailViewModel(chartId, pids, sessionId, get(), get(), get(), get(), get()) 
+    factory { ChartsLiveViewModel(get(), get(), get(), get()) }
+    factory { (chartId: Long, pids: List<String>?, sessionId: Long?) ->
+        ChartsDetailViewModel(chartId, pids, sessionId, get(), get(), get(), get())
     }
     
     factory { (dtc: String, sessionId: Long?, initialData: Map<String, String>?) -> 

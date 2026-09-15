@@ -300,4 +300,64 @@
     <string name="analysis_summary_dtc_codes">codes DTC</string>
     <string name="analysis_summary_all_sensors">Tous les capteurs supportés</string>
     <string name="selected_prefix">Sélectionné : </string>
+
+    <!-- Hardcoded string extraction -->
+    <string name="notification_service_desc">Maintenir la connexion OBD active en arrière-plan</string>
+    <string name="pid_name_speed_default">Vitesse du véhicule</string>
+    <string name="pid_name_coolant_default">Liquide de refroidissement</string>
+    <string name="pid_name_mil_default">MIL</string>
+    <string name="pid_name_rpm_default">RPM</string>
+    <string name="pid_name_engine_monitor_default">Moniteur moteur</string>
+    <string name="pid_name_self_tests_default">Autotests</string>
+    <string name="label_waiting_for_data">En attente de données...</string>
+    <string name="label_no_data_to_display">Aucune donnée à afficher</string>
+    <string name="label_history_chart">Graphique d\'historique</string>
+    <string name="no_connection_found">Aucune connexion trouvée</string>
+    <string name="title_choose_device">Choisir un appareil</string>
+    <string name="label_searching">Recherche...</string>
+    <string name="label_no_devices_found">Aucun appareil trouvé</string>
+    <string name="label_paired">Appairé</string>
+    <string name="btn_start_scan_dtc">Lancer le scan des erreurs DTC trouvées</string>
+    <string name="label_unknown_error">Erreur inconnue</string>
+    <string name="title_freeze_frame_with_dtc">Freeze Frame : %1$s</string>
+    <string name="label_no_freeze_frame_data">Aucune donnée de freeze frame disponible pour ce défaut.</string>
+    <string name="label_vin_prefix">VIN : %1$s</string>
+    <string name="label_pid_prefix">PID : %1$s</string>
+    <string name="label_error_prefix">Erreur %1$s</string>
+    <string name="label_test_id">ID de test : %1$s</string>
+    <string name="label_component_id">ID de composant : %1$s</string>
+    <string name="label_status">État : %1$s</string>
+    <string name="label_measured_value">Valeur mesurée : %1$s</string>
+    <string name="label_minimum">Minimum : %1$s</string>
+    <string name="label_maximum">Maximum : %1$s</string>
+    <string name="label_raw_record">Enregistrement brut : %1$s</string>
+    <string name="title_statistics">Statistiques</string>
+    <string name="label_statistics_screen">Écran de statistiques</string>
+    <string name="label_with_dtc">avec DTC : %1$s</string>
+    <string name="label_for_pids">pour les PIDs : %1$s</string>
+    <string name="label_start_analysis">Démarrer l\'analyse : %1$s</string>
+    <string name="label_chosen_car">Voiture choisie : %1$s</string>
+    <string name="label_at_date">à la date : %1$s</string>
+    <string name="label_with_time">avec le temps : %1$s</string>
+
+    <!-- Notification strings -->
+    <string name="notification_connecting">Connexion...</string>
+    <string name="notification_connected_to_device">Connecté à %1$s</string>
+    <string name="notification_disconnected">Déconnecté</string>
+    <string name="notification_connection_error">Erreur de connexion : %1$s</string>
+    <string name="notification_keep_alive">Maintenir la connexion OBD active</string>
+
+    <string name="label_running">Exécution...</string>
+    <string name="btn_run_self_tests">Lancer les autotests</string>
+    <string name="status_wait">ATTENDRE</string>
+    <string name="status_pass">RÉUSSI</string>
+    <string name="status_fail">ÉCHOUÉ</string>
+    <string name="status_not_supported">NON SUPPORTÉ</string>
+    <string name="status_not_checked">Non vérifié</string>
+    <string name="status_unavailable">Indisponible</string>
+    <string name="label_component_prefix">composant %1$s</string>
+    <string name="msg_test_car_sessions_not_found">Sessions de voiture de test non trouvées</string>
+    <string name="msg_no_history_found_for_car">Aucun historique trouvé pour cette voiture</string>
+    <string name="label_raw_prefix">Brut : %1$s</string>
+    <string name="label_data_collection_stopped">Collecte de données arrêtée</string>
 </resources>

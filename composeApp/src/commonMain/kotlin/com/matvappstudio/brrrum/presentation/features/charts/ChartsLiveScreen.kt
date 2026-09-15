@@ -40,25 +40,20 @@ import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.fab_power
 import brrrum.composeapp.generated.resources.ic_delete_red
 import brrrum.composeapp.generated.resources.ic_plus
+import brrrum.composeapp.generated.resources.label_data_collection_stopped
+import brrrum.composeapp.generated.resources.label_waiting_for_data
 import brrrum.composeapp.generated.resources.no_charts_found
 import brrrum.composeapp.generated.resources.no_connection_found
 import brrrum.composeapp.generated.resources.title_charts
 import brrrum.composeapp.generated.resources.title_choose_sensor
-import com.matvappstudio.brrrum.domain.model.ObdChartEntity
-import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
-import com.matvappstudio.brrrum.obd.models.PidObj
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.components.SelectionBottomSheet
 import com.matvappstudio.brrrum.presentation.components.SelectionItem
 import com.matvappstudio.brrrum.presentation.theme.AppGray
-import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.presentation.theme.AppOrangeBrush
-import com.matvappstudio.brrrum.presentation.theme.AppPurple
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
-import com.matvappstudio.brrrum.presentation.theme.AppTealDark
-import com.matvappstudio.brrrum.presentation.theme.AppYellow
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 import com.matvappstudio.brrrum.utils.ScreenOrientation
 import com.matvappstudio.brrrum.utils.SelectionType
@@ -103,53 +98,39 @@ fun ChartsLiveScreen(
                         )
                     }
                 } else {
+                    val listPadding = PaddingValues(
+                        top = FullToolbarHeight + 16.dp,
+                        bottom = 120.dp
+                    )
                     if (isLandscape) {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(2),
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                top = FullToolbarHeight + 16.dp,
-                                bottom = 120.dp
-                            ),
+                            contentPadding = listPadding,
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             items(uiState.charts, key = { it.id }) { chart ->
-                                val dataMap = uiState.chartData[chart.id] ?: emptyMap()
                                 ChartItem(
                                     chart = chart,
-                                    dataMap = dataMap,
-                                    isActive = uiState.activeChartIds.contains(chart.id),
-                                    isConnected = uiState.isConnected,
-                                    allPids = uiState.allPids,
-                                    onStart = { viewModel.startCollection(chart) },
-                                    onStop = { viewModel.stopCollection(chart) },
+                                    onStart = { viewModel.startCollection(chart.id) },
                                     onDetails = { onDetails(chart.id) },
-                                    onDelete = { viewModel.deleteChart(chart) }
+                                    onDelete = { viewModel.deleteChart(chart.id) }
                                 )
                             }
                         }
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                top = FullToolbarHeight + 16.dp,
-                                bottom = 120.dp
-                            ),
+                            contentPadding = listPadding,
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             items(uiState.charts, key = { it.id }) { chart ->
-                                val dataMap = uiState.chartData[chart.id] ?: emptyMap()
                                 ChartItem(
                                     chart = chart,
-                                    dataMap = dataMap,
-                                    isActive = uiState.activeChartIds.contains(chart.id),
-                                    isConnected = uiState.isConnected,
-                                    allPids = uiState.allPids,
-                                    onStart = { viewModel.startCollection(chart) },
-                                    onStop = { viewModel.stopCollection(chart) },
+                                    onStart = { viewModel.startCollection(chart.id) },
                                     onDetails = { onDetails(chart.id) },
-                                    onDelete = { viewModel.deleteChart(chart) }
+                                    onDelete = { viewModel.deleteChart(chart.id) }
                                 )
                             }
                         }
@@ -163,9 +144,7 @@ fun ChartsLiveScreen(
                     .padding(bottom = 24.dp, end = 24.dp)
             ) {
                 FloatingActionButton(
-                    onClick = {
-                        showAddDialog = true
-                    },
+                    onClick = { showAddDialog = true },
                     backgroundColor = Color.Transparent,
                     contentColor = Color.White,
                     elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp),
@@ -174,7 +153,7 @@ fun ChartsLiveScreen(
                         .size(56.dp)
                         .background(AppOrangeBrush, CircleShape)
                 ) {
-                    androidx.compose.material.Icon(
+                    Icon(
                         painter = painterResource(Res.drawable.ic_plus),
                         contentDescription = null,
                         modifier = Modifier.size(36.dp),
@@ -183,13 +162,10 @@ fun ChartsLiveScreen(
                 }
             }
 
-
             if (showAddDialog) {
                 SelectionBottomSheet(
                     title = stringResource(Res.string.title_choose_sensor),
-                    items = uiState.allPids.map {
-                        SelectionItem(it.pidCode, it.shortName ?: it.name ?: it.pid)
-                    },
+                    items = uiState.pidOptions.map { SelectionItem(it.id, it.title) },
                     showSearch = true,
                     selectionType = SelectionType.MULTISELECT,
                     maxSelection = 3,
@@ -209,43 +185,15 @@ fun ChartsLiveScreen(
 
 @Composable
 fun ChartItem(
-    chart: ObdChartEntity,
-    dataMap: Map<String, List<ObdDataPointEntity>>,
-    isActive: Boolean,
-    isConnected: Boolean,
-    allPids: List<PidObj>,
+    chart: ChartCardUi,
     onStart: () -> Unit,
-    onStop: () -> Unit,
     onDetails: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val chartColors = listOf(
-        AppTeal,
-        AppOrange,
-        AppYellow,
-        AppRed,
-        AppPurple
-    )
-    val chartGradients = listOf(
-        listOf(AppTeal, AppTealDark),
-        listOf(AppOrange, AppRed),
-        listOf(AppYellow, Color(0xFFFFD600))
-    )
-    
-    val chartPids = chart.pids.map { pid ->
-        val fullPid = if (pid.length == 2) "01$pid" else pid
-        allPids.find { it.pidCode == fullPid }
-    }
-    val minVal = chartPids.mapNotNull { it?.minValue }.minOrNull() ?: 0.0
-    val maxVal = chartPids.mapNotNull { it?.maxValue }.maxOrNull() ?: 100.0
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                if (isConnected && isActive && dataMap.isNotEmpty())
-                    onDetails()
-            }
+            .clickable(enabled = chart.canOpenDetails, onClick = onDetails)
             .padding(horizontal = 16.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -263,7 +211,7 @@ fun ChartItem(
                 IconButton(onClick = onDelete) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_delete_red),
-                        contentDescription = "Delete",
+                        contentDescription = null,
                         tint = Color.Unspecified,
                         modifier = Modifier.size(24.dp)
                     )
@@ -277,76 +225,61 @@ fun ChartItem(
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (isActive && dataMap.isNotEmpty() && isConnected) {
-                    val allPoints = dataMap.values.flatten()
-                    val minTimestamp = allPoints.minOfOrNull { it.timestamp } ?: 0L
-                    
-                    val seriesList = chart.pids.mapIndexed { index, pid ->
-                        val points = dataMap[pid] ?: emptyList()
-                        LineSeries(
-                            id = pid,
-                            label = pid,
-                            points = points.takeLast(25).map { pt ->
-                                LineDataPoint(
-                                    x = (pt.timestamp - minTimestamp).toFloat(),
-                                    y = pt.value
+                if (chart.status == ChartCardStatus.Ready) {
+                    LineChart(
+                        dataSet = LineDataSet(
+                            series = chart.series.map { series ->
+                                LineSeries(
+                                    id = series.id,
+                                    label = series.label,
+                                    points = series.points.map { pt ->
+                                        LineDataPoint(x = pt.x, y = pt.y)
+                                    },
+                                    fillAlpha = 0.4f,
+                                    color = series.color
                                 )
-                            },
-                            fillAlpha = 0.4f,
-                            color = chartColors.getOrElse(index) { AppOrange },
-//                            strokeGradientColors = chartGradients.getOrElse(index) { listOf(Color.Cyan, Color.Blue) }
-                        )
-                    }
-
-                    if (seriesList.any { it.points.isNotEmpty() }) {
-                        LineChart(
-                            dataSet = LineDataSet(series = seriesList),
-                            modifier = Modifier.fillMaxSize(),
-                            style = LineChartStyle(
-                                showDots = false,
-                                curveType = LineCurveType.MonotoneCubic,
-                                valueLabels = LineValueLabelConfig(
-                                    enabled = false
-                                )
+                            }
+                        ),
+                        modifier = Modifier.fillMaxSize(),
+                        style = LineChartStyle(
+                            showDots = false,
+                            curveType = LineCurveType.MonotoneCubic,
+                            valueLabels = LineValueLabelConfig(enabled = false)
+                        ),
+                        axisConfig = LineAxisConfig(
+                            showGrid = false,
+                            showXLabels = false
+                        ),
+                        crosshairConfig = LineCrosshairConfig(enabled = false),
+                        animationConfig = LineAnimationConfig(
+                            entrySpec = tween(
+                                durationMillis = 400,
+                                easing = FastOutSlowInEasing
                             ),
-                            axisConfig = LineAxisConfig(
-                                showGrid = false,
-                                showXLabels = false,
-//                                xLabelFormatter = { x ->
-//                                    DateTimeUtils.formatTime(minTimestamp + x.toLong(), true)
-//                                }
-                            ),
-                            crosshairConfig = LineCrosshairConfig(enabled = false),
-                            animationConfig = LineAnimationConfig(
-                                entrySpec = tween(
-                                    durationMillis = 400,
-                                    easing = FastOutSlowInEasing
-                                ),
-//                                morphSpec = spring(
-//                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-//                                    stiffness = Spring.StiffnessLow
-//                                ),
-                                startDelayMs = 50,
-                                staggerMs = 20,
-                                seriesStaggerMs = 200
-                            )
+                            startDelayMs = 50,
+                            staggerMs = 20,
+                            seriesStaggerMs = 200
                         )
-                    } else {
-                        Text("Waiting for data...", color = AppTeal)
-                    }
+                    )
                 } else {
                     Text(
-                        text = when {
-                            !isConnected -> stringResource(Res.string.no_connection_found)
-                            isActive -> "Waiting for data..."
-                            else -> "Data collection stopped"
-                        },
+                        text = stringResource(
+                            when (chart.status) {
+                                ChartCardStatus.NoConnection -> Res.string.no_connection_found
+                                ChartCardStatus.Waiting -> Res.string.label_waiting_for_data
+                                else -> Res.string.label_data_collection_stopped
+                            }
+                        ),
                         style = getAppTypography().body2,
-                        color = if (!isConnected) AppRed else AppGray
+                        color = when (chart.status) {
+                            ChartCardStatus.NoConnection -> AppRed
+                            ChartCardStatus.Waiting -> AppTeal
+                            else -> AppGray
+                        }
                     )
                 }
 
-                if (!isActive && isConnected) {
+                if (chart.showStartButton) {
                     IconButton(onStart, modifier = Modifier.size(56.dp)) {
                         Icon(
                             painter = painterResource(Res.drawable.fab_power),
@@ -355,35 +288,7 @@ fun ChartItem(
                         )
                     }
                 }
-
             }
-
-
-
-//            Row(
-//                modifier = Modifier.fillMaxWidth(),
-//                horizontalArrangement = Arrangement.spacedBy(8.dp)
-//            ) {
-//                if (isActive) {
-//                    AppOrangeButton(
-//                        text = stringResource(Res.string.btn_stop),
-//                        onClick = onStop,
-//                        modifier = Modifier.weight(1f)
-//                    )
-//                } else {
-//                    AppTealButton(
-//                        text = "Start",
-//                        onClick = onStart,
-//                        modifier = Modifier.weight(1f)
-//                    )
-//                }
-
-//                AppStrokeButton(
-//                    text = "Details",
-//                    onClick = onDetails,
-//                    modifier = Modifier.weight(1f)
-//                )
-//            }
         }
     }
 }

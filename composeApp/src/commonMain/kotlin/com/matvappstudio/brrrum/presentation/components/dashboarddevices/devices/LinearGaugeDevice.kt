@@ -26,6 +26,9 @@ import com.matvappstudio.brrrum.presentation.theme.AppWhite
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
 import com.matvappstudio.brrrum.utils.sanitize
 import com.matvappstudio.brrrum.utils.toSafeFloat
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.pid_name_rpm_default
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -121,7 +124,7 @@ fun LinearGaugeDevicePreview() {
     AppTheme {
         Box(modifier = Modifier.width(250.dp).height(100.dp)) {
             LinearGaugeDevice(
-                title = "RPM",
+                title = stringResource(Res.string.pid_name_rpm_default),
                 getValue = { "3500.0" },
                 deviceUnit = "rpm",
                 isConnected = true,

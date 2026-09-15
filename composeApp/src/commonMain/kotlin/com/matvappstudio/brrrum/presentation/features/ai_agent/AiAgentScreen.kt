@@ -322,7 +322,7 @@ fun AiAgentScreen(
                         ) {
                             Icon(
                                 painter = painterResource(Res.drawable.ic_scroll_to_bottom),
-                                contentDescription = "Scroll to latest messages",
+                                contentDescription = null,
                                 modifier = Modifier.size(24.dp)
                             )
                         }

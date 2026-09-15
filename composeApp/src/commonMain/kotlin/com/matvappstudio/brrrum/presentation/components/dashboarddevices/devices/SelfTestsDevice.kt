@@ -32,6 +32,15 @@ import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.btn_run_self_tests
+import brrrum.composeapp.generated.resources.label_running
+import brrrum.composeapp.generated.resources.pid_name_self_tests_default
+import brrrum.composeapp.generated.resources.status_fail
+import brrrum.composeapp.generated.resources.status_not_supported
+import brrrum.composeapp.generated.resources.status_pass
+import brrrum.composeapp.generated.resources.status_wait
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -50,7 +59,7 @@ fun SelfTestsDevice(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = title.ifEmpty { "Self Tests" },
+                    text = title.ifEmpty { stringResource(Res.string.pid_name_self_tests_default) },
                     color = Color.White,
                     fontSize = 14.sp,
                     modifier = Modifier.weight(1f),
@@ -72,7 +81,7 @@ fun SelfTestsDevice(
                     )
                 ) {
                     Text(
-                        text = if (isRunning) "Running..." else "Run self tests",
+                        text = if (isRunning) stringResource(Res.string.label_running) else stringResource(Res.string.btn_run_self_tests),
                         fontSize = 11.sp,
                         fontFamily = Montserrat,
                         textAlign = TextAlign.Center
@@ -120,12 +129,12 @@ fun SelfTestsDevice(
                         ) {
                             Text(
                                 text = when {
-                                    result == null && !hasRun -> "WAIT"
-                                    result == null -> "NOT SUPPORTED"
-                                    result.status == SelfTestStatus.PASSED -> "PASS"
+                                    result == null && !hasRun -> stringResource(Res.string.status_wait)
+                                    result == null -> stringResource(Res.string.status_not_supported)
+                                    result.status == SelfTestStatus.PASSED -> stringResource(Res.string.status_pass)
                                     result.status == SelfTestStatus.FAILED ||
-                                        result.status == SelfTestStatus.OUT_OF_RANGE -> "FAIL"
-                                    else -> "NOT SUPPORTED"
+                                        result.status == SelfTestStatus.OUT_OF_RANGE -> stringResource(Res.string.status_fail)
+                                    else -> stringResource(Res.string.status_not_supported)
                                 },
                                 color = when (result?.status) {
                                     SelfTestStatus.PASSED -> AppGreen
@@ -150,7 +159,7 @@ fun SelfTestsDevice(
 private fun SelfTestsDevicePreview() {
     AppTheme {
         SelfTestsDevice(
-            title = "Self Tests",
+            title = stringResource(Res.string.pid_name_self_tests_default),
             results = emptyList(),
             isRunning = false,
             hasRun = false,

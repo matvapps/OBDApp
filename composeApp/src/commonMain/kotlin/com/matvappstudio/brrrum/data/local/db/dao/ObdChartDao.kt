@@ -19,6 +19,9 @@ interface ObdChartDao {
     @Delete
     suspend fun deleteChart(chart: ObdChartEntity)
 
+    @Query("DELETE FROM obd_charts WHERE id = :id")
+    suspend fun deleteChartById(id: Long)
+
     @Query("SELECT * FROM obd_charts WHERE id = :id")
     suspend fun getChartById(id: Long): ObdChartEntity?
 }

@@ -15,18 +15,20 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.StringResource
 
 class FaultListViewModel(
     private val obdReader: KmpObdReader,
     private val faultsRepository: FaultsRepository
 ) : ViewModel() {
 
-    enum class Filter(val id: Int, val title: String, val prefix: String) {
-        ALL(-1, "All", ""),
-        POWERTRAIN(0, "Powertrain", "P"),
-        BODY(1, "Body", "B"),
-        CHASSIS(2, "Chassis", "C"),
-        NETWORK(3, "Network", "U");
+    enum class Filter(val id: Int, val titleRes: StringResource, val prefix: String) {
+        ALL(-1, Res.string.filter_all, ""),
+        POWERTRAIN(0, Res.string.filter_powertrain, "P"),
+        BODY(1, Res.string.filter_body, "B"),
+        CHASSIS(2, Res.string.filter_chassis, "C"),
+        NETWORK(3, Res.string.filter_network, "U");
 
         companion object {
             fun fromInt(id: Int) = entries.firstOrNull { it.id == id } ?: ALL
@@ -107,10 +109,10 @@ class FaultListViewModel(
                 val genericFault = Fault(
                     id = 0,
                     code = cleanCode,
-                    title = "Unknown Error",
-                    titleRu = "Невідома помилка",
-                    description = "No description available.",
-                    descriptionRu = "Опис відсутній.",
+                    title = getString(Res.string.label_unknown_error),
+                    titleRu = "", // Not used anymore as we use localized getString
+                    description = getString(Res.string.no_description_str),
+                    descriptionRu = "",
                     status = status
                 )
                 _faultMap.update { it + (cleanCode to genericFault) }

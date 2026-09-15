@@ -181,6 +181,16 @@ object PidUtility {
 
     fun getPidObj(pidCode: String): PidObj? = pidsCache[pidCode]
 
+    fun toFullPid(pid: String): String {
+        if (pid.equals("ATRV", ignoreCase = true)) return "ATRV"
+        return if (pid.length == 2) "01$pid" else pid
+    }
+
+    fun findChartPidKey(chartPids: List<String>, pointPid: String): String? {
+        val fullPointPid = toFullPid(pointPid)
+        return chartPids.find { toFullPid(it) == fullPointPid }
+    }
+
     fun getDeviceDimenBy(pidCode: String, isMetric: Boolean = true): String {
         return if (pidCode == "ATRV") "V"
         else pidsCache[pidCode]?.getUnitLabel(isMetric) ?: ""

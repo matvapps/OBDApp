@@ -10,6 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.label_component_id
+import brrrum.composeapp.generated.resources.label_maximum
+import brrrum.composeapp.generated.resources.label_measured_value
+import brrrum.composeapp.generated.resources.label_minimum
+import brrrum.composeapp.generated.resources.label_raw_record
+import brrrum.composeapp.generated.resources.label_status
+import brrrum.composeapp.generated.resources.label_test_id
 import brrrum.composeapp.generated.resources.self_tests_ai_analyze
 import brrrum.composeapp.generated.resources.self_tests_detail_title
 import com.matvappstudio.brrrum.obd.SelfTestResult
@@ -31,13 +38,13 @@ fun SelfTestDetailScreen(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Test ID: ${result.testIdHex}", style = getAppTypography().h2)
-            Text("Component ID: ${result.componentIdHex}")
-            Text("Status: ${result.status}")
-            Text("Measured value: ${result.measuredValue}")
-            Text("Minimum: ${result.minimumValue}")
-            Text("Maximum: ${result.maximumValue}")
-            Text("Raw record: ${result.rawRecord}", modifier = Modifier.fillMaxWidth())
+            Text(stringResource(Res.string.label_test_id, result.testIdHex), style = getAppTypography().h2)
+            Text(stringResource(Res.string.label_component_id, result.componentIdHex))
+            Text(stringResource(Res.string.label_status, result.status.toString()))
+            Text(stringResource(Res.string.label_measured_value, result.measuredValue.toString()))
+            Text(stringResource(Res.string.label_minimum, result.minimumValue.toString()))
+            Text(stringResource(Res.string.label_maximum, result.maximumValue.toString()))
+            Text(stringResource(Res.string.label_raw_record, result.rawRecord), modifier = Modifier.fillMaxWidth())
             AppOrangeButton(
                 text = stringResource(Res.string.self_tests_ai_analyze),
                 enabled = false,

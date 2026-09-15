@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.sp
 import com.matvappstudio.brrrum.presentation.components.AutoSizeText
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.pid_name_mil_default
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -64,7 +67,7 @@ fun LampDevicePreview() {
     AppTheme {
         Box(modifier = Modifier.size(100.dp).padding(8.dp)) {
             LampDevice(
-                title = "MIL",
+                title = stringResource(Res.string.pid_name_mil_default),
                 getValue = { "1.0" }
             )
         }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ai_agent_analysis_error
 import brrrum.composeapp.generated.resources.ai_agent_analysis_interrupted
+import brrrum.composeapp.generated.resources.ai_agent_connection_lost
 import brrrum.composeapp.generated.resources.ai_agent_dtc_none_found
 import brrrum.composeapp.generated.resources.ai_agent_whats_next
 import brrrum.composeapp.generated.resources.analysis_summary_all_sensors
@@ -20,8 +21,16 @@ import brrrum.composeapp.generated.resources.ic_electro
 import brrrum.composeapp.generated.resources.ic_kuzov
 import brrrum.composeapp.generated.resources.ic_shasi
 import brrrum.composeapp.generated.resources.ic_zaglush
+import brrrum.composeapp.generated.resources.label_at_date
+import brrrum.composeapp.generated.resources.label_chosen_car
+import brrrum.composeapp.generated.resources.label_for_pids
 import brrrum.composeapp.generated.resources.label_freeze_frame_included
 import brrrum.composeapp.generated.resources.label_history
+import brrrum.composeapp.generated.resources.label_start_analysis
+import brrrum.composeapp.generated.resources.label_with_dtc
+import brrrum.composeapp.generated.resources.label_with_time
+import brrrum.composeapp.generated.resources.msg_no_history_found_for_car
+import brrrum.composeapp.generated.resources.msg_test_car_sessions_not_found
 import brrrum.composeapp.generated.resources.no_data_available
 import brrrum.composeapp.generated.resources.nothing_selected
 import com.matvappstudio.brrrum.data.local.db.dao.ChatDao
@@ -397,9 +406,9 @@ class AiAgentViewModel(
                                 formatPidNames(selectedIds)
                             }
                             val selectionText = if (workflow.requiresDtc) {
-                                "with DTC: $displayIds"
+                                getString(Res.string.label_with_dtc, displayIds)
                             } else {
-                                "for PIDS: $displayIds"
+                                getString(Res.string.label_for_pids, displayIds)
                             }
                             
                             insertMessage(ChatMessage(
@@ -589,10 +598,10 @@ class AiAgentViewModel(
                 }
                 val stepId = _currentStep.value?.id
                 val userText = when (stepId) {
-                    ChatStepId.LIST_ANALYSIS -> "Start analysis: $optionText"
-                    ChatStepId.CAR_SELECTION -> "Choosed car: $optionText"
-                    ChatStepId.SESSION_SELECTION -> "at date: $optionText"
-                    ChatStepId.ANALYSIS_DURATION -> "with time: $optionText"
+                    ChatStepId.LIST_ANALYSIS -> getString(Res.string.label_start_analysis, optionText)
+                    ChatStepId.CAR_SELECTION -> getString(Res.string.label_chosen_car, optionText)
+                    ChatStepId.SESSION_SELECTION -> getString(Res.string.label_at_date, optionText)
+                    ChatStepId.ANALYSIS_DURATION -> getString(Res.string.label_with_time, optionText)
                     else -> optionText
                 }
                 insertMessage(ChatMessage(
@@ -676,13 +685,13 @@ class AiAgentViewModel(
                 when (_currentStep.value?.id) {
                 ChatStepId.CAR_SELECTION -> {
                     if (option.id == "test_car") {
-                        ToastManager.show("Test Car sessions not found", ToastType.INFO)
+                        ToastManager.show(getString(Res.string.msg_test_car_sessions_not_found), ToastType.INFO)
                         return@launch
                     }
                     val carId = option.id.toLongOrNull() ?: return@launch
                     val sessions = historyRepository.getSessionsForCar(carId).first()
                     if (sessions.isEmpty()) {
-                        ToastManager.show("No history found for this car", ToastType.INFO)
+                        ToastManager.show(getString(Res.string.msg_no_history_found_for_car), ToastType.INFO)
                     } else {
                         selectedCarId = carId
                         selectedCarName = optionText
@@ -779,9 +788,9 @@ class AiAgentViewModel(
             insertMessage(ChatMessage(
                 sender = MessageSender.USER,
                 text = if (currentStepId == ChatStepId.DTC_SELECTION) {
-                    "with DTC: ${normalizedIds.joinToString(", ")}"
+                    getString(Res.string.label_with_dtc, normalizedIds.joinToString(", "))
                 } else {
-                    "for PIDS: ${formatPidNames(normalizedIds)}"
+                    getString(Res.string.label_for_pids, formatPidNames(normalizedIds))
                 },
                 selectedIds = normalizedIds,
                 stepId = currentStepId
@@ -1053,8 +1062,8 @@ class AiAgentViewModel(
         val workflow = currentWorkflow ?: AnalysisWorkflow.DTC
         val lines = mutableListOf<String>()
 
-        selectedCarName?.let { lines += "Choosed car: $it" }
-        selectedSessionDate?.let { lines += "at date: $it" }
+        selectedCarName?.let { lines += getString(Res.string.label_chosen_car, it) }
+        selectedSessionDate?.let { lines += getString(Res.string.label_at_date, it) }
 
         if (workflow != AnalysisWorkflow.DTC) {
             val pids = if (selectedPids.isNotEmpty()) {
@@ -1064,17 +1073,17 @@ class AiAgentViewModel(
             } else {
                 formatPidNames(workflow.requiredPids)
             }
-            lines += "for PIDS: $pids"
+            lines += getString(Res.string.label_for_pids, pids)
         }
         if (selectedDtcs.isNotEmpty()) {
-            lines += "with DTC: ${selectedDtcs.joinToString(", ")}"
+            lines += getString(Res.string.label_with_dtc, selectedDtcs.joinToString(", "))
         }
         if (includeStart) {
-            lines += "Start analysis: ${getString(workflow.titleRes)}"
+            lines += getString(Res.string.label_start_analysis, getString(workflow.titleRes))
         }
         currentInterval?.let {
             if (it != AnalysisInterval.IMMEDIATELY) {
-                lines += "with time: ${getDurationText(it)}"
+                lines += getString(Res.string.label_with_time, getDurationText(it))
             }
         }
         return lines.joinToString("\n")
@@ -1092,7 +1101,9 @@ class AiAgentViewModel(
     fun startConfirmedAnalysis() {
         if (_isSubmitting.value) return
         if (!_isHistoryMode.value && !_isConnected.value) {
-            ToastManager.show("No connection to vehicle.", ToastType.ERROR)
+            viewModelScope.launch {
+                ToastManager.show(getString(Res.string.ai_agent_connection_lost), ToastType.ERROR)
+            }
             return
         }
         val workflow = currentWorkflow ?: AnalysisWorkflow.DTC

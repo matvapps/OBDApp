@@ -300,4 +300,64 @@
     <string name="analysis_summary_dtc_codes">códigos DTC</string>
     <string name="analysis_summary_all_sensors">Todos los sensores compatibles</string>
     <string name="selected_prefix">Seleccionado: </string>
+
+    <!-- Hardcoded string extraction -->
+    <string name="notification_service_desc">Mantener la conexión OBD activa en segundo plano</string>
+    <string name="pid_name_speed_default">Velocidad del vehículo</string>
+    <string name="pid_name_coolant_default">Refrigerante</string>
+    <string name="pid_name_mil_default">MIL</string>
+    <string name="pid_name_rpm_default">RPM</string>
+    <string name="pid_name_engine_monitor_default">Monitor del motor</string>
+    <string name="pid_name_self_tests_default">Autopruebas</string>
+    <string name="label_waiting_for_data">Esperando datos...</string>
+    <string name="label_no_data_to_display">No hay datos para mostrar</string>
+    <string name="label_history_chart">Gráfico de historial</string>
+    <string name="no_connection_found">No se encontró conexión</string>
+    <string name="title_choose_device">Elegir dispositivo</string>
+    <string name="label_searching">Buscando...</string>
+    <string name="label_no_devices_found">No se han encontrado dispositivos</string>
+    <string name="label_paired">Emparejado</string>
+    <string name="btn_start_scan_dtc">Iniciar escaneo de errores DTC encontrados</string>
+    <string name="label_unknown_error">Error desconocido</string>
+    <string name="title_freeze_frame_with_dtc">Freeze Frame: %1$s</string>
+    <string name="label_no_freeze_frame_data">No hay datos de freeze frame disponibles para este fallo.</string>
+    <string name="label_vin_prefix">VIN: %1$s</string>
+    <string name="label_pid_prefix">PID: %1$s</string>
+    <string name="label_error_prefix">Error %1$s</string>
+    <string name="label_test_id">ID de prueba: %1$s</string>
+    <string name="label_component_id">ID de componente: %1$s</string>
+    <string name="label_status">Estado: %1$s</string>
+    <string name="label_measured_value">Valor medido: %1$s</string>
+    <string name="label_minimum">Mínimo: %1$s</string>
+    <string name="label_maximum">Máximo: %1$s</string>
+    <string name="label_raw_record">Registro bruto: %1$s</string>
+    <string name="title_statistics">Estadísticas</string>
+    <string name="label_statistics_screen">Pantalla de estadísticas</string>
+    <string name="label_with_dtc">con DTC: %1$s</string>
+    <string name="label_for_pids">para PIDs: %1$s</string>
+    <string name="label_start_analysis">Iniciar análisis: %1$s</string>
+    <string name="label_chosen_car">Coche elegido: %1$s</string>
+    <string name="label_at_date">en fecha: %1$s</string>
+    <string name="label_with_time">con tiempo: %1$s</string>
+
+    <!-- Notification strings -->
+    <string name="notification_connecting">Conectando...</string>
+    <string name="notification_connected_to_device">Conectado a %1$s</string>
+    <string name="notification_disconnected">Desconectado</string>
+    <string name="notification_connection_error">Error de conexión: %1$s</string>
+    <string name="notification_keep_alive">Mantener conexión OBD activa</string>
+
+    <string name="label_running">Ejecutando...</string>
+    <string name="btn_run_self_tests">Ejecutar autopruebas</string>
+    <string name="status_wait">ESPERAR</string>
+    <string name="status_pass">PASAR</string>
+    <string name="status_fail">FALLAR</string>
+    <string name="status_not_supported">NO SOPORTADO</string>
+    <string name="status_not_checked">No comprobado</string>
+    <string name="status_unavailable">No disponible</string>
+    <string name="label_component_prefix">componente %1$s</string>
+    <string name="msg_test_car_sessions_not_found">Sesiones de coche de prueba no encontradas</string>
+    <string name="msg_no_history_found_for_car">No se ha encontrado historial para este coche</string>
+    <string name="label_raw_prefix">Bruto: %1$s</string>
+    <string name="label_data_collection_stopped">Recopilación de datos detenida</string>
 </resources>

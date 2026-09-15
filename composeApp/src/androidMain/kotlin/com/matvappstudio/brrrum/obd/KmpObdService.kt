@@ -1,6 +1,5 @@
 package com.matvappstudio.brrrum.obd
 
-import android.R
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.matvappstudio.brrrum.shared.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,7 +47,7 @@ class KmpObdService : Service() {
         super.onCreate()
         createNotificationChannel()
         
-        val notification = createNotification("Connecting...")
+        val notification = createNotification(getString(R.string.notification_connecting))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } else {
@@ -56,18 +56,18 @@ class KmpObdService : Service() {
         
         obdReader.connectionState.onEach { state ->
             if (state != null) {
-                updateNotification("Connected to $state")
+                updateNotification(getString(R.string.notification_connected_to_device, state))
             }
         }.launchIn(serviceScope)
 
         obdReader.events.onEach { event ->
             when (event) {
                 is KmpObdReader.ObdEvent.Disconnected -> {
-                    updateNotification("Disconnected")
+                    updateNotification(getString(R.string.notification_disconnected))
                     stopSelf()
                 }
                 is KmpObdReader.ObdEvent.Error -> {
-                    updateNotification("Connection Error: ${event.message}")
+                    updateNotification(getString(R.string.notification_connection_error, event.message))
                     stopSelf()
                 }
                 else -> {}
@@ -78,7 +78,7 @@ class KmpObdService : Service() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val name = "OBD Connection"
-            val descriptionText = "Keep OBD connection alive in background"
+            val descriptionText = getString(R.string.notification_service_desc)
             val importance = NotificationManager.IMPORTANCE_DEFAULT
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
@@ -107,7 +107,7 @@ class KmpObdService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Brrrum OBD")
             .setContentText(text)
-            .setSmallIcon(if (iconRes != 0) iconRes else R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(if (iconRes != 0) iconRes else R.drawable.ic_launcher_monochrome)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setAutoCancel(false)
@@ -125,7 +125,7 @@ class KmpObdService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = createNotification("Keep OBD connection alive")
+        val notification = createNotification(getString(R.string.notification_keep_alive))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } else {

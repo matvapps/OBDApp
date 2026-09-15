@@ -34,6 +34,9 @@ import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
 import org.jetbrains.compose.resources.painterResource
+import brrrum.composeapp.generated.resources.pid_name_engine_monitor_default
+import brrrum.composeapp.generated.resources.title_pid_monitor
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 data class MultiPidItemInfo(
@@ -58,7 +61,7 @@ fun MultiPidDevice(
         ) {
             // Header: Title
             Text(
-                text = title.ifEmpty { "Multi-PID Monitor" },
+                text = title.ifEmpty { stringResource(Res.string.title_pid_monitor) },
                 color = Color.White,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -163,7 +166,7 @@ fun MultiPidDevicePreview() {
     AppTheme {
         Box(modifier = Modifier.size(width = 200.dp, height = 150.dp).padding(8.dp)) {
             MultiPidDevice(
-                title = "Engine Monitor",
+                title = stringResource(Res.string.pid_name_engine_monitor_default),
                 items = listOf(
                     MultiPidItemInfo("0105", "Coolant Temp", "°C"),
                     MultiPidItemInfo("010C", "Engine RPM", "rpm"),

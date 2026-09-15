@@ -9,6 +9,9 @@ import androidx.compose.ui.unit.dp
 import com.matvappstudio.brrrum.presentation.components.dashboarddevices.GaugeBase
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
 import com.matvappstudio.brrrum.utils.toSafeFloat
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.pid_name_coolant_default
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -44,7 +47,7 @@ fun GaugeDevicePreview() {
     AppTheme {
         Box(modifier = Modifier.size(150.dp).padding(8.dp)) {
             GaugeDevice(
-                title = "Coolant",
+                title = stringResource(Res.string.pid_name_coolant_default),
                 getValue = { "0.0" },
                 deviceUnit = "°C",
                 isConnected = true

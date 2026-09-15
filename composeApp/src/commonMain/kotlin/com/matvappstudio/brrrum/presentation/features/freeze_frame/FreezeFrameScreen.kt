@@ -30,6 +30,10 @@ import com.matvappstudio.brrrum.presentation.theme.AppCardBg
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.label_no_freeze_frame_data
+import brrrum.composeapp.generated.resources.title_freeze_frame_with_dtc
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun FreezeFrameScreen(
@@ -41,14 +45,14 @@ fun FreezeFrameScreen(
     val isLoading by viewModel.isLoading.collectAsState()
 
     BaseScreen(
-        title = "Freeze Frame: $dtc",
+        title = stringResource(Res.string.title_freeze_frame_with_dtc, dtc),
         onBackClick = onBack,
         useTopPadding = false
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(top = 16.dp)) {
             if (data.isEmpty() && !isLoading) {
                 Text(
-                    text = "No freeze frame data available for this fault.",
+                    text = stringResource(Res.string.label_no_freeze_frame_data),
                     style = getAppTypography().body1,
                     color = AppGray,
                     modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp)

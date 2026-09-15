@@ -32,6 +32,10 @@ import brrrum.composeapp.generated.resources.ic_bt_device
 import brrrum.composeapp.generated.resources.ic_wifi
 import brrrum.composeapp.generated.resources.title_already_used_bt_device
 import brrrum.composeapp.generated.resources.title_found_devices
+import brrrum.composeapp.generated.resources.label_no_devices_found
+import brrrum.composeapp.generated.resources.label_paired
+import brrrum.composeapp.generated.resources.label_searching
+import brrrum.composeapp.generated.resources.title_choose_device
 import com.matvappstudio.brrrum.obd.models.ConnectableDevice
 import com.matvappstudio.brrrum.presentation.base.BaseComposeBottomSheet
 import com.matvappstudio.brrrum.presentation.theme.AppOrange
@@ -68,7 +72,7 @@ fun ChooseDeviceDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Choose Device",
+                    text = stringResource(Res.string.title_choose_device),
                     style = getAppTypography().h2.copy(color = Color.White)
                 )
                 if (isScanning) {
@@ -101,7 +105,7 @@ fun ChooseDeviceDialog(
                     if (foundDevices.isEmpty() && isScanning) {
                         item {
                             Text(
-                                text = "Searching...",
+                                text = stringResource(Res.string.label_searching),
                                 color = Color.Gray,
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                                 style = getAppTypography().body2
@@ -117,7 +121,7 @@ fun ChooseDeviceDialog(
                 if (devices.isEmpty() && !isScanning) {
                     item {
                         Text(
-                            text = "No devices found",
+                            text = stringResource(Res.string.label_no_devices_found),
                             color = Color.Gray,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -188,7 +192,7 @@ fun DeviceItem(device: ConnectableDevice, onClick: () -> Unit) {
 
             if (device.isPaired) {
                 Text(
-                    text = "Paired",
+                    text = stringResource(Res.string.label_paired),
                     color = AppTeal,
                     fontSize = 12.sp,
                     modifier = Modifier

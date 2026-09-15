@@ -329,4 +329,82 @@
     <string name="subtitle_choose_connection_method">Select the method to connect to your OBD-II adapter</string>
     <string name="title_activity_test">TestActivity</string>
     <string name="no_connection_found">No connection found</string>
+
+    <!-- Hardcoded string extraction -->
+    <string name="notification_service_desc">Keep OBD connection alive in background</string>
+    <string name="pid_name_speed_default">Vehicle Speed</string>
+    <string name="pid_name_coolant_default">Coolant</string>
+    <string name="pid_name_mil_default">MIL</string>
+    <string name="pid_name_rpm_default">RPM</string>
+    <string name="pid_name_engine_monitor_default">Engine Monitor</string>
+    <string name="pid_name_self_tests_default">Self Tests</string>
+    <string name="label_waiting_for_data">Waiting for data...</string>
+    <string name="label_no_data_to_display">No data to display</string>
+    <string name="label_data_collection_stopped">Data collection stopped</string>
+    <string name="label_history_chart">History Chart</string>
+    <string name="title_choose_device">Choose Device</string>
+    <string name="label_searching">Searching...</string>
+    <string name="label_no_devices_found">No devices found</string>
+    <string name="label_paired">Paired</string>
+    <string name="btn_start_scan_dtc">Start scan for found DTC errors</string>
+    <string name="label_unknown_error">Unknown Error</string>
+    <string name="title_freeze_frame_with_dtc">Freeze Frame: %1$s</string>
+    <string name="label_no_freeze_frame_data">No freeze frame data available for this fault.</string>
+    <string name="label_vin_prefix">VIN: %1$s</string>
+    <string name="label_pid_prefix">PID: %1$s</string>
+    <string name="label_error_prefix">Error %1$s</string>
+    <string name="label_test_id">Test ID: %1$s</string>
+    <string name="label_component_id">Component ID: %1$s</string>
+    <string name="label_status">Status: %1$s</string>
+    <string name="label_measured_value">Measured value: %1$s</string>
+    <string name="label_minimum">Minimum: %1$s</string>
+    <string name="label_maximum">Maximum: %1$s</string>
+    <string name="label_raw_record">Raw record: %1$s</string>
+    <string name="label_raw_prefix">Raw: %1$s</string>
+    <string name="title_statistics">Statistics</string>
+    <string name="label_statistics_screen">Statistics Screen</string>
+
+    <string name="label_with_dtc">with DTC: %1$s</string>
+    <string name="label_for_pids">for PIDs: %1$s</string>
+    <string name="label_start_analysis">Start analysis: %1$s</string>
+    <string name="label_chosen_car">Chosen car: %1$s</string>
+    <string name="label_at_date">at date: %1$s</string>
+    <string name="label_with_time">with time: %1$s</string>
+
+    <string name="msg_test_car_sessions_not_found">Test Car sessions not found</string>
+    <string name="msg_no_history_found_for_car">No history found for this car</string>
+
+    <!-- Notification strings -->
+    <string name="notification_connecting">Connecting...</string>
+    <string name="notification_connected_to_device">Connected to %1$s</string>
+    <string name="notification_disconnected">Disconnected</string>
+    <string name="notification_connection_error">Connection Error: %1$s</string>
+    <string name="notification_keep_alive">Keep OBD connection alive</string>
+
+    <string name="label_running">Running...</string>
+    <string name="btn_run_self_tests">Run self tests</string>
+    <string name="status_wait">WAIT</string>
+    <string name="status_pass">PASS</string>
+    <string name="status_fail">FAIL</string>
+    <string name="status_not_supported">NOT SUPPORTED</string>
+    <string name="status_not_checked">Not checked</string>
+    <string name="status_unavailable">Unavailable</string>
+    <string name="label_component_prefix">component %1$s</string>
+
+    <string name="self_test_misfire">Misfire monitor</string>
+    <string name="self_test_fuel_system">Fuel system monitor</string>
+    <string name="self_test_comprehensive">Comprehensive component monitor</string>
+    <string name="self_test_catalyst">Catalyst monitor</string>
+    <string name="self_test_heated_catalyst">Heated catalyst monitor</string>
+    <string name="self_test_evaporative">Evaporative system monitor</string>
+    <string name="self_test_secondary_air">Secondary air system monitor</string>
+    <string name="self_test_ac_refrigerant">A/C refrigerant monitor</string>
+    <string name="self_test_o2_sensor">Oxygen sensor monitor</string>
+    <string name="self_test_o2_sensor_heater">Oxygen sensor heater monitor</string>
+    <string name="self_test_egr_vvt">EGR / VVT monitor</string>
+    <string name="self_test_nmhc_catalyst">NMHC catalyst monitor</string>
+    <string name="self_test_nox_scr">NOx / SCR monitor</string>
+    <string name="self_test_boost_pressure">Boost pressure monitor</string>
+    <string name="self_test_exhaust_gas_sensor">Exhaust gas sensor monitor</string>
+    <string name="self_test_pm_filter">Particulate matter filter monitor</string>
 </resources>
