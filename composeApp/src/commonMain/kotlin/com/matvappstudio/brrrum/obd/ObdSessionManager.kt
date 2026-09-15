@@ -191,7 +191,7 @@ class ObdSessionManager(
                         historyRepository.clearAllTemporaryPoints()
                     }
                     
-                    historyRepository.startSession(carId, "Bluetooth") // TODO: choose connection type
+                    historyRepository.startSession(carId, event.type)
 
                     // Once fetch all errors if history is enabled
                     if (prefsRepo.isHistoryEnabled) {

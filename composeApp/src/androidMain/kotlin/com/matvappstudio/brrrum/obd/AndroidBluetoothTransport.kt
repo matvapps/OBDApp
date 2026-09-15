@@ -29,7 +29,7 @@ class AndroidBluetoothTransport(
                 1 -> { // MESSAGE_STATE_CHANGE
                     val stateInt = msg.arg1
                     _connectionState.value = when (stateInt) {
-                        BluetoothService.STATE_CONNECTED -> ConnectionState.Connected(lastDeviceName)
+                        BluetoothService.STATE_CONNECTED -> ConnectionState.Connected(lastDeviceName, "Bluetooth")
                         BluetoothService.STATE_CONNECTING -> ConnectionState.Connecting
                         else -> {
                             if (_connectionState.value is ConnectionState.Error) _connectionState.value

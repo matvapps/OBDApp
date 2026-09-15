@@ -51,7 +51,7 @@ class KmpObdRepository(
             reader.events.collect { event ->
                 when (event) {
                     is KmpObdReader.ObdEvent.Connected -> {
-                        _connectionState.value = "Connected" // Should get real name from transport
+                        _connectionState.value = event.deviceName
                     }
                     is KmpObdReader.ObdEvent.Ready -> {
                         _readyFlow.emit(true)
