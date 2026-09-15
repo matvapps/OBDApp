@@ -302,4 +302,71 @@
     <string name="label_default_profile">Профіль за замовчуванням</string>
     <string name="label_none">---</string>
     <string name="label_adapter">Адаптер</string>
+
+    <!-- Hardcoded string extraction -->
+    <string name="notification_service_desc">Тримати OBD-з\'єднання активним у фоновому режимі</string>
+    <string name="pid_name_speed_default">Швидкість автомобіля</string>
+    <string name="pid_name_coolant_default">Охолоджуюча рідина</string>
+    <string name="pid_name_mil_default">MIL</string>
+    <string name="pid_name_rpm_default">Оберти двигуна</string>
+    <string name="pid_name_engine_monitor_default">Монітор двигуна</string>
+    <string name="pid_name_self_tests_default">Самоперевірки</string>
+    <string name="label_waiting_for_data">Очікування даних...</string>
+    <string name="label_no_data_to_display">Немає даних для відображення</string>
+    <string name="label_data_collection_stopped">Збір даних зупинено</string>
+    <string name="label_history_chart">Графік історії</string>
+    <string name="title_choose_device">Виберіть пристрій</string>
+    <string name="label_searching">Пошук...</string>
+    <string name="label_no_devices_found">Пристроїв не знайдено</string>
+    <string name="label_paired">З\'єднано</string>
+    <string name="btn_start_scan_dtc">Почати сканування знайдених помилок DTC</string>
+    <string name="label_unknown_error">Невідома помилка</string>
+    <string name="title_freeze_frame_with_dtc">Стоп-кадр: %1$s</string>
+    <string name="label_no_freeze_frame_data">Для цієї помилки немає даних стоп-кадру.</string>
+    <string name="label_vin_prefix">VIN: %1$s</string>
+    <string name="label_pid_prefix">PID: %1$s</string>
+    <string name="label_error_prefix">Помилка %1$s</string>
+    <string name="label_test_id">ID тесту: %1$s</string>
+    <string name="label_component_id">ID компонента: %1$s</string>
+    <string name="label_status">Статус: %1$s</string>
+    <string name="label_measured_value">Виміряне значення: %1$s</string>
+    <string name="label_minimum">Мінімум: %1$s</string>
+    <string name="label_maximum">Максимум: %1$s</string>
+    <string name="label_raw_record">Сирий запис: %1$s</string>
+    <string name="title_statistics">Статистика</string>
+    <string name="label_statistics_screen">Екран статистики</string>
+
+    <!-- Notification strings -->
+    <string name="notification_connecting">Підключення...</string>
+    <string name="notification_connected_to_device">Підключено до %1$s</string>
+    <string name="notification_disconnected">Відключено</string>
+    <string name="notification_connection_error">Помилка підключення: %1$s</string>
+    <string name="notification_keep_alive">Підтримувати OBD-з\'єднання активним</string>
+
+    <string name="label_running">Виконується...</string>
+    <string name="btn_run_self_tests">Почати тести</string>
+    <string name="status_wait">ОЧІКУВАННЯ</string>
+    <string name="status_pass">ГОДЕН</string>
+    <string name="status_fail">ПОМИЛКА</string>
+    <string name="status_not_supported">НЕ ПІДТРИМУЄТЬСЯ</string>
+    <string name="status_not_checked">Не перевірено</string>
+    <string name="status_unavailable">Недоступно</string>
+    <string name="label_component_prefix">компонент %1$s</string>
+
+    <string name="self_test_misfire">Моніторинг пропусків запалювання</string>
+    <string name="self_test_fuel_system">Моніторинг паливної системи</string>
+    <string name="self_test_comprehensive">Моніторинг комплексних компонентів</string>
+    <string name="self_test_catalyst">Моніторинг каталізатора</string>
+    <string name="self_test_heated_catalyst">Моніторинг підігріву каталізатора</string>
+    <string name="self_test_evaporative">Моніторинг системи вловлювання випарів</string>
+    <string name="self_test_secondary_air">Моніторинг системи вторинного повітря</string>
+    <string name="self_test_ac_refrigerant">Моніторинг холодоагенту A/C</string>
+    <string name="self_test_o2_sensor">Моніторинг датчика кисню</string>
+    <string name="self_test_o2_sensor_heater">Моніторинг підігріву датчика кисню</string>
+    <string name="self_test_egr_vvt">Моніторинг EGR / VVT</string>
+    <string name="self_test_nmhc_catalyst">Моніторинг каталізатора NMHC</string>
+    <string name="self_test_nox_scr">Моніторинг NOx / SCR</string>
+    <string name="self_test_boost_pressure">Моніторинг тиску наддуву</string>
+    <string name="self_test_exhaust_gas_sensor">Моніторинг датчика вихлопних газів</string>
+    <string name="self_test_pm_filter">Моніторинг фільтра твердих часток</string>
 </resources>

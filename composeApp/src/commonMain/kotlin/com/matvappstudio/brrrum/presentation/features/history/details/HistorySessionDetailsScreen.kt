@@ -40,6 +40,7 @@ import brrrum.composeapp.generated.resources.ic_ai_agent_action
 import brrrum.composeapp.generated.resources.ic_cancel_action
 import brrrum.composeapp.generated.resources.ic_chart_action
 import brrrum.composeapp.generated.resources.label_faults_and_freeze_frames
+import brrrum.composeapp.generated.resources.label_pid_prefix
 import brrrum.composeapp.generated.resources.label_points
 import brrrum.composeapp.generated.resources.label_sensor_data
 import brrrum.composeapp.generated.resources.label_self_tests
@@ -260,7 +261,7 @@ fun PidItem(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "PID: ${info.pid}",
+                    text = stringResource(Res.string.label_pid_prefix, info.pid),
                     color = AppGray,
                     fontSize = 12.sp
                 )

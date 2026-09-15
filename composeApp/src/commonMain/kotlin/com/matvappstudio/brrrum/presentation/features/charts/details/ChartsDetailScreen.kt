@@ -45,14 +45,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ic_cancel
+import brrrum.composeapp.generated.resources.label_no_data_to_display
 import brrrum.composeapp.generated.resources.title_charts
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.components.ActionIconButton
 import com.matvappstudio.brrrum.presentation.theme.AppGrayDark
-import com.matvappstudio.brrrum.presentation.theme.AppOrange
-import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
-import com.matvappstudio.brrrum.presentation.theme.AppYellow
 import com.matvappstudio.brrrum.utils.DateTimeUtils
 import com.matvappstudio.brrrum.utils.ScreenOrientation
 import io.grafima.charts.line.LineAnimationConfig
@@ -76,28 +74,15 @@ fun ChartsDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    val chartColors = remember {
-        listOf(
-            AppTeal,
-            AppOrange,
-            AppYellow,
-            AppRed,
-            Color.Cyan,
-            Color.Magenta
-        )
-    }
-
-    // Zoom and Pan state
     var zoomFactor by remember { mutableStateOf(1f) }
     var panOffset by remember { mutableStateOf(0f) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
-    var selectedPid by remember { mutableStateOf<String?>(null) }
 
     val currentZoomFactor = rememberUpdatedState(zoomFactor)
     val currentPanOffset = rememberUpdatedState(panOffset)
 
     BaseScreen(
-        title = uiState.chart?.title ?: stringResource(Res.string.title_charts),
+        title = uiState.title.ifEmpty { stringResource(Res.string.title_charts) },
         onBackClick = onBack,
         orientation = ScreenOrientation.LANDSCAPE,
         actions = {
@@ -116,41 +101,23 @@ fun ChartsDetailScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            val chart = uiState.chart
-            val historyData = uiState.historyData
-
-            if (chart != null && historyData.isNotEmpty()) {
-                val allPointsList = remember(historyData) { historyData.values.flatten() }
-                val minTime = remember(allPointsList) { allPointsList.minOfOrNull { it.timestamp } ?: 0L }
-                val maxTime = remember(allPointsList) { allPointsList.maxOfOrNull { it.timestamp } ?: 0L }
-                val totalXRange = remember(minTime, maxTime) { (maxTime - minTime).toFloat().coerceAtLeast(1f) }
-                
-                val combinedAxis = remember(historyData) {
-                    historyData.values.flatten()
-                        .map { it.timestamp }
-                        .distinct()
-                        .sorted()
+            if (uiState.hasData) {
+                val totalXRange = remember(uiState.minTimestamp, uiState.maxTimestamp) {
+                    (uiState.maxTimestamp - uiState.minTimestamp).toFloat().coerceAtLeast(1f)
                 }
 
-                // Calculate visible bounds for the UI
                 val visibleWidth = totalXRange * zoomFactor
                 val startX = (totalXRange - visibleWidth) * panOffset
                 val endX = startX + visibleWidth
 
-                // Calculate global Y range for all series to help find the closest line on touch
-                val currentYRange = chart.pids.mapNotNull { pid ->
-                    val seriesPoints = historyData[pid] ?: return@mapNotNull null
-                    val visiblePoints = seriesPoints.filter { pt -> 
-                        val x = (pt.timestamp - minTime).toFloat()
-                        x in startX..endX
-                    }
+                val currentYRange = uiState.series.mapNotNull { s ->
+                    val visiblePoints = s.points.filter { pt -> pt.x in startX..endX }
                     if (visiblePoints.isEmpty()) null else {
-                        visiblePoints.minOf { it.value } to visiblePoints.maxOf { it.value }
+                        visiblePoints.minOf { it.y } to visiblePoints.maxOf { it.y }
                     }
                 }
                 val globalMinY = currentYRange.minOfOrNull { it.first } ?: 0f
                 val globalMaxY = currentYRange.maxOfOrNull { it.second } ?: 100f
-                val totalYRange = (globalMaxY - globalMinY).coerceAtLeast(1f)
 
                 Box(
                     modifier = Modifier
@@ -169,7 +136,6 @@ fun ChartsDetailScreen(
                                     val currentStartX = (totalXRange - currentVisibleWidth) * pOffset
 
                                     if (pointers >= 2) {
-                                        // 1. Zoom towards centroid
                                         val zoom = event.calculateZoom()
                                         val newZoomFactor = (zFactor / zoom).coerceIn(0.01f, 1f)
 
@@ -177,7 +143,6 @@ fun ChartsDetailScreen(
                                             val centroidX = event.calculateCentroid().x
                                             val relativeCentroid = centroidX / size.width
 
-                                            // Keep this data point fixed
                                             val dataPointUnderCentroid = currentStartX + (relativeCentroid * currentVisibleWidth)
                                             val newVisibleWidth = totalXRange * newZoomFactor
 
@@ -189,7 +154,6 @@ fun ChartsDetailScreen(
                                             zoomFactor = newZoomFactor
                                         }
 
-                                        // 2. Pan (2 fingers)
                                         val pan = event.calculatePan()
                                         if (pan != Offset.Zero && zoomFactor < 1f) {
                                             val panAmount = (pan.x / size.width) * zoomFactor
@@ -199,38 +163,31 @@ fun ChartsDetailScreen(
                                     } else if (pointers == 1) {
                                         val change = event.changes.first()
                                         val touchX = change.position.x
-                                        
-                                        // Account for chart padding (Y-axis labels usually take ~48-56dp)
-                                        val leftPaddingPx = 52.dp.toPx() 
-                                        val rightPaddingPx = 8.dp.toPx()
-                                        
-                                        val chartWidth = (size.width - leftPaddingPx - rightPaddingPx).coerceAtLeast(1f)
-                                        
-                                        val relativeTouchX = ((touchX - leftPaddingPx) / chartWidth).coerceIn(0f, 1f)
-                                        // val relativeTouchY = 1f - ((touchY - topPaddingPx) / chartHeight).coerceIn(0f, 1f)
 
-                                        // Update selection X based on time
+                                        val leftPaddingPx = 52.dp.toPx()
+                                        val rightPaddingPx = 8.dp.toPx()
+
+                                        val chartWidth = (size.width - leftPaddingPx - rightPaddingPx).coerceAtLeast(1f)
+
+                                        val relativeTouchX = ((touchX - leftPaddingPx) / chartWidth).coerceIn(0f, 1f)
+
                                         val touchTimeOffset = currentStartX + (relativeTouchX * currentVisibleWidth)
-                                        val touchTimestamp = minTime + touchTimeOffset.toLong()
-                                        
-                                        // Find closest index in combined axis
-                                        val bestIndex = combinedAxis.binarySearch(touchTimestamp).let { 
+                                        val touchTimestamp = uiState.minTimestamp + touchTimeOffset.toLong()
+
+                                        val bestIndex = uiState.timestamps.binarySearch(touchTimestamp).let {
                                             if (it < 0) {
                                                 val insertPoint = -it - 1
-                                                if (insertPoint >= combinedAxis.size) combinedAxis.size - 1
+                                                if (insertPoint >= uiState.timestamps.size) uiState.timestamps.size - 1
                                                 else if (insertPoint == 0) 0
                                                 else {
-                                                    // Pick closer one
-                                                    val prev = combinedAxis[insertPoint - 1]
-                                                    val next = combinedAxis[insertPoint]
+                                                    val prev = uiState.timestamps[insertPoint - 1]
+                                                    val next = uiState.timestamps[insertPoint]
                                                     if (touchTimestamp - prev < next - touchTimestamp) insertPoint - 1 else insertPoint
                                                 }
                                             } else it
                                         }
                                         selectedIndex = bestIndex
-                                        selectedPid = null // Show all values
 
-                                        // Pan with 1 finger
                                         if (zFactor < 1f && change.pressed) {
                                             val dragAmount = change.position.x - change.previousPosition.x
                                             if (abs(dragAmount) > 0.5f) {
@@ -244,20 +201,19 @@ fun ChartsDetailScreen(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    val seriesList = chart.pids.mapIndexed { index, pid ->
-                        val points = historyData[pid] ?: emptyList()
+                    val seriesList = uiState.series.map { s ->
                         LineSeries(
-                            id = pid,
-                            label = pid,
-                            points = points.map { pt ->
+                            id = s.id,
+                            label = s.label,
+                            points = s.points.map { pt ->
                                 LineDataPoint(
-                                    x = (pt.timestamp - minTime).toFloat(),
-                                    y = pt.value,
+                                    x = pt.x,
+                                    y = pt.y,
                                     label = DateTimeUtils.formatTime(pt.timestamp, true)
                                 )
                             },
                             fillAlpha = 0.15f,
-                            color = chartColors.getOrElse(index) { AppOrange },
+                            color = s.color,
                         )
                     }
 
@@ -278,7 +234,7 @@ fun ChartsDetailScreen(
                             xMax = endX,
                             maxXLabels = 14,
                             xLabelFormatter = { x ->
-                                DateTimeUtils.formatTime(minTime + x.toLong(), true)
+                                DateTimeUtils.formatTime(uiState.minTimestamp + x.toLong(), true)
                             }
                         ),
                         crosshairConfig = LineCrosshairConfig(
@@ -298,18 +254,13 @@ fun ChartsDetailScreen(
                                 durationMillis = 400,
                                 easing = FastOutSlowInEasing
                             ),
-//                                morphSpec = spring(
-//                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-//                                    stiffness = Spring.StiffnessLow
-//                                ),
                             startDelayMs = 50,
                             staggerMs = 20,
                             seriesStaggerMs = 200
                         )
                     )
                 }
-                
-                // Navigator Strip
+
                 Spacer(modifier = Modifier.height(8.dp))
                 ChartNavigator(
                     zoomFactor = zoomFactor,
@@ -321,45 +272,31 @@ fun ChartsDetailScreen(
                 )
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No data to display", color = Color.Gray)
+                    Text(stringResource(Res.string.label_no_data_to_display), color = Color.Gray)
                 }
             }
-            
-            // Legend & Selection Values
-            val pids = uiState.chart?.pids ?: emptyList()
-            if (pids.isNotEmpty()) {
+
+            if (uiState.series.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val combinedAxis = remember(historyData) {
-                        historyData.values.flatten()
-                            .map { it.timestamp }
-                            .distinct()
-                            .sorted()
-                    }
-                    val selectedTimestamp = selectedIndex?.let { combinedAxis.getOrNull(it) }
+                    val selectedTimestamp = selectedIndex?.let { uiState.timestamps.getOrNull(it) }
 
-                    pids.forEachIndexed { index, pid ->
-                        val points = historyData[pid] ?: emptyList()
-                        
-                        // Find point closest to selectedTimestamp
+                    uiState.series.forEachIndexed { index, series ->
                         val selectedPoint = selectedTimestamp?.let { ts ->
-                            points.find { it.timestamp == ts } ?: points.minByOrNull { abs(it.timestamp - ts) }
+                            series.points.find { it.timestamp == ts }
+                                ?: series.points.minByOrNull { abs(it.timestamp - ts) }
                         }
-                        
-                        val fullPid = if (pid.length == 2) "01$pid" else pid
-                        val pidObj = uiState.allPids.find { it.pidCode == fullPid }
-                        val label = pidObj?.shortName ?: pidObj?.name ?: pid
 
                         LegendItem(
-                            label = label,
-                            value = selectedPoint?.let { it.formattedValue ?: it.value.toString() },
-                            color = chartColors.getOrElse(index) { AppOrange }
+                            label = series.label,
+                            value = selectedPoint?.let { it.formattedValue ?: it.y.toString() },
+                            color = series.color
                         )
-                        if (index < pids.size - 1) {
+                        if (index < uiState.series.size - 1) {
                             Spacer(modifier = Modifier.width(24.dp))
                         }
                     }
@@ -389,13 +326,13 @@ fun ChartNavigator(
                     change.consume()
                     val totalWidth = containerWidth
                     if (totalWidth <= 0) return@detectDragGestures
-                    
+
                     val zoom = currentZoomFactor.value
                     val pan = currentPanOffset.value
-                    
+
                     val panRange = (1f - zoom).coerceAtLeast(0.001f)
                     val deltaOffset = (dragAmount.x / totalWidth) / panRange
-                    
+
                     onOffsetChange((pan + deltaOffset).coerceIn(0f, 1f))
                 }
             }
@@ -403,13 +340,13 @@ fun ChartNavigator(
         val widthFraction = zoomFactor
         val maxTranslation = containerWidth * (1f - zoomFactor)
         val currentTranslation = maxTranslation * panOffset
-        
+
         Box(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(widthFraction)
-                .graphicsLayer { 
-                    translationX = currentTranslation 
+                .graphicsLayer {
+                    translationX = currentTranslation
                 }
                 .background(AppTeal.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
                 .border(1.dp, AppTeal.copy(alpha = 0.5f), RoundedCornerShape(8.dp))

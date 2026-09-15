@@ -2,44 +2,49 @@ package com.matvappstudio.brrrum.presentation.features.charts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.matvappstudio.brrrum.data.local.db.dao.ObdChartDao
-import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
-import com.matvappstudio.brrrum.domain.model.ObdChartEntity
-import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
+import com.matvappstudio.brrrum.domain.model.ChartPoint
+import com.matvappstudio.brrrum.domain.model.ObdChart
+import com.matvappstudio.brrrum.domain.model.toChartPoint
+import com.matvappstudio.brrrum.domain.repository.ChartsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.ObdSessionManager
 import com.matvappstudio.brrrum.obd.models.PidObj
+import com.matvappstudio.brrrum.presentation.theme.AppOrange
+import com.matvappstudio.brrrum.utils.PidUtility
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-data class ChartsLiveUiState(
-    val charts: List<ObdChartEntity> = emptyList(),
-    val activeChartIds: Set<Long> = emptySet(),
-    val chartData: Map<Long, Map<String, List<ObdDataPointEntity>>> = emptyMap(),
-    val allPids: List<PidObj> = emptyList(),
-    val isConnected: Boolean = false
-)
+private const val LiveVisiblePoints = 25
+private const val LiveBufferPoints = 50
 
 class ChartsLiveViewModel(
     private val sessionManager: ObdSessionManager,
-    private val chartDao: ObdChartDao,
+    private val chartsRepository: ChartsRepository,
     private val pidsRepository: PidsRepository,
-    private val historyRepository: HistoryRepository,
-    private val prefs: PrefsRepo
+    private val historyRepository: HistoryRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ChartsLiveUiState())
-    val uiState = _uiState.asStateFlow()
+    private val source = MutableStateFlow(ChartsLiveSource())
+
+    val uiState = source
+        .map { it.toUiState() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = ChartsLiveUiState()
+        )
 
     init {
         observeCharts()
@@ -51,27 +56,24 @@ class ChartsLiveViewModel(
 
     private fun observeConnection() {
         sessionManager.connectionState.onEach { state ->
-            _uiState.update { it.copy(isConnected = state != null) }
+            source.update { it.copy(isConnected = state != null) }
         }.launchIn(viewModelScope)
     }
 
-
-
     private fun observeCharts() {
-        chartDao.getAllCharts().onEach { charts ->
-            _uiState.update { it.copy(charts = charts) }
+        chartsRepository.observeCharts().onEach { charts ->
+            source.update { it.copy(charts = charts) }
         }.launchIn(viewModelScope)
     }
 
     private fun observeActiveCharts() {
         sessionManager.activeChartIds.onEach { activeIds ->
-            val prevActiveIds = _uiState.value.activeChartIds
-            _uiState.update { it.copy(activeChartIds = activeIds) }
-            
+            val prevActiveIds = source.value.activeChartIds
+            source.update { it.copy(activeChartIds = activeIds) }
+
             if (activeIds.isEmpty()) {
-                _uiState.update { it.copy(chartData = emptyMap()) }
+                source.update { it.copy(chartData = emptyMap()) }
             } else {
-                // Load initial data for newly activated charts
                 val newlyActive = activeIds - prevActiveIds
                 if (newlyActive.isNotEmpty()) {
                     loadInitialData(newlyActive)
@@ -83,54 +85,40 @@ class ChartsLiveViewModel(
     private fun loadInitialData(chartIds: Set<Long>) {
         viewModelScope.launch {
             val sessionId = historyRepository.getCurrentSessionId() ?: return@launch
-            
-            // Wait until charts are loaded if they are empty
-            if (_uiState.value.charts.isEmpty()) {
-                _uiState.first { it.charts.isNotEmpty() }
+
+            if (source.value.charts.isEmpty()) {
+                source.first { it.charts.isNotEmpty() }
             }
-            
-            val charts = _uiState.value.charts.filter { chartIds.contains(it.id) }
-            
-            val newChartData = _uiState.value.chartData.toMutableMap()
-            charts.forEach { chart ->
-                val chartMap = mutableMapOf<String, List<ObdDataPointEntity>>()
-                chart.pids.forEach { pid ->
-                    val fullPid = if (pid.length == 2) "01$pid" else pid
-                    val points = historyRepository.getTemporaryPointsForSessionAndPid(sessionId, fullPid).first().map {
-                        ObdDataPointEntity(
-                            id = it.id,
-                            sessionId = it.sessionId,
-                            carId = it.carId,
-                            pid = it.pid,
-                            value = it.value,
-                            formattedValue = it.formattedValue,
-                            rawValue = it.rawValue,
-                            timestamp = it.timestamp
-                        )
-                    }
-                    chartMap[pid] = points.takeLast(50)
+            val charts = source.value.charts.filter { chartIds.contains(it.id) }
+            val loaded = charts.associate { chart ->
+                val chartMap = chart.pids.associateWith { pid ->
+                    historyRepository
+                        .getTemporaryPointsForSessionAndPid(sessionId, PidUtility.toFullPid(pid))
+                        .first()
+                        .map { it.toChartPoint() }
+                        .takeLast(LiveBufferPoints)
                 }
-                newChartData[chart.id] = chartMap
+                chart.id to chartMap
             }
-            _uiState.update { it.copy(chartData = newChartData) }
+            source.update { it.copy(chartData = it.chartData + loaded) }
         }
     }
 
     private fun observeNewPoints() {
         val mutex = Mutex()
-        val pendingPoints = mutableListOf<ObdDataPointEntity>()
+        val pendingPoints = mutableListOf<ChartPoint>()
 
         sessionManager.newPointFlow
             .onEach { point ->
                 mutex.withLock {
-                    pendingPoints.add(point)
+                    pendingPoints.add(point.toChartPoint())
                 }
             }
             .launchIn(viewModelScope)
 
         viewModelScope.launch {
             while (isActive) {
-                delay(100) // Faster updates for smoother feel
+                delay(100)
                 val batch = mutex.withLock {
                     if (pendingPoints.isEmpty()) null
                     else {
@@ -138,64 +126,111 @@ class ChartsLiveViewModel(
                         pendingPoints.clear()
                         tmp
                     }
-                }
+                } ?: continue
 
-                if (batch != null) {
-                    _uiState.update { state ->
-                        val newChartData = state.chartData.toMutableMap()
-                        batch.forEach { point ->
-                            val relevantCharts = state.charts.filter { chart ->
-                                state.activeChartIds.contains(chart.id) && chart.pids.any { pid ->
-                                    val fullPid = if (pid.length == 2) "01$pid" else pid
-                                    fullPid == point.pid
-                                }
-                            }
-
-                            relevantCharts.forEach { chart ->
-                                val currentMap = newChartData[chart.id] ?: emptyMap()
-                                val chartPidKey = chart.pids.find { pid ->
-                                    val fullPid = if (pid.length == 2) "01$pid" else pid
-                                    fullPid == point.pid
-                                } ?: point.pid
-
-                                val currentList = currentMap[chartPidKey] ?: emptyList()
-                                val newList = (currentList + point).takeLast(50)
-                                newChartData[chart.id] = currentMap + (chartPidKey to newList)
-                            }
+                source.update { state ->
+                    val newChartData = state.chartData.toMutableMap()
+                    batch.forEach { point ->
+                        val relevantCharts = state.charts.filter { chart ->
+                            state.activeChartIds.contains(chart.id) &&
+                                PidUtility.findChartPidKey(chart.pids, point.pid) != null
                         }
-                        state.copy(chartData = newChartData)
+
+                        relevantCharts.forEach { chart ->
+                            val chartPidKey = PidUtility.findChartPidKey(chart.pids, point.pid)
+                                ?: return@forEach
+                            val currentMap = newChartData[chart.id] ?: emptyMap()
+                            val currentList = currentMap[chartPidKey] ?: emptyList()
+                            newChartData[chart.id] = currentMap +
+                                (chartPidKey to (currentList + point).takeLast(LiveBufferPoints))
+                        }
                     }
+                    state.copy(chartData = newChartData)
                 }
             }
         }
     }
 
     private fun loadPids() {
-        viewModelScope.launch {
-            pidsRepository.getPids().collect { pids ->
-                _uiState.update { it.copy(allPids = pids) }
-            }
-        }
+        pidsRepository.getPids().onEach { pids ->
+            source.update { it.copy(pids = pids) }
+        }.launchIn(viewModelScope)
     }
 
     fun addChart(title: String, pids: List<String>) {
         viewModelScope.launch {
-            chartDao.insertChart(ObdChartEntity(title = title, pids = pids))
+            chartsRepository.addChart(title, pids)
         }
     }
 
-    fun deleteChart(chart: ObdChartEntity) {
+    fun deleteChart(chartId: Long) {
         viewModelScope.launch {
-            stopCollection(chart)
-            chartDao.deleteChart(chart)
+            sessionManager.stopChartCollection(chartId)
+            chartsRepository.deleteChart(chartId)
         }
     }
 
-    fun startCollection(chart: ObdChartEntity) {
+    fun startCollection(chartId: Long) {
+        val chart = source.value.charts.find { it.id == chartId } ?: return
         sessionManager.startChartCollection(chart.id, chart.pids)
     }
+}
 
-    fun stopCollection(chart: ObdChartEntity) {
-        sessionManager.stopChartCollection(chart.id)
+private data class ChartsLiveSource(
+    val charts: List<ObdChart> = emptyList(),
+    val activeChartIds: Set<Long> = emptySet(),
+    val chartData: Map<Long, Map<String, List<ChartPoint>>> = emptyMap(),
+    val pids: List<PidObj> = emptyList(),
+    val isConnected: Boolean = false
+) {
+    fun toUiState(): ChartsLiveUiState {
+        val pidByCode = pids.associateBy { it.pidCode }
+        return ChartsLiveUiState(
+            charts = charts.map { it.toCardUi(pidByCode) },
+            pidOptions = pids.map { pid ->
+                PidOptionUi(
+                    id = pid.pidCode,
+                    title = pid.shortName ?: pid.name ?: pid.pid
+                )
+            },
+            isConnected = isConnected
+        )
+    }
+
+    private fun ObdChart.toCardUi(pidByCode: Map<String, PidObj>): ChartCardUi {
+        val isActive = id in activeChartIds
+        val dataMap = chartData[id].orEmpty()
+        val minTimestamp = dataMap.values.flatten().minOfOrNull { it.timestamp } ?: 0L
+        val series = pids.mapIndexed { index, pid ->
+            val points = dataMap[pid].orEmpty().takeLast(LiveVisiblePoints)
+            ChartSeriesUi(
+                id = pid,
+                label = pidByCode[PidUtility.toFullPid(pid)]?.let { it.shortName ?: it.name } ?: pid,
+                color = ChartSeriesColors.getOrElse(index) { AppOrange },
+                points = points.map { pt ->
+                    ChartPointUi(
+                        x = (pt.timestamp - minTimestamp).toFloat(),
+                        y = pt.value
+                    )
+                }
+            )
+        }.filter { it.points.isNotEmpty() }
+
+        val status = when {
+            isActive && isConnected && series.isNotEmpty() -> ChartCardStatus.Ready
+            !isConnected -> ChartCardStatus.NoConnection
+            isActive -> ChartCardStatus.Waiting
+            else -> ChartCardStatus.Stopped
+        }
+
+        return ChartCardUi(
+            id = id,
+            title = title,
+            isActive = isActive,
+            showStartButton = !isActive && isConnected,
+            canOpenDetails = status == ChartCardStatus.Ready,
+            status = status,
+            series = series
+        )
     }
 }

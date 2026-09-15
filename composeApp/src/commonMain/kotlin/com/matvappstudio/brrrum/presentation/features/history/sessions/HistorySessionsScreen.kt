@@ -103,7 +103,7 @@ fun HistorySessionsScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(Res.drawable.ic_delete_red),
-                                        contentDescription = "Delete",
+                                        contentDescription = null,
                                         tint = Color.Unspecified,
                                         modifier = Modifier.fillMaxSize()
                                     )

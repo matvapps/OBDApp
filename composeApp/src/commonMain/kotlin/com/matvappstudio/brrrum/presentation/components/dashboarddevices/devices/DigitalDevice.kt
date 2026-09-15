@@ -33,6 +33,9 @@ import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
 import com.matvappstudio.brrrum.presentation.theme.AppWhite
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.pid_name_speed_default
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -145,7 +148,7 @@ fun DigitalDevicePreview() {
     AppTheme {
         Box(modifier = Modifier.size(120.dp).padding(8.dp)) {
             DigitalDevice(
-                title = "Vehicle Speed",
+                title = stringResource(Res.string.pid_name_speed_default),
                 getValue = { "120.5" },
                 deviceUnit = "km/h",
                 isConnected = true

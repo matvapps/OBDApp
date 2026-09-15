@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
-import brrrum.composeapp.generated.resources.label_raw
+import brrrum.composeapp.generated.resources.label_raw_prefix
 import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.base.LocalLanguageCode
@@ -102,7 +102,7 @@ fun DataPointItem(point: ObdDataPointEntity, languageCode: String) {
 
                 if (point.rawValue != null) {
                     Text(
-                        text = "${stringResource(Res.string.label_raw)}: ${point.rawValue}",
+                        text = stringResource(Res.string.label_raw_prefix, point.rawValue),
                         color = AppGray.copy(alpha = 0.5f),
                         fontSize = 10.sp
                     )

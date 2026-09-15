@@ -292,4 +292,43 @@
     <string name="title_choose_connection_type">Choose Connection Type</string>
     <string name="subtitle_choose_connection_method">Select the method to connect to your OBD-II adapter</string>
     <string name="title_activity_test">TestActivity</string>
+
+    <!-- Hardcoded string extraction -->
+    <string name="notification_service_desc">Keep OBD connection alive in background</string>
+    <string name="pid_name_speed_default">Vehicle Speed</string>
+    <string name="pid_name_coolant_default">Coolant</string>
+    <string name="pid_name_mil_default">MIL</string>
+    <string name="pid_name_rpm_default">RPM</string>
+    <string name="pid_name_engine_monitor_default">Engine Monitor</string>
+    <string name="pid_name_self_tests_default">Self Tests</string>
+    <string name="label_waiting_for_data">Waiting for data...</string>
+    <string name="label_no_data_to_display">No data to display</string>
+    <string name="label_history_chart">History Chart</string>
+    <string name="title_choose_device">Choose Device</string>
+    <string name="label_searching">Searching...</string>
+    <string name="label_no_devices_found">No devices found</string>
+    <string name="label_paired">Paired</string>
+    <string name="btn_start_scan_dtc">Start scan for found DTC errors</string>
+    <string name="label_unknown_error">Unknown Error</string>
+    <string name="title_freeze_frame_with_dtc">Freeze Frame: %1$s</string>
+    <string name="label_no_freeze_frame_data">No freeze frame data available for this fault.</string>
+    <string name="label_vin_prefix">VIN: %1$s</string>
+    <string name="label_pid_prefix">PID: %1$s</string>
+    <string name="label_error_prefix">Error %1$s</string>
+    <string name="label_test_id">Test ID: %1$s</string>
+    <string name="label_component_id">Component ID: %1$s</string>
+    <string name="label_status">Status: %1$s</string>
+    <string name="label_measured_value">Measured value: %1$s</string>
+    <string name="label_minimum">Minimum: %1$s</string>
+    <string name="label_maximum">Maximum: %1$s</string>
+    <string name="label_raw_record">Raw record: %1$s</string>
+    <string name="title_statistics">Statistics</string>
+    <string name="label_statistics_screen">Statistics Screen</string>
+
+    <!-- Notification strings -->
+    <string name="notification_connecting">Connecting...</string>
+    <string name="notification_connected_to_device">Connected to %1$s</string>
+    <string name="notification_disconnected">Disconnected</string>
+    <string name="notification_connection_error">Connection Error: %1$s</string>
+    <string name="notification_keep_alive">Keep OBD connection alive</string>
 </resources>

@@ -50,6 +50,7 @@ import brrrum.composeapp.generated.resources.ic_history
 import brrrum.composeapp.generated.resources.ic_plus
 import brrrum.composeapp.generated.resources.label_none
 import brrrum.composeapp.generated.resources.label_pro
+import brrrum.composeapp.generated.resources.label_vin_prefix
 import brrrum.composeapp.generated.resources.title_my_garage
 import com.matvappstudio.brrrum.domain.model.CarEntity
 import com.matvappstudio.brrrum.presentation.Contract
@@ -283,7 +284,7 @@ fun CarItem(
                     color = AppGray
                 )
                 Text(
-                    text = "VIN: ${car.vin.ifBlank { stringResource(Res.string.label_none) }}",
+                    text = stringResource(Res.string.label_vin_prefix, car.vin.ifBlank { stringResource(Res.string.label_none) }),
                     style = getAppTypography().caption,
                     color = AppGray
                 )

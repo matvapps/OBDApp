@@ -8,6 +8,9 @@ import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.models.Fault
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.label_error_prefix
+import org.jetbrains.compose.resources.getString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -70,8 +73,8 @@ class HistorySessionDetailsViewModel(
                 } ?: Fault(
                     id = 0,
                     code = sf.code,
-                    title = "Error ${sf.code}",
-                    titleRu = "Помилка ${sf.code}",
+                    title = getString(Res.string.label_error_prefix, sf.code),
+                    titleRu = "",
                     description = "",
                     descriptionRu = "",
                     status = sf.status,

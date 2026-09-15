@@ -14,6 +14,7 @@ import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
 import com.matvappstudio.brrrum.utils.DateTimeUtils
+import com.matvappstudio.brrrum.utils.PidUtility
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,13 +54,6 @@ class ObdSessionManager(
         observeConnectionState()
     }
 
-    fun setChartPids(pids: List<String>) {
-        // This seems to be a general way to set pids, maybe for a temporary chart?
-        activeChartPids.clear()
-        activeChartPids.addAll(pids)
-        obdReader.setExtraPids(activeChartPids.toList())
-    }
-
     fun startChartCollection(chartId: Long, pids: List<String>) {
         chartPidsMap[chartId] = pids
         val current = _activeChartIds.value.toMutableSet()
@@ -83,8 +77,7 @@ class ObdSessionManager(
         activeIds.forEach { id ->
             chartPidsMap[id]?.let { pids ->
                 pids.forEach { pid ->
-                    val fullPid = if (pid.length == 2) "01$pid" else pid
-                    newPids.add(fullPid)
+                    newPids.add(PidUtility.toFullPid(pid))
                 }
             }
         }

@@ -62,6 +62,7 @@ import brrrum.composeapp.generated.resources.settings_support
 import brrrum.composeapp.generated.resources.settings_units
 import brrrum.composeapp.generated.resources.settings_units_imperial
 import brrrum.composeapp.generated.resources.settings_units_metric
+import brrrum.composeapp.generated.resources.settings_version
 import brrrum.composeapp.generated.resources.title_optimize_performance
 import brrrum.composeapp.generated.resources.title_save_history
 import brrrum.composeapp.generated.resources.title_settings
@@ -257,7 +258,7 @@ fun SettingsScreenContent(
     isOptimizePerformance: Boolean = true,
     isNotificationsEnabled: Boolean = true,
     isSoundEnabled: Boolean = false,
-    version: String = "ver 1.0.0",
+    version: String = "1.0.1",
     onBack: () -> Unit = {},
     onLanguageClick: () -> Unit = {},
     onUnitsClick: () -> Unit = {},
@@ -360,7 +361,7 @@ fun SettingsScreenContent(
             Spacer(modifier = Modifier.weight(1f))
 
             Text(
-                text = version,
+                text = stringResource(Res.string.settings_version, version),
                 style = getAppTypography().body2,
                 color = AppGray,
                 modifier = Modifier.padding(16.dp)

@@ -51,6 +51,10 @@ import com.matvappstudio.brrrum.presentation.features.self_tests.SelfTestsViewMo
 import com.matvappstudio.brrrum.obd.SelfTestResult
 import com.matvappstudio.brrrum.obd.SelfTestStatus
 import com.matvappstudio.brrrum.presentation.features.splash.SplashScreen
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.title_statistics
+import brrrum.composeapp.generated.resources.label_statistics_screen
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -354,9 +358,9 @@ fun AppNavGraph(
             }
 
             composable(Screen.Statistics.route) {
-                BaseScreen(title = "Statistics") {
+                BaseScreen(title = stringResource(Res.string.title_statistics)) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Statistics Screen", color = Color.White)
+                        Text(stringResource(Res.string.label_statistics_screen), color = Color.White)
                     }
                 }
             }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -45,6 +44,7 @@ import brrrum.composeapp.generated.resources.btn_clear_faults
 import brrrum.composeapp.generated.resources.btn_connect
 import brrrum.composeapp.generated.resources.btn_scan
 import brrrum.composeapp.generated.resources.btn_select_all
+import brrrum.composeapp.generated.resources.btn_start_scan_dtc
 import brrrum.composeapp.generated.resources.btn_unselect_all
 import brrrum.composeapp.generated.resources.cancel
 import brrrum.composeapp.generated.resources.dialog_subtitle_clearing_faults
@@ -190,7 +190,7 @@ fun FaultListScreen(
             val filters = FaultListViewModel.Filter.entries
             SelectionDialog(
                 title = stringResource(Res.string.dialog_title_filter),
-                items = filters.map { SelectionItem(it.id.toString(), it.title) },
+                items = filters.map { SelectionItem(it.id.toString(), stringResource(it.titleRes)) },
                 selectedId = viewModel.getFilter().id.toString(),
                 onSelected = { item ->
                     val filter = FaultListViewModel.Filter.fromInt(item.id.toInt())
@@ -270,7 +270,7 @@ fun FaultListContent(
                 InitialFaultsView(modifier = Modifier.align(Alignment.Center))
             } else if (hasAnyFaults) {
                 EmptyFilteredFaultsView(
-                    filterTitle = activeFilter.title,
+                    filterTitle = stringResource(activeFilter.titleRes),
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else {
@@ -484,7 +484,7 @@ fun InitialFaultsView(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Start scan for found DTC errors",
+            text = stringResource(Res.string.btn_start_scan_dtc),
             style = getAppTypography().subtitle1,
             color = AppGray,
             textAlign = TextAlign.Center,
