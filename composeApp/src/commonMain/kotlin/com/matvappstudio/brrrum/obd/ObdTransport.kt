@@ -17,6 +17,6 @@ interface ObdTransport {
 sealed class ConnectionState {
     data object Idle : ConnectionState()
     data object Connecting : ConnectionState()
-    data class Connected(val deviceName: String) : ConnectionState()
+    data class Connected(val deviceName: String, val type: String = "Bluetooth") : ConnectionState()
     data class Error(val message: String) : ConnectionState()
 }

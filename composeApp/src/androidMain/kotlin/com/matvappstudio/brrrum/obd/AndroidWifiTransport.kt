@@ -25,7 +25,7 @@ class AndroidWifiTransport(
                 1 -> { // MESSAGE_STATE_CHANGE
                     val stateInt = msg.arg1
                     _connectionState.value = when (stateInt) {
-                        WifiService.STATE_CONNECTED -> ConnectionState.Connected("WiFi OBD")
+                        WifiService.STATE_CONNECTED -> ConnectionState.Connected("WiFi OBD", "Wifi")
                         WifiService.STATE_CONNECTING -> ConnectionState.Connecting
                         else -> {
                             if (_connectionState.value is ConnectionState.Error) _connectionState.value

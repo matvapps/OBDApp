@@ -76,7 +76,6 @@ class SettingsViewModel(
     fun setUnits(isMetric: Boolean) {
         prefs.isMetric = isMetric
         _uiState.update { it.copy(isMetric = isMetric) }
-        // TODO: Notify OBD service about unit change
     }
 }
 

@@ -34,7 +34,7 @@ class KmpObdReader(
 
     sealed class ObdEvent {
         data object Connecting : ObdEvent()
-        data object Connected : ObdEvent()
+        data class Connected(val deviceName: String, val type: String) : ObdEvent()
         data object Ready : ObdEvent()
         data object Disconnected : ObdEvent()
         data class ScanningState(val isScanning: Boolean) : ObdEvent()
@@ -114,7 +114,7 @@ class KmpObdReader(
                     }
                     is ConnectionState.Connected -> {
                         _connectionState.value = state.deviceName
-                        _events.emit(ObdEvent.Connected)
+                        _events.emit(ObdEvent.Connected(state.deviceName, state.type))
                         reset()
                     }
                     is ConnectionState.Idle -> {
