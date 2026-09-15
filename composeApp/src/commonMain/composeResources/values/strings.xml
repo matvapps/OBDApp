@@ -138,6 +138,10 @@
     <string name="vin_detected_save_to_profile">We found a VIN code. Would you like to save it in the %1$s profile?</string>
     <string name="dialog_title_disable_notifications">Notifications</string>
     <string name="dialog_subtitle_disable_notifications">If this feature is turned off, you will not receive timely updates regarding the analysis status.</string>
+    <string name="dialog_title_pdf_export">Export PDF</string>
+    <string name="dialog_subtitle_pdf_export">Would you like to use a light theme for possible further printing?</string>
+    <string name="btn_light_pdf">Light PDF</string>
+    <string name="btn_base_pdf">Base PDF</string>
 
     <string name="analysis_dtc">DTC Analysis</string>
     <string name="analysis_input_data">Input Data Analysis</string>

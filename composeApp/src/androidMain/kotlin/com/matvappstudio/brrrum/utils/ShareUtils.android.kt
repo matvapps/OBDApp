@@ -2,9 +2,12 @@ package com.matvappstudio.brrrum.utils
 
 import android.content.Context
 import android.content.Intent
+import android.print.PdfShareHelper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import java.io.File
 
 @Composable
 actual fun rememberShareManager(): ShareManager {
@@ -23,10 +26,35 @@ class AndroidShareManager(private val context: Context) : ShareManager {
         context.startActivity(Intent.createChooser(intent, title))
     }
 
-    // TODO: create share pdf logic
     override fun sharePdf(htmlContent: String, title: String) {
-        // PDF sharing could be implemented here as in the legacy code
-        // For now, falling back to text sharing of the raw content if needed
-        shareText(htmlContent, title)
+        PdfShareHelper.generatePdf(context, htmlContent, title, object : PdfShareHelper.Callback {
+            override fun onPdfGenerated(file: File) {
+                shareFile(file, title)
+            }
+
+            override fun onError(e: Exception) {
+                e.printStackTrace()
+                // Fallback to text sharing if PDF fails
+                shareText(htmlContent, title)
+            }
+        })
+    }
+
+    private fun shareFile(file: File, title: String) {
+        val contentUri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, contentUri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        
+        context.startActivity(Intent.createChooser(intent, title))
     }
 }
