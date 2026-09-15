@@ -26,6 +26,7 @@ captures/
 *.jks
 *.keystore
 google-services.json
+service-account.json
 
 # Local configuration
 local.properties

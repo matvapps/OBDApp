@@ -23,6 +23,7 @@ mxparser = "6.1.1"
 compose-charts = "1.0.0"
 grafima = "1.2.0"
 timber = "5.0.1"
+gpp = "4.1.1"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity-compose" }
@@ -75,3 +76,4 @@ jetbrainsCompose = { id = "org.jetbrains.compose", version.ref = "compose-multip
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+gpp = { id = "com.github.triplet.play", version.ref = "gpp" }
