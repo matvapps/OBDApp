@@ -7,14 +7,32 @@ import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.TranslationRepository
 import com.matvappstudio.brrrum.domain.repository.TranslationResult
 import com.matvappstudio.brrrum.obd.models.Fault
+import com.matvappstudio.brrrum.obd.models.Flags
+import com.matvappstudio.brrrum.obd.models.Repair
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+data class CommonCauseItem(
+    val id: String,
+    val likelihood: String?,
+    val label: String
+)
 
 data class FaultDetailUiState(
     val fault: Fault? = null,
     val title: String = "",
     val description: String = "",
+    val category: String? = null,
+    val affectedComponents: List<String> = emptyList(),
+    val commonCauses: List<CommonCauseItem> = emptyList(),
+    val symptoms: List<String> = emptyList(),
+    val repair: Repair? = null,
+    val flags: Flags? = null,
+    val relatedCodes: List<String> = emptyList(),
+    val references: List<String> = emptyList(),
+    val sources: List<String> = emptyList(),
     val isLoading: Boolean = true,
     val isTranslating: Boolean = false
 )
@@ -42,61 +60,65 @@ class FaultDetailViewModel(
             }
 
             val targetLanguage = prefs.language.lowercase()
-            val englishTitle = fault.title.trim()
-            val russianTitle = fault.titleRu.trim()
-            val englishDescription = fault.description.orEmpty().trim()
-            val russianDescription = fault.descriptionRu.trim()
-
-            val titleSourceLanguage = if (
-                (targetLanguage == "en" && englishTitle.isNotEmpty()) || russianTitle.isEmpty()
-            ) "en" else "ru"
-            val descriptionSourceLanguage = if (
-                (targetLanguage == "en" && englishDescription.isNotEmpty()) || russianDescription.isEmpty()
-            ) "en" else "ru"
-            val sourceTitle = if (titleSourceLanguage == "en") englishTitle else russianTitle
-            val sourceDescription = if (descriptionSourceLanguage == "en") {
-                englishDescription
-            } else {
-                russianDescription.ifBlank { englishDescription }
+            val englishTitle = fault.getTitle("en")
+            val englishDescription = fault.getDescription("en")
+            val englishSymptoms = fault.getSymptoms("en")
+            val englishCauses = fault.commonCauses.map { cause ->
+                cause.label["en"] ?: cause.label.values.firstOrNull() ?: cause.id
+            }
+            val englishComponents = fault.affectedComponents.map {
+                it.replace("_", " ").replaceFirstChar { c -> c.uppercase() } 
             }
 
             _uiState.value = FaultDetailUiState(
                 fault = fault,
-                title = sourceTitle.ifBlank { fault.code },
-                description = sourceDescription,
+                title = englishTitle.ifBlank { fault.code },
+                description = englishDescription,
+                category = fault.category,
+                affectedComponents = englishComponents,
+                commonCauses = fault.commonCauses.mapIndexed { idx, cause ->
+                    CommonCauseItem(cause.id, cause.likelihood, englishCauses[idx])
+                },
+                symptoms = englishSymptoms,
+                repair = fault.repair,
+                flags = fault.flags,
+                relatedCodes = fault.relatedCodes,
+                references = fault.references,
+                sources = fault.sources,
                 isLoading = false,
-                isTranslating = targetLanguage != titleSourceLanguage ||
-                    targetLanguage != descriptionSourceLanguage
+                isTranslating = targetLanguage != "en"
             )
 
-            if (
-                targetLanguage == titleSourceLanguage &&
-                targetLanguage == descriptionSourceLanguage
-            ) return@launch
+            if (targetLanguage == "en") return@launch
 
-            val translatedTitle = if (targetLanguage == titleSourceLanguage) {
-                sourceTitle
-            } else {
-                translate(sourceTitle, titleSourceLanguage, targetLanguage)
+            val translatedTitle = translate(englishTitle, targetLanguage)
+            val translatedDescription = translate(englishDescription, targetLanguage)
+            val translatedSymptoms = englishSymptoms.map { translate(it, targetLanguage) }
+            val translatedCauses = englishCauses.map { translate(it, targetLanguage) }
+            val translatedComponents = englishComponents.map { translate(it, targetLanguage) }
+
+            val finalCommonCauses = fault.commonCauses.mapIndexed { idx, cause ->
+                CommonCauseItem(cause.id, cause.likelihood, translatedCauses.getOrNull(idx) ?: englishCauses[idx])
             }
-            val translatedDescription = if (targetLanguage == descriptionSourceLanguage) {
-                sourceDescription
-            } else {
-                translate(sourceDescription, descriptionSourceLanguage, targetLanguage)
+
+            _uiState.update {
+                it.copy(
+                    title = translatedTitle.ifBlank { englishTitle }.ifBlank { fault.code },
+                    description = translatedDescription.ifBlank { englishDescription },
+                    affectedComponents = translatedComponents.ifEmpty { englishComponents },
+                    commonCauses = finalCommonCauses,
+                    symptoms = translatedSymptoms.ifEmpty { englishSymptoms },
+                    isTranslating = false
+                )
             }
-            _uiState.value = _uiState.value.copy(
-                title = translatedTitle.ifBlank { sourceTitle.ifBlank { fault.code } },
-                description = translatedDescription.ifBlank { sourceDescription },
-                isTranslating = false
-            )
         }
     }
 
-    private suspend fun translate(text: String, sourceLanguage: String, targetLanguage: String): String {
+    private suspend fun translate(text: String, targetLanguage: String): String {
         if (text.isBlank()) return ""
-        return when (val result = translationRepository.translate(text, sourceLanguage, targetLanguage)) {
+        return when (val result = translationRepository.translate(text, "en", targetLanguage)) {
             is TranslationResult.Success -> result.text
-            else -> ""
+            else -> text
         }
     }
 }

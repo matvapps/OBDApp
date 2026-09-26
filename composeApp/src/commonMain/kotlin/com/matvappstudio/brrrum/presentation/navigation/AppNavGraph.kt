@@ -48,6 +48,8 @@ import com.matvappstudio.brrrum.presentation.features.settings.pid_sets.PidSetsV
 import com.matvappstudio.brrrum.presentation.features.self_tests.SelfTestDetailScreen
 import com.matvappstudio.brrrum.presentation.features.self_tests.SelfTestsScreen
 import com.matvappstudio.brrrum.presentation.features.self_tests.SelfTestsViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleScreen
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleViewModel
 import com.matvappstudio.brrrum.obd.SelfTestResult
 import com.matvappstudio.brrrum.obd.SelfTestStatus
 import com.matvappstudio.brrrum.presentation.features.splash.SplashScreen
@@ -114,8 +116,27 @@ fun AppNavGraph(
                 })
             }
 
+            // Central Orchestrator for all Pre-Sale steps
+            composable(Screen.PreSaleOrchestrator.route) {
+                PreSaleScreen(
+                    viewModel = koinViewModel<PreSaleViewModel>(),
+                    onExit = { navController.popBackStack() },
+                    onFinish = { navController.popBackStack() },
+                    onConnectClick = {
+                        navController.navigate(Screen.Connect.route)
+                    },
+                    onOpenFaultDetail = { code ->
+                        navController.navigate("fault_detail/${encodeRouteValue(code)}")
+                    },
+                    onOpenFreezeFrame = { dtc, data ->
+                        navController.currentBackStackEntry?.savedStateHandle?.set("freeze_frame_data", data)
+                        navController.navigate("freeze_frame/${encodeRouteValue(dtc)}")
+                    }
+                )
+            }
+
             composable(Screen.Main.route) {
-                MainScreen(viewModel = koinInject<MainViewModel>())
+                MainScreen(viewModel = koinViewModel<MainViewModel>())
             }
 
             composable(Screen.Diagnostics.route) {
@@ -151,6 +172,9 @@ fun AppNavGraph(
                                 "?workflow=DTC&selectedIds=${encodeRouteValue(faultCode)}&goToSummary=true"
                         )
                     },
+                    onOpenFaultDetail = { relatedCode ->
+                        navController.navigate("fault_detail/$relatedCode")
+                    },
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -179,23 +203,24 @@ fun AppNavGraph(
 
             composable(Screen.Connect.route) {
                 ConnectScreen(
-                    viewModel = koinInject<ConnectViewModel>(),
+                    viewModel = koinViewModel<ConnectViewModel>(),
                     onBack = { navController.popBackStack() }
                 )
             }
 
             composable(Screen.Settings.route) {
                 SettingsScreen(
-                    viewModel = koinInject<SettingsViewModel>(),
+                    viewModel = koinViewModel<SettingsViewModel>(),
                     onBack = { navController.popBackStack() },
                     onPidSetsClick = { navController.navigate(Screen.PidSets.route) },
-                    onSelfTestsClick = { navController.navigate(Screen.SelfTests.route) }
+                    onSelfTestsClick = { navController.navigate(Screen.SelfTests.route) },
+                    onPreSalePhoto = { navController.navigate(Screen.PreSaleOrchestrator.route) }
                 )
             }
 
             composable(Screen.Garage.route) {
                 GarageScreen(
-                    viewModel = koinInject<GarageViewModel>(),
+                    viewModel = koinViewModel<GarageViewModel>(),
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -205,7 +230,7 @@ fun AppNavGraph(
                 val car = carJson?.let { Json.decodeFromString<CarEntity>(it) }
                 AddCarScreen(
                     car = car,
-                    viewModel = koinInject<AddCarViewModel>(),
+                    viewModel = koinViewModel<AddCarViewModel>(),
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -279,7 +304,7 @@ fun AppNavGraph(
 
             composable(Screen.ChartsLive.route) {
                 ChartsLiveScreen(
-                    viewModel = koinInject<ChartsLiveViewModel>(),
+                    viewModel = koinViewModel<ChartsLiveViewModel>(),
                     onBack = { navController.popBackStack() },
                     onDetails = { chartId ->
                         navController.navigate(Screen.ChartsDetail.route + "?chartId=$chartId")
@@ -309,7 +334,7 @@ fun AppNavGraph(
             
             composable(Screen.PidSets.route) {
                 PidSetsScreen(
-                    viewModel = koinInject<PidSetsViewModel>(),
+                    viewModel = koinViewModel<PidSetsViewModel>(),
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -388,7 +413,7 @@ fun AppNavGraph(
                 val scrollMessageId: Long? = if (scrollMessageIdVal == -1L) null else scrollMessageIdVal
 
                 AiAgentScreen(
-                    viewModel = koinInject<AiAgentViewModel>(),
+                    viewModel = koinViewModel<AiAgentViewModel>(),
                     initialWorkflow = workflow,
                     initialSelectedIds = selectedIds,
                     initialAutoStart = autoStart,

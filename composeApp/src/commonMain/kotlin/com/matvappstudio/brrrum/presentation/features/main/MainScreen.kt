@@ -38,9 +38,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.are_you_sure
@@ -207,13 +204,14 @@ fun MainScreen(
         }
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    
     // Розраховуємо PIDs для поточної сторінки
     // Розраховуємо PIDs для спостереження
     val pidsToObserve = remember(dashboardDevices, pagerState.currentPage, isOptimizePerformance) {
         val currentPage = pagerState.currentPage
-        
+
+        // PIDs що мають опитуватись постійно на main
+        val necessaryPids = listOf("0101")
+
         // PIDs для головного екрану (Home)
         val homePids = listOf("010C", "010D", "ATRV", "0110", "015C", "0105", "010F", "015E")
         
@@ -239,35 +237,16 @@ fun MainScreen(
             (homePids + devicePids)
         } else {
             devicePids
-        }
+        } + necessaryPids
 
         finalPids.filter { it.isNotBlank() }.distinct()
     }
 
-    // Оновлюємо PIDs при зміні списку АБО при поверненні на екран (RESUME)
-    LaunchedEffect(pidsToObserve) {
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            viewModel.setVisiblePids(pidsToObserve)
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, pidsToObserve) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    viewModel.setVisiblePids(pidsToObserve)
-                }
-                Lifecycle.Event.ON_PAUSE -> {
-                    viewModel.setVisiblePids(emptyList())
-                }
-                else -> {}
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
+    // Оновлюємо PIDs при зміні списку АБО при виході/поверненні на екран
+    DisposableEffect(pidsToObserve) {
+        viewModel.setVisiblePids(pidsToObserve)
         onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            // Не очищуємо тут, щоб не перебивати ON_PAUSE інших екранів, 
-            // або якщо ми просто перестворюємо ефект
+            viewModel.setVisiblePids(emptyList())
         }
     }
 

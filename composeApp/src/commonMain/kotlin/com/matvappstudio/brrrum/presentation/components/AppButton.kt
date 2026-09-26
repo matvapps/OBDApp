@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.matvappstudio.brrrum.presentation.theme.AppDisabledBrush
+import com.matvappstudio.brrrum.presentation.theme.AppGrayDark
 import com.matvappstudio.brrrum.presentation.theme.AppOrangeBrush
 import com.matvappstudio.brrrum.presentation.theme.AppTealBrush
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
@@ -132,12 +133,63 @@ fun AppOrangeButton(
 }
 
 @Composable
+fun AppGrayButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    textColor: Color = Color.White,
+    onClick: () -> Unit
+) {
+    AppTheme {
+        val shape = RoundedCornerShape(19.dp)
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(shape)
+                .background(AppGrayDark)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(color = Color.White),
+                    enabled = enabled,
+                    onClick = onClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+                Text(
+                    text = text,
+                    color = textColor,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = Montserrat,
+                    fontSize = 14.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun AppStrokeButton(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
     brush: Brush = AppTealBrush,
+    textColor: Color = Color.White,
     onClick: () -> Unit
 ) {
     AppTheme {
@@ -171,7 +223,7 @@ fun AppStrokeButton(
                 }
                 Text(
                     text = text,
-                    color = Color.White,
+                    color = textColor,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = Montserrat,
                     fontSize = 14.sp

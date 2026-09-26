@@ -50,6 +50,10 @@ class AndroidObdTransport(private val context: Context) : ObdTransport {
         return _delegate.value?.read()
     }
 
+    override fun flush() {
+        _delegate.value?.flush()
+    }
+
     override fun isConnected(): Boolean {
         return _delegate.value?.isConnected() ?: false
     }

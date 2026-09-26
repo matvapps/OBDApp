@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
             permissions.add(Manifest.permission.POST_NOTIFICATIONS)
         }
         permissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        permissions.add(Manifest.permission.CAMERA)
         
         val toRequest = permissions.filter { 
             ActivityCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED 

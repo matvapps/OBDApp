@@ -9,13 +9,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +51,8 @@ fun AppToolbar(
     onNavigationClick: (() -> Unit)? = null,
     showBackBtn: Boolean = true,
     navigationIcon: Painter? = null,
+    onForwardClick: (() -> Unit)? = null,
+    forwardIcon: Painter? = null,
     actions: @Composable RowScope.() -> Unit = {},
     hazeState: HazeState? = null
 ) {
@@ -83,11 +89,33 @@ fun AppToolbar(
                 .fillMaxSize()
                 .padding(top = (statusBarHeight - statusBarShift).coerceAtLeast(0.dp), start = 4.dp, end = 4.dp)
         ) {
-            if (showBackBtn && onNavigationClick != null) {
-                ActionIconButton(
-                    navIcon
-                ) {
-                    onNavigationClick()
+            Row(
+                modifier = Modifier.align(Alignment.CenterStart),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showBackBtn && onNavigationClick != null) {
+                    ActionIconButton(
+                        navIcon
+                    ) {
+                        onNavigationClick()
+                    }
+                }
+                if (onForwardClick != null) {
+                    val fwdPainter = forwardIcon ?: navIcon
+                    IconButton(
+                        onClick = onForwardClick,
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Icon(
+                            painter = fwdPainter,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .padding(10.dp)
+                                .graphicsLayer(scaleX = -1f),
+                            tint = Color.Unspecified,
+                            contentDescription = "Forward"
+                        )
+                    }
                 }
             }
 
@@ -95,7 +123,7 @@ fun AppToolbar(
                 text = title,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 64.dp),
+                    .padding(horizontal = 110.dp),
                 style = MaterialTheme.typography.body1,
                 color = Color.White,
                 textAlign = TextAlign.Center,

@@ -1,5 +1,7 @@
 package com.matvappstudio.brrrum.presentation.components
 
+import android.graphics.Color
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -27,6 +29,9 @@ actual fun AppWebView(
                 webViewClient = WebViewClient()
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                settings.allowFileAccess = true
+                setBackgroundColor(Color.TRANSPARENT)
+                setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 
                 if (onContentChanged != null) {
                     addJavascriptInterface(object {
@@ -41,7 +46,7 @@ actual fun AppWebView(
                 }
                 
                 if (htmlContent.isNotEmpty()) {
-                    loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
+                    loadDataWithBaseURL("file:///", htmlContent, "text/html", "UTF-8", null)
                     tag = htmlContent
                 }
             }
@@ -57,7 +62,7 @@ actual fun AppWebView(
             
             if (webView.tag != htmlContent) {
                 webView.tag = htmlContent
-                webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
+                webView.loadDataWithBaseURL("file:///", htmlContent, "text/html", "UTF-8", null)
             }
         }
     )

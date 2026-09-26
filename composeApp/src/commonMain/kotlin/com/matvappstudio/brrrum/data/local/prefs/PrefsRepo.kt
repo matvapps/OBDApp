@@ -1,6 +1,7 @@
 package com.matvappstudio.brrrum.data.local.prefs
 
 import com.matvappstudio.brrrum.domain.model.CarEntity
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleReportData
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
@@ -32,6 +33,10 @@ class PrefsRepo(private val settings: Settings) {
         const val PREFS_ACTIVE_CHARTS = "key_active_charts"
         const val PREFS_DEFAULT_CAR = "key_default_car"
         const val PREFS_OPTIMIZE_PERFORMANCE = "key_optimize_performance"
+        const val PREFS_PRESALE_HAS_SESSION = "key_presale_has_session"
+        const val PREFS_PRESALE_STEP_INDEX = "key_presale_step_index"
+        const val PREFS_PRESALE_MAX_STEP_INDEX = "key_presale_max_step_index"
+        const val PREFS_PRESALE_REPORT_DATA = "key_presale_report_data"
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -165,6 +170,47 @@ class PrefsRepo(private val settings: Settings) {
             }
             _defaultCarFlow.tryEmit(value)
         }
+
+    var hasPresaleSession: Boolean
+        get() = settings.getBoolean(PREFS_PRESALE_HAS_SESSION, false)
+        set(value) { settings[PREFS_PRESALE_HAS_SESSION] = value }
+
+    var presaleStepIndex: Int
+        get() = settings.getInt(PREFS_PRESALE_STEP_INDEX, 0)
+        set(value) { settings[PREFS_PRESALE_STEP_INDEX] = value }
+
+    var presaleMaxStepIndex: Int
+        get() = settings.getInt(PREFS_PRESALE_MAX_STEP_INDEX, 0)
+        set(value) { settings[PREFS_PRESALE_MAX_STEP_INDEX] = value }
+
+    var presaleReportData: PreSaleReportData?
+        get() {
+            val jsonString = settings.getStringOrNull(PREFS_PRESALE_REPORT_DATA) ?: return null
+            return try {
+                json.decodeFromString<PreSaleReportData>(jsonString)
+            } catch (e: Exception) {
+                null
+            }
+        }
+        set(value) {
+            if (value != null) {
+                val jsonString = json.encodeToString(PreSaleReportData.serializer(), value)
+                settings[PREFS_PRESALE_REPORT_DATA] = jsonString
+                hasPresaleSession = true
+            } else {
+                settings.remove(PREFS_PRESALE_REPORT_DATA)
+                settings.remove(PREFS_PRESALE_HAS_SESSION)
+                settings.remove(PREFS_PRESALE_STEP_INDEX)
+                settings.remove(PREFS_PRESALE_MAX_STEP_INDEX)
+            }
+        }
+
+    fun clearPresaleSession() {
+        presaleReportData = null
+        hasPresaleSession = false
+        presaleStepIndex = 0
+        presaleMaxStepIndex = 0
+    }
 
     fun logout() {
         settings.clear()

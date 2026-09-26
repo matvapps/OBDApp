@@ -15,7 +15,7 @@ import com.matvappstudio.brrrum.presentation.components.AppStrokeButton
 import org.jetbrains.compose.resources.stringResource
 
 fun Fault.hasStoredDescription(): Boolean {
-    return id != 0 && (!description.isNullOrBlank() || descriptionRu.isNotBlank())
+    return !description.isNullOrBlank() || descriptions.values.any { it.isNotBlank() } || title.isNotBlank()
 }
 
 @Composable

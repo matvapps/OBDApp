@@ -6,12 +6,14 @@ import com.matvappstudio.brrrum.data.repository.KmpCarsRepository
 import com.matvappstudio.brrrum.data.repository.KmpChartsRepository
 import com.matvappstudio.brrrum.data.repository.KmpDashboardDeviceRepository
 import com.matvappstudio.brrrum.data.repository.KmpFaultsRepository
+import com.matvappstudio.brrrum.data.repository.KmpNhtsaRepository
 import com.matvappstudio.brrrum.data.repository.KmpPidsRepository
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
 import com.matvappstudio.brrrum.domain.repository.ChartsRepository
 import com.matvappstudio.brrrum.domain.repository.DashboardDeviceRepository
 import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
+import com.matvappstudio.brrrum.domain.repository.NhtsaRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.domain.repository.TranslationRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
@@ -33,6 +35,27 @@ import com.matvappstudio.brrrum.presentation.features.history.details.HistorySes
 import com.matvappstudio.brrrum.presentation.features.history.pid_data.HistoryPidDataViewModel
 import com.matvappstudio.brrrum.presentation.features.history.sessions.HistorySessionsViewModel
 import com.matvappstudio.brrrum.presentation.features.main.MainViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.check_connection.CheckConnectionViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.check_temp.CheckTempViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.dtc.DtcStaticAnalysisViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.ColdAnalysisType
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.DynamicColdViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_motion.DefaultMotionAudioNotifier
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_motion.MotionAnalysisType
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_motion.MotionAnalysisViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_motion.MotionAudioNotifier
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_stationary.StationaryHotAnalysisType
+import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_stationary.StationaryHotViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisType
+import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.MultiAnalysisViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.DtcReportData
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PhotoReportData
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.VinReportData
+import com.matvappstudio.brrrum.presentation.features.presale.photo.VisualPhotoViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.start_engine.StartEngineViewModel
+import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeViewModel
 import com.matvappstudio.brrrum.presentation.features.self_tests.SelfTestsViewModel
 import com.matvappstudio.brrrum.presentation.features.settings.SettingsViewModel
 import com.matvappstudio.brrrum.presentation.features.settings.pid_sets.PidSetsViewModel
@@ -52,6 +75,7 @@ val commonModule = module {
     single<PidsRepository> { KmpPidsRepository(get(), get()) }
     single<ChartsRepository> { KmpChartsRepository(get()) }
     single<TranslationRepository> { LingvaTranslationRepository() }
+    single<NhtsaRepository> { KmpNhtsaRepository() }
     
     single { HistoryRepository(get(), get()) }
     single { ObdSessionManager(get(), get(), get(), get(), get(), get(named("appScope"))) }
@@ -68,11 +92,24 @@ val commonModule = module {
     factory { PidSetsViewModel() }
     factory { SelfTestsViewModel(get()) }
     factory { GarageViewModel(get(), get()) }
-    factory { AddCarViewModel(get(), get()) }
+    factory { AddCarViewModel(get(), get(), get()) }
+    factory { (onConfirmed: (VinReportData, AnalysisResultData) -> Unit) -> VinCodeViewModel(get(), get(), onConfirmed) }
+    factory { (onConfirmed: (List<PhotoReportData>) -> Unit) -> VisualPhotoViewModel(onConfirmed) }
+    factory { CheckConnectionViewModel(get()) }
+    single<MotionAudioNotifier> { DefaultMotionAudioNotifier() }
+
+    factory { (onStarted: () -> Unit) -> StartEngineViewModel(get(), onStarted) }
+    factory { (onComplete: (DtcReportData) -> Unit) -> DtcStaticAnalysisViewModel(get(), get(), onComplete) }
+    factory { (onComplete: (AnalysisType, AnalysisResultData) -> Unit) -> MultiAnalysisViewModel(get(), onComplete) }
+    factory { (onComplete: (ColdAnalysisType, AnalysisResultData) -> Unit) -> DynamicColdViewModel(get(), onComplete) }
+    factory { (onComplete: (StationaryHotAnalysisType, AnalysisResultData) -> Unit) -> StationaryHotViewModel(get(), get(), onComplete) }
+    factory { (onComplete: (MotionAnalysisType, AnalysisResultData) -> Unit) -> MotionAnalysisViewModel(get(), get(), onComplete) }
+    factory { CheckTempViewModel(get()) }
+    factory { PreSaleViewModel(get(), get()) }
     factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { (messageId: Long) -> AnalysisResultViewModel(get(), messageId) }
     factory { ConnectViewModel(get(), get()) }
-    factory { ChartsLiveViewModel(get(), get(), get(), get()) }
+    factory { ChartsLiveViewModel(get(), get(), get(), get(), get()) }
     factory { (chartId: Long, pids: List<String>?, sessionId: Long?) ->
         ChartsDetailViewModel(chartId, pids, sessionId, get(), get(), get(), get())
     }

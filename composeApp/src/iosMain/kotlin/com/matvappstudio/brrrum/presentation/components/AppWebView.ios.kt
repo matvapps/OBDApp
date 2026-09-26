@@ -14,6 +14,11 @@ import platform.WebKit.WKUserContentController
 import platform.WebKit.WKScriptMessageHandlerProtocol
 import platform.WebKit.WKScriptMessage
 import platform.Foundation.NSObject
+import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSUserDomainMask
+import platform.Foundation.NSURL
+import platform.UIKit.UIColor
 import platform.WebKit.WKWebViewConfiguration
 import platform.darwin.NSObject
 
@@ -51,9 +56,14 @@ actual fun AppWebView(
                 config.userContentController = controller
             }
             
+            val documentsDir = NSFileManager.defaultManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).first() as? NSURL
+
             WKWebView(frame = CGRectZero.readValue(), configuration = config).apply {
+                setOpaque(false)
+                backgroundColor = UIColor.clearColor()
+                scrollView.backgroundColor = UIColor.clearColor()
                 if (htmlContent.isNotEmpty()) {
-                    loadHTMLString(htmlContent, null)
+                    loadHTMLString(htmlContent, documentsDir)
                     state.lastContent = htmlContent
                 }
             }
@@ -69,7 +79,11 @@ actual fun AppWebView(
             
             if (state.lastContent != htmlContent) {
                 state.lastContent = htmlContent
-                webView.loadHTMLString(htmlContent, null)
+                webView.setOpaque(false)
+                webView.backgroundColor = UIColor.clearColor()
+                webView.scrollView.backgroundColor = UIColor.clearColor()
+                val documentsDir = NSFileManager.defaultManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).first() as? NSURL
+                webView.loadHTMLString(htmlContent, documentsDir)
             }
         }
     )

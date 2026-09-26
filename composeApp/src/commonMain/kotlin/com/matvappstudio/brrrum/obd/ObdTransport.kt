@@ -10,6 +10,7 @@ interface ObdTransport {
     
     suspend fun write(command: String): Boolean
     suspend fun read(): String?
+    fun flush() {}
     
     fun isConnected(): Boolean
 }

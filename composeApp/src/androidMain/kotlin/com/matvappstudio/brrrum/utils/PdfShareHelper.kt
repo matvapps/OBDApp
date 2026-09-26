@@ -19,13 +19,15 @@ object PdfShareHelper {
     fun generatePdf(context: Context, htmlContent: String, title: String, callback: Callback) {
         val handler = Handler(Looper.getMainLooper())
         handler.post {
-            val webView = WebView(context)
+            val webView = WebView(context).apply {
+                settings.allowFileAccess = true
+            }
             webView.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     createPdf(context, webView, title, callback)
                 }
             }
-            webView.loadDataWithBaseURL(null, htmlContent, "text/html", "utf-8", null)
+            webView.loadDataWithBaseURL("file:///", htmlContent, "text/html", "utf-8", null)
         }
     }
 

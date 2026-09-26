@@ -5,21 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.CarEntity
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
+import com.matvappstudio.brrrum.domain.repository.NhtsaRepository
 import com.matvappstudio.brrrum.presentation.Contract
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.request.get
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 data class AddCarUiState(
     val carId: Long = 0,
@@ -70,17 +64,12 @@ data class AddCarUiState(
 
 class AddCarViewModel(
     private val carsRepository: CarsRepository,
+    private val nhtsaRepository: NhtsaRepository,
     private val prefs: PrefsRepo
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddCarUiState())
     val uiState: StateFlow<AddCarUiState> = _uiState.asStateFlow()
-
-    private val client = HttpClient {
-        install(ContentNegotiation) {
-            json(Json { ignoreUnknownKeys = true })
-        }
-    }
 
     private val popularMakes = listOf(
         "Audi", "BMW", "BYD", "Chery", "Chevrolet", "Citroen", "Dacia",
@@ -121,7 +110,6 @@ class AddCarViewModel(
     }
 
     private fun loadCsvFiles() {
-        // List of files present in commonMain/composeResources/files/
         _uiState.update { it.copy(allCsvFiles = Contract.BUILT_IN_PID_FILES) }
     }
 
@@ -129,8 +117,6 @@ class AddCarViewModel(
         val currentMake = _uiState.value.make
         _uiState.update { it.copy(make = make) }
         if (make != currentMake && make.length > 1) {
-            // Only fetch models if the make is reasonably long or selected
-            // In a real app we might want to debounce this
             fetchModels(make)
         }
     }
@@ -179,8 +165,7 @@ class AddCarViewModel(
         _uiState.update { it.copy(isLoadingMakes = true) }
         viewModelScope.launch {
             try {
-                val response: NhtsaMakesResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetAllMakes?format=json").body()
-                val apiMakes = response.Results.mapNotNull { it.Make_Name }.sorted()
+                val apiMakes = nhtsaRepository.getMakes().sorted()
                 val combinedMakes = popularMakes + (apiMakes - popularMakes.toSet())
                 _uiState.update { it.copy(makes = combinedMakes, isLoadingMakes = false) }
             } catch (e: Exception) {
@@ -193,11 +178,9 @@ class AddCarViewModel(
         _uiState.update { it.copy(isLoadingModels = true) }
         viewModelScope.launch {
             try {
-                val response: NhtsaModelsResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/$make?format=json").body()
-                val models = response.Results.mapNotNull { it.Model_Name }.sorted()
+                val models = nhtsaRepository.getModels(make).sorted()
                 _uiState.update { it.copy(models = models, isLoadingModels = false) }
 
-                // Auto-select CSV if available
                 val brandCsv = _uiState.value.allCsvFiles.find { it.equals("$make.csv", ignoreCase = true) }
                 if (brandCsv != null && !_uiState.value.selectedCsvFiles.contains(brandCsv)) {
                     _uiState.update { it.copy(selectedCsvFiles = it.selectedCsvFiles + brandCsv) }
@@ -247,14 +230,4 @@ class AddCarViewModel(
     }
 
     fun hasChanges(): Boolean = _uiState.value.isChanged()
-
-    @Serializable
-    private data class NhtsaMakesResponse(val Results: List<NhtsaMakeResult>)
-    @Serializable
-    private data class NhtsaMakeResult(val Make_Name: String?)
-
-    @Serializable
-    private data class NhtsaModelsResponse(val Results: List<NhtsaModelResult>)
-    @Serializable
-    private data class NhtsaModelResult(val Model_Name: String?)
 }

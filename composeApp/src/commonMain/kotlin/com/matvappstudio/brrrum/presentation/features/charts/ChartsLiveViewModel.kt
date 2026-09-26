@@ -8,6 +8,7 @@ import com.matvappstudio.brrrum.domain.model.toChartPoint
 import com.matvappstudio.brrrum.domain.repository.ChartsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
+import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.obd.ObdSessionManager
 import com.matvappstudio.brrrum.obd.models.PidObj
 import com.matvappstudio.brrrum.presentation.theme.AppOrange
@@ -33,7 +34,8 @@ class ChartsLiveViewModel(
     private val sessionManager: ObdSessionManager,
     private val chartsRepository: ChartsRepository,
     private val pidsRepository: PidsRepository,
-    private val historyRepository: HistoryRepository
+    private val historyRepository: HistoryRepository,
+    private val obdReader: KmpObdReader
 ) : ViewModel() {
 
     private val source = MutableStateFlow(ChartsLiveSource())
@@ -56,7 +58,16 @@ class ChartsLiveViewModel(
 
     private fun observeConnection() {
         sessionManager.connectionState.onEach { state ->
-            source.update { it.copy(isConnected = state != null) }
+            val isConn = state != null
+            val supported = if (isConn) obdReader.getSupportedPidCommands().toSet() else emptySet()
+            source.update { it.copy(isConnected = isConn, supportedPids = supported) }
+        }.launchIn(viewModelScope)
+
+        obdReader.data.onEach { data ->
+            if (data is KmpObdReader.ObdData.SupportedPids) {
+                val supported = data.pids.toSet()
+                source.update { it.copy(supportedPids = supported) }
+            }
         }.launchIn(viewModelScope)
     }
 
@@ -181,18 +192,36 @@ private data class ChartsLiveSource(
     val activeChartIds: Set<Long> = emptySet(),
     val chartData: Map<Long, Map<String, List<ChartPoint>>> = emptyMap(),
     val pids: List<PidObj> = emptyList(),
-    val isConnected: Boolean = false
+    val isConnected: Boolean = false,
+    val supportedPids: Set<String> = emptySet()
 ) {
     fun toUiState(): ChartsLiveUiState {
         val pidByCode = pids.associateBy { it.pidCode }
+        val filteredPids = pids.filter { pid ->
+            !pid.isInternal &&
+                    pid.pidCode != "0101" &&
+                    pid.pidCode != "0102" &&
+                    pid.pidCode != "0141" &&
+                    pid.mode != "03" && pid.mode != "07" && pid.mode != "0A" &&
+                    pid.isNumeric
+        }
+        val pidOptions = filteredPids.map { pid ->
+            val pidCode = pid.pidCode
+            val isSupported = isConnected && supportedPids.contains(pidCode)
+            val pidDimension = pid.getUnitLabel(true)
+            val title = (if (pid.name.isNullOrBlank()) pid.shortName else pid.name) +
+                    (if (pidDimension.isNotBlank()) " ($pidDimension)" else "")
+            PidOptionUi(
+                id = pidCode,
+                title = title,
+                subtitle = pid.shortName,
+                isSupported = isSupported
+            )
+        }.sortedByDescending { it.isSupported }
+
         return ChartsLiveUiState(
             charts = charts.map { it.toCardUi(pidByCode) },
-            pidOptions = pids.map { pid ->
-                PidOptionUi(
-                    id = pid.pidCode,
-                    title = pid.shortName ?: pid.name ?: pid.pid
-                )
-            },
+            pidOptions = pidOptions,
             isConnected = isConnected
         )
     }

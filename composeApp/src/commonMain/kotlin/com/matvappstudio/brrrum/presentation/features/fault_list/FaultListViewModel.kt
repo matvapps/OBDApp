@@ -100,6 +100,17 @@ class FaultListViewModel(
         val cleanCode = code.trim().uppercase()
         if (_faultMap.value[cleanCode]?.status == status) return
 
+        val placeholderFault = Fault(
+            id = 0,
+            code = cleanCode,
+            title = "",
+            titleRu = "",
+            description = "",
+            descriptionRu = "",
+            status = status
+        )
+        _faultMap.update { it + (cleanCode to placeholderFault) }
+
         viewModelScope.launch {
             val fault = faultsRepository.getFault(cleanCode)
             if (fault != null) {
@@ -109,8 +120,8 @@ class FaultListViewModel(
                 val genericFault = Fault(
                     id = 0,
                     code = cleanCode,
-                    title = getString(Res.string.label_unknown_error),
-                    titleRu = "", // Not used anymore as we use localized getString
+                    title = cleanCode,
+                    titleRu = "",
                     description = getString(Res.string.no_description_str),
                     descriptionRu = "",
                     status = status

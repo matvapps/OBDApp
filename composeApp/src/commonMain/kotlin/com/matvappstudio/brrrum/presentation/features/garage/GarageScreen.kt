@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +62,7 @@ import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.components.SwipeRevealItem
 import com.matvappstudio.brrrum.presentation.navigation.LocalNavController
 import com.matvappstudio.brrrum.presentation.navigation.Screen
+import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.AppOrangeBrush
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
@@ -97,11 +99,11 @@ fun GarageScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
         ) {
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
+                    .padding(horizontal = 16.dp)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(top = FullToolbarHeight + 16.dp, bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -188,15 +190,29 @@ fun GarageScreen(
                 }
             }
 
-            AppTealButton(
-                text = stringResource(Res.string.add_car),
-                onClick = {
-                    navController.currentBackStackEntry?.savedStateHandle?.set("car", null)
-                    navController.navigate(Screen.AddCar.route)
-                },
+            Box(
                 modifier = Modifier
-                    .padding(bottom = 24.dp)
-            )
+//                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(130.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
+                        )
+                    )
+                    .padding(horizontal = 16.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                AppTealButton(
+                    text = stringResource(Res.string.add_car),
+                    onClick = {
+                        navController.currentBackStackEntry?.savedStateHandle?.set("car", null)
+                        navController.navigate(Screen.AddCar.route)
+                    },
+                    modifier = Modifier
+                        .padding(bottom = 24.dp)
+                )
+            }
         }
     }
 }

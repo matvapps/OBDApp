@@ -3,7 +3,6 @@ package com.matvappstudio.brrrum.presentation.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.TextField
 import androidx.compose.material.TextFieldDefaults
@@ -14,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.matvappstudio.brrrum.presentation.theme.AppGray
+import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 
 @Composable
 fun AppTextField(
@@ -38,10 +38,10 @@ fun AppTextField(
             Text(
                 text = label, 
                 color = AppGray,
-                style = MaterialTheme.typography.caption.copy(fontSize = 14.sp)
+                style = getAppTypography().caption.copy(fontSize = 14.sp)
             ) 
         },
-        textStyle = MaterialTheme.typography.body1.copy(color = Color.White),
+        textStyle = getAppTypography().body1.copy(color = Color.White),
         modifier = modifier
             .fillMaxWidth()
             .height(height),

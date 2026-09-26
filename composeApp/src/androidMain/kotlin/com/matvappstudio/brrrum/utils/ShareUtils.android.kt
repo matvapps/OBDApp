@@ -26,14 +26,16 @@ class AndroidShareManager(private val context: Context) : ShareManager {
         context.startActivity(Intent.createChooser(intent, title))
     }
 
-    override fun sharePdf(htmlContent: String, title: String) {
+    override fun sharePdf(htmlContent: String, title: String, onComplete: (() -> Unit)?) {
         PdfShareHelper.generatePdf(context, htmlContent, title, object : PdfShareHelper.Callback {
             override fun onPdfGenerated(file: File) {
+                onComplete?.invoke()
                 shareFile(file, title)
             }
 
             override fun onError(e: Exception) {
                 e.printStackTrace()
+                onComplete?.invoke()
                 // Fallback to text sharing if PDF fails
                 shareText(htmlContent, title)
             }

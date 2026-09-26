@@ -40,7 +40,7 @@ class IosShareManager : ShareManager {
     }
     
     @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-    override fun sharePdf(htmlContent: String, title: String) {
+    override fun sharePdf(htmlContent: String, title: String, onComplete: (() -> Unit)?) {
         val printFormatter = UIMarkupTextPrintFormatter(htmlContent)
         val renderer = UIPrintPageRenderer()
         renderer.addPrintFormatter(printFormatter, startingAtPageAtIndex = 0L)
@@ -57,12 +57,14 @@ class IosShareManager : ShareManager {
             }
         }
         
-        // Use KVC to set properties via performSelector to avoid Kotlin extension clash
         val nsRenderer = renderer as NSObject
         nsRenderer.performSelector(sel_registerName("setValue:forKey:"), withObject = NSValue.valueWithCGRect(paperRect), _withObject = "paperRect")
         nsRenderer.performSelector(sel_registerName("setValue:forKey:"), withObject = NSValue.valueWithCGRect(printableRect), _withObject = "printableRect")
         
-        val pdfData = NSMutableData.create(capacity = 0UL) ?: return
+        val pdfData = NSMutableData.create(capacity = 0UL) ?: run {
+            onComplete?.invoke()
+            return
+        }
         UIGraphicsBeginPDFContextToData(pdfData, paperRect, null)
         
         for (i in 0 until renderer.numberOfPages.toInt()) {
@@ -72,6 +74,7 @@ class IosShareManager : ShareManager {
         
         UIGraphicsEndPDFContext()
         
+        onComplete?.invoke()
         val activityViewController = UIActivityViewController(listOf(pdfData), null)
         UIApplication.sharedApplication.keyWindow?.rootViewController?.presentViewController(
             activityViewController,

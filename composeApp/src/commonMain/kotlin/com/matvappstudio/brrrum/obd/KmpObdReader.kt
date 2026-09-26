@@ -76,6 +76,9 @@ class KmpObdReader(
     var protocolNum = 0
     private var initialized = false
     private var isProAdapter = false
+    private var supportsGroupedCommands = true
+    val isGroupedCommandsSupported: Boolean get() = supportsGroupedCommands
+    private var groupedCommandFailures = 0
     private var lastSentCommand: String? = null
     private var globalCycleCount = 0
     private var selfTestScanning = false
@@ -157,6 +160,8 @@ class KmpObdReader(
         initialized = false
         isProAdapter = false
         vinRequested = false
+        supportsGroupedCommands = true
+        groupedCommandFailures = 0
         activeFaultModes = faultModes
         unsupportedPids.clear()
         pidFailureCount.clear()
@@ -176,6 +181,49 @@ class KmpObdReader(
         
         rebuildQueue()
         sendInitCommands()
+    }
+
+    private fun isGroupedCommand(cmd: String): Boolean {
+        return cmd.startsWith("01 ") && cmd.contains(" ")
+    }
+
+    private fun disableGroupedCommands(reason: String) {
+        if (supportsGroupedCommands) {
+            supportsGroupedCommands = false
+            Napier.w("Disabling grouped commands: $reason. Switching to single PID commands.")
+            rebuildQueue()
+        }
+    }
+
+    private fun checkProtocolForGroupedSupport(protocolStr: String) {
+        val upper = protocolStr.uppercase()
+        val isCanProtocol = upper.contains("CAN") || upper.contains("15765")
+        if (!isCanProtocol && (upper.contains("ISO") || upper.contains("SAE") || upper.contains("KWP") || upper.contains("PWM") || upper.contains("VPW"))) {
+            disableGroupedCommands("Non-CAN protocol detected: $protocolStr")
+        }
+    }
+
+    private fun handleCommandFailure(cmd: String) {
+        if (isGroupedCommand(cmd)) {
+            if (supportsGroupedCommands) {
+                groupedCommandFailures++
+                Napier.w("Grouped command failed ($groupedCommandFailures): $cmd")
+                if (groupedCommandFailures >= 2) {
+                    disableGroupedCommands("Grouped command failed $groupedCommandFailures times: $cmd")
+                }
+            }
+        } else {
+            if (supportedPidCommands.contains(cmd)) {
+                Napier.w("Command $cmd failed, but it is in supportedPidCommands so not blacklisting.")
+                return
+            }
+            val failures = (pidFailureCount[cmd] ?: 0) + 1
+            pidFailureCount[cmd] = failures
+            if (failures >= 2) {
+                unsupportedPids.add(cmd)
+                rebuildQueue()
+            }
+        }
     }
 
     private fun rebuildQueue() {
@@ -210,24 +258,29 @@ class KmpObdReader(
 
         finalQueue.addAll(otherPids)
 
-        // Групуємо Mode 01 команди. 4 — це безпечний ліміт для більшості ELM327 на CAN-шині.
-        combinablePids.chunked(4).forEach { group ->
-            if (group.size == 1) {
-                finalQueue.add(group.first())
-            } else {
-                val sb = StringBuilder("01")
-                group.forEach { pid ->
-                    sb.append(" ")
-                    sb.append(pid.substring(2, 4))
+        if (supportsGroupedCommands) {
+            // Групуємо Mode 01 команди. 4 — це безпечний ліміт для більшості ELM327 на CAN-шині.
+            combinablePids.chunked(4).forEach { group ->
+                if (group.size == 1) {
+                    finalQueue.add(group.first())
+                } else {
+                    val sb = StringBuilder("01")
+                    group.forEach { pid ->
+                        sb.append(" ")
+                        sb.append(pid.substring(2, 4))
+                    }
+                    finalQueue.add(sb.toString())
                 }
-                finalQueue.add(sb.toString())
             }
+        } else {
+            // Якщо адаптер/авто не підтримує групові команди — відправляємо по одній команді
+            finalQueue.addAll(combinablePids)
         }
 
         commandQueue = finalQueue.distinct()
         if (queueIndex >= commandQueue.size) queueIndex = 0
         
-        Napier.d("rebuildQueue: Cycle=$globalCycleCount, Visible=${distinctPids.size}, Due=${duePids.size}, Groups=${commandQueue.size}")
+        Napier.d("rebuildQueue: Cycle=$globalCycleCount, Visible=${distinctPids.size}, Due=${duePids.size}, Groups=${commandQueue.size}, supportsGrouped=$supportsGroupedCommands")
     }
 
     private suspend fun sendInitCommands() {
@@ -254,12 +307,7 @@ class KmpObdReader(
                     selfTestScanning = false
                     _events.emit(ObdEvent.ScanningState(false))
                 }
-                val failures = (pidFailureCount[cmd] ?: 0) + 1
-                pidFailureCount[cmd] = failures
-                if (failures >= 2) {
-                    unsupportedPids.add(cmd)
-                    rebuildQueue()
-                }
+                handleCommandFailure(cmd)
                 Napier.w("Watchdog triggered for command: $cmd")
                 advanceStateMachine()
             }
@@ -268,6 +316,7 @@ class KmpObdReader(
 
     private suspend fun writeCommand(cmd: String) {
         watchdogJob?.cancel()
+        transport.flush()
         waitingPids[cmd] = true
         
         if (initialized) {
@@ -309,6 +358,15 @@ class KmpObdReader(
     fun setDynamicPids(pids: List<String>) {
         dynamicPids.clear()
         dynamicPids.addAll(pids)
+        if (pids.isNotEmpty()) {
+            if (currentFaultStep != -1 || isFreezeFrameScanning || selfTestScanning) {
+                Napier.d("setDynamicPids: Resetting active scan flags to resume dynamic PID polling")
+                currentFaultStep = -1
+                isFreezeFrameScanning = false
+                selfTestScanning = false
+                scope.launch { _events.emit(ObdEvent.ScanningState(false)) }
+            }
+        }
         rebuildQueue()
     }
 
@@ -332,6 +390,7 @@ class KmpObdReader(
             rawMsg.contains("UNABLE TO CONNECT", true)) {
             _events.emit(ObdEvent.Error(rawMsg.trim()))
             if (initialized) {
+                lastSentCommand?.let { handleCommandFailure(it) }
                 delay(1000)
                 advanceStateMachine()
             }
@@ -341,12 +400,7 @@ class KmpObdReader(
         val isNoData = rawMsg.contains("NO DATA", true) || rawMsg.contains("?", true)
         if (isNoData) {
             lastSentCommand?.let { cmd ->
-                val failures = (pidFailureCount[cmd] ?: 0) + 1
-                pidFailureCount[cmd] = failures
-                if (failures >= 2) {
-                    unsupportedPids.add(cmd)
-                    rebuildQueue()
-                }
+                handleCommandFailure(cmd)
             }
         }
 
@@ -391,11 +445,20 @@ class KmpObdReader(
             .filter { it.isNotEmpty() && it != "SEARCHING..." && it != "STOPPED" && it != "OK" }
 
         val combinedHex = StringBuilder()
-        lines.forEach { line ->
-            // Видаляємо ВСЕ до двокрапки включно (наприклад, "0130:" або "1:")
+        for (i in lines.indices) {
+            val line = lines[i]
             val dataPart = if (line.contains(":")) line.substringAfter(":") else line
             val hexOnly = dataPart.replace(Regex("[^0-9A-F]"), "")
-            combinedHex.append(hexOnly)
+
+            // Перевіряємо чи поточний рядок є заголовком довжини CAN кадру від ELM327 (наприклад "013").
+            // Заголовок довжини — це короткий гекс-рядок без двокрапки, після якого йде перший кадр з "0:"
+            val nextLine = lines.getOrNull(i + 1)
+            val isLengthHeader = !line.contains(":") && hexOnly.length <= 3 &&
+                nextLine != null && (nextLine.startsWith("0:") || nextLine.contains("0:"))
+
+            if (!isLengthHeader) {
+                combinedHex.append(hexOnly)
+            }
         }
         
         val result = combinedHex.toString().uppercase()
@@ -464,7 +527,10 @@ class KmpObdReader(
             }
         }
 
-        if (tmpmsg.contains("SAE", true) || tmpmsg.contains("ISO", true) || tmpmsg.contains("AUTO", true)) deviceProtocol = tmpmsg
+        if (tmpmsg.contains("SAE", true) || tmpmsg.contains("ISO", true) || tmpmsg.contains("AUTO", true)) {
+            deviceProtocol = tmpmsg
+            checkProtocolForGroupedSupport(tmpmsg)
+        }
     }
 
     private fun checkPids(tmpmsg: String) {
@@ -600,6 +666,7 @@ class KmpObdReader(
             }
         }
 
+        var foundPidCount = 0
         // Multi-PID sequential search
         for (pidHex in requestedPidHexes) {
             val foundIndex = cleanData.indexOf(pidHex, searchFrom)
@@ -625,6 +692,18 @@ class KmpObdReader(
             processPidPayload(pidStr, pidObjs, payload)
             waitingPids[pidStr] = false
             searchFrom = actualDataStart + payload.length
+            foundPidCount++
+        }
+
+        lastSentCommand?.let { lastCmd ->
+            if (isGroupedCommand(lastCmd)) {
+                if (foundPidCount == requestedPidHexes.size) {
+                    groupedCommandFailures = 0
+                } else {
+                    Napier.w("Grouped command $lastCmd requested ${requestedPidHexes.size} PIDs but received $foundPidCount")
+                    handleCommandFailure(lastCmd)
+                }
+            }
         }
     }
 

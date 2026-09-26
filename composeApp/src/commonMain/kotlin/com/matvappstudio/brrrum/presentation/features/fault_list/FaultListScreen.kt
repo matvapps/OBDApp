@@ -1,5 +1,11 @@
 package com.matvappstudio.brrrum.presentation.features.fault_list
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +85,7 @@ import com.matvappstudio.brrrum.presentation.components.SelectionDialog
 import com.matvappstudio.brrrum.presentation.components.SelectionItem
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.FaultActionDialog
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.hasStoredDescription
+import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppBlue
 import com.matvappstudio.brrrum.presentation.theme.AppCardBg
 import com.matvappstudio.brrrum.presentation.theme.AppGray
@@ -304,7 +312,15 @@ fun FaultListContent(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp, start = 16.dp, end = 16.dp)
+                .fillMaxWidth()
+                .height(130.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
+                    )
+                )
+                .padding(horizontal = 16.dp, vertical = 32.dp),
+            contentAlignment = Alignment.Center
         ) {
             if (isConnected) {
                 if (isMultiSelectMode) {
@@ -394,11 +410,31 @@ fun FaultItem(
 
         Column(modifier = Modifier.weight(1f)) {
             val typography = getAppTypography()
-            Text(
-                text = fault.title,
-                style = typography.body1.copy(fontWeight = FontWeight.Bold),
-                color = statusColor
-            )
+            if (fault.title.isBlank()) {
+                val infiniteTransition = rememberInfiniteTransition()
+                val alpha by infiniteTransition.animateFloat(
+                    initialValue = 0.2f,
+                    targetValue = 0.6f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(800, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse
+                    )
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(18.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(AppGray.copy(alpha = alpha))
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+            } else {
+                Text(
+                    text = fault.title,
+                    style = typography.body1.copy(fontWeight = FontWeight.Bold),
+                    color = statusColor
+                )
+            }
             Text(
                 text = fault.code,
                 style = typography.body1,

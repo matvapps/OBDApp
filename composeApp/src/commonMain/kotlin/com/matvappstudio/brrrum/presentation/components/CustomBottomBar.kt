@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -133,10 +134,6 @@ fun CustomBottomBar(
                     close()
                 }
 
-                // Generic shadow (KMP compatible)
-                // For a more complex glow/shadow, we would need expect/actual or a KMP library.
-                // For now, just the main background.
-
                 drawPath(path, color = AppGrayDark)
             },
         contentAlignment = Alignment.BottomCenter
@@ -166,7 +163,7 @@ fun CustomBottomBar(
                                 .clip(CircleShape)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
+                                    indication = ripple(bounded = false)
                                 ) { onNavItemClick(item) },
                             contentAlignment = Alignment.Center
                         ) {
@@ -176,20 +173,6 @@ fun CustomBottomBar(
                                 tint = if (item == BottomNavItem.Diagnostics && (hasFaults || isMilOn)) AppOrange else AppGray,
                                 modifier = Modifier.size(30.dp)
                             )
-
-                            // TODO: is this neccessary?
-//                            if (item == BottomNavItem.Diagnostics && (hasFaults || isMilOn)) {
-//                                Box(
-//                                    modifier = Modifier
-//                                        .align(Alignment.TopEnd)
-//                                        .padding(top = 15.dp, end = 15.dp)
-//                                        .size(10.dp)
-//                                        .background(
-//                                            color = if (isMilOn) AppRed else AppOrange,
-//                                            shape = CircleShape
-//                                        )
-//                                )
-//                            }
                         }
                     }
                 }
@@ -224,7 +207,10 @@ fun CustomBottomBar(
                     }
                     .clip(CircleShape)
                     .background(AppOrangeBrush)
-                    .clickable { onNavItemClick(BottomNavItem.AiAgent) },
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(bounded = false)
+                    ) { onNavItemClick(BottomNavItem.AiAgent) },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -279,7 +265,7 @@ private fun SegmentedCircularProgressBar(
             val startAngle = -90f + index * (sweepAngle + gapDegree) + gapDegree / 2f
             val isIndeterminate = progress < 0f || progress >= 1f
 
-            // Draw track
+            // Track
             drawArc(
                 color = trackColor,
                 startAngle = startAngle,
@@ -288,7 +274,7 @@ private fun SegmentedCircularProgressBar(
                 style = stroke
             )
 
-            // Draw progress
+            // Progress
             if (isIndeterminate) {
                 val subSweep = sweepAngle * 0.3f
                 val currentStart = startAngle + (sweepAngle - subSweep) * indeterminateOffset
@@ -311,4 +297,3 @@ private fun SegmentedCircularProgressBar(
         }
     }
 }
-

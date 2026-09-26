@@ -45,6 +45,7 @@ class ObdSessionManager(
     val activeChartIds = _activeChartIds.asStateFlow()
 
     val connectionState = obdReader.connectionState
+    val vin = obdReader.vin
 
     private val _newPointFlow = MutableSharedFlow<ObdDataPointEntity>(replay = 1, extraBufferCapacity = 64)
     val newPointFlow = _newPointFlow.asSharedFlow()

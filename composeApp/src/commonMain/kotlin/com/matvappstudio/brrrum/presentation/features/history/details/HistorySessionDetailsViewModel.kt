@@ -8,15 +8,13 @@ import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.models.Fault
-import brrrum.composeapp.generated.resources.Res
-import brrrum.composeapp.generated.resources.label_error_prefix
-import org.jetbrains.compose.resources.getString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class HistorySessionDetailsUiState(
     val pidCounts: List<PidCountInfo> = emptyList(),
@@ -65,15 +63,11 @@ class HistorySessionDetailsViewModel(
                 )
             }
 
-            val detailedFaults = sessionFaults.map { sf ->
-                val dictionaryFault = faultsRepository.getFault(sf.code)
-                dictionaryFault?.copy()?.apply { 
-                    status = sf.status
-                    hasFreezeFrame = sf.freezeFrameData != null
-                } ?: Fault(
+            val initialFaults = sessionFaults.map { sf ->
+                Fault(
                     id = 0,
                     code = sf.code,
-                    title = getString(Res.string.label_error_prefix, sf.code),
+                    title = "",
                     titleRu = "",
                     description = "",
                     descriptionRu = "",
@@ -82,7 +76,7 @@ class HistorySessionDetailsViewModel(
                 )
             }
 
-            Quadruple(pidInfos, detailedFaults, sessionFaults, selfTests)
+            Quadruple(pidInfos, initialFaults, sessionFaults, selfTests)
         }.onEach { (infos, faults, sessionFaults, selfTests) ->
             _uiState.update { it.copy(
                 pidCounts = infos, 
@@ -91,6 +85,21 @@ class HistorySessionDetailsViewModel(
                 selfTests = selfTests,
                 isLoading = false
             ) }
+
+            viewModelScope.launch {
+                val codes = sessionFaults.map { it.code }
+                val fetchedFaults = faultsRepository.getFaults(codes)
+                val detailedFaults = fetchedFaults.mapIndexed { index, fault ->
+                    val sf = sessionFaults.getOrNull(index)
+                    fault.copy().apply {
+                        if (sf != null) {
+                            status = sf.status
+                            hasFreezeFrame = sf.freezeFrameData != null
+                        }
+                    }
+                }
+                _uiState.update { it.copy(faults = detailedFaults) }
+            }
         }.launchIn(viewModelScope)
     }
 
@@ -103,7 +112,7 @@ class HistorySessionDetailsViewModel(
 
     fun toggleSelectionMode() {
         _uiState.update { it.copy(
-            isSelectionMode = !it.isSelectionMode,
+            isSelectionMode = !uiState.value.isSelectionMode,
             selectedPids = emptySet()
         ) }
     }

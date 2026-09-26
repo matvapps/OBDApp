@@ -38,7 +38,9 @@ data class ChartCardUi(
 
 data class PidOptionUi(
     val id: String,
-    val title: String
+    val title: String,
+    val subtitle: String? = null,
+    val isSupported: Boolean = false
 )
 
 data class ChartsLiveUiState(

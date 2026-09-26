@@ -67,6 +67,12 @@ class AndroidWifiTransport(
         return dataChannel.tryReceive().getOrNull()
     }
 
+    override fun flush() {
+        while (dataChannel.tryReceive().isSuccess) {
+            // Drain stale responses
+        }
+    }
+
     override fun isConnected(): Boolean {
         return wifiService?.state == WifiService.STATE_CONNECTED
     }

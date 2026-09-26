@@ -82,6 +82,10 @@ kotlin {
             implementation(libs.mxparser)
             implementation(libs.timber)
             implementation("androidx.work:work-runtime-ktx:2.9.1")
+            implementation("androidx.camera:camera-camera2:1.3.4")
+            implementation("androidx.camera:camera-lifecycle:1.3.4")
+            implementation("androidx.camera:camera-view:1.3.4")
+            implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
         }
         
         iosMain.dependencies {

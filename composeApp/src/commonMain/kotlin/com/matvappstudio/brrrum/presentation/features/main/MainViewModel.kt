@@ -193,7 +193,8 @@ class MainViewModel(
 
     fun getPids() {
         viewModelScope.launch {
-            pidsRepository.getPids().collect { pids ->
+            pidsRepository.getPids()
+                .collect { pids ->
                 val pidsMap = withContext(Dispatchers.Default) { pids.associateBy { it.pidCode } }
                 defaultPids.value = pids
                 _allPidsMap.value = pidsMap

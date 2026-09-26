@@ -55,6 +55,7 @@ import com.matvappstudio.brrrum.presentation.theme.AppOrangeBrush
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
+import com.matvappstudio.brrrum.utils.PidUtility
 import com.matvappstudio.brrrum.utils.ScreenOrientation
 import com.matvappstudio.brrrum.utils.SelectionType
 import io.grafima.charts.line.LineAnimationConfig
@@ -163,15 +164,24 @@ fun ChartsLiveScreen(
             }
 
             if (showAddDialog) {
+                val pidItems = uiState.pidOptions.map { opt ->
+                    SelectionItem(
+                        id = opt.id,
+                        title = opt.title,
+                        subtitle = opt.subtitle,
+                        icon = PidUtility.getDeviceIconBy(opt.id)?.let { painterResource(it) },
+                        isSupported = opt.isSupported
+                    )
+                }
                 SelectionBottomSheet(
                     title = stringResource(Res.string.title_choose_sensor),
-                    items = uiState.pidOptions.map { SelectionItem(it.id, it.title) },
+                    items = pidItems,
                     showSearch = true,
                     selectionType = SelectionType.MULTISELECT,
                     maxSelection = 3,
                     onSelected = { selectedItems ->
                         if (selectedItems.isNotEmpty()) {
-                            val title = selectedItems.joinToString(" & ") { it.title }
+                            val title = selectedItems.joinToString(" & ") { it.subtitle.toString() }
                             viewModel.addChart(title, selectedItems.map { it.id })
                         }
                         showAddDialog = false

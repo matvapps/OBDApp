@@ -87,6 +87,7 @@ import com.matvappstudio.brrrum.presentation.base.LocalDialogController
 import com.matvappstudio.brrrum.presentation.components.ActionIconButton
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppCustomSwitch
+import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppSearchableDropdown
 import com.matvappstudio.brrrum.presentation.components.AppStrokeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
@@ -155,7 +156,7 @@ fun AddCarScreen(
                 onDismissRequest = { showExitDialog = false }
             ) {
                 val controller = LocalDialogController.current
-                AppTealButton(
+                AppOrangeButton(
                     text = stringResource(Res.string.btn_ok),
                     onClick = {
                         showExitDialog = false

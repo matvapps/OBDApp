@@ -1,6 +1,7 @@
 package com.matvappstudio.brrrum.presentation.features.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,6 +67,7 @@ import brrrum.composeapp.generated.resources.settings_version
 import brrrum.composeapp.generated.resources.title_optimize_performance
 import brrrum.composeapp.generated.resources.title_save_history
 import brrrum.composeapp.generated.resources.title_settings
+import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.base.LocalDialogController
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
@@ -85,13 +87,15 @@ import com.matvappstudio.brrrum.utils.PlatformUtils
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onPidSetsClick: () -> Unit = {},
-    onSelfTestsClick: () -> Unit = {}
+    onSelfTestsClick: () -> Unit = {},
+    onPreSalePhoto: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -131,6 +135,7 @@ fun SettingsScreen(
         onUnitsClick = { showUnitsDialog = true },
         onPidSetsClick = onPidSetsClick,
         onSelfTestsClick = onSelfTestsClick,
+        onPreSalePhoto = onPreSalePhoto,
         onAutoRunToggle = { checked ->
             if (checked) {
                 showAutoRunConfirm = true
@@ -264,6 +269,7 @@ fun SettingsScreenContent(
     onUnitsClick: () -> Unit = {},
     onPidSetsClick: () -> Unit = {},
     onSelfTestsClick: () -> Unit = {},
+    onPreSalePhoto: () -> Unit = {},
     onAutoRunToggle: (Boolean) -> Unit = {},
     onHistoryToggle: (Boolean) -> Unit = {},
     onOptimizePerformanceToggle: (Boolean) -> Unit = {},
@@ -272,6 +278,9 @@ fun SettingsScreenContent(
     onSupportClick: () -> Unit = {},
     dialogs: @Composable () -> Unit = {}
 ) {
+    val prefs: PrefsRepo = koinInject()
+    var showPresaleChoiceDialog by remember { mutableStateOf(false) }
+
     BaseScreen(
         title = stringResource(Res.string.title_settings),
         onBackClick = onBack,
@@ -311,6 +320,18 @@ fun SettingsScreenContent(
                     title = stringResource(Res.string.settings_pid_sets),
                     showNextIcon = true,
                     onClick = onPidSetsClick
+                )
+                SettingsRow(
+                    iconRes = Res.drawable.ic_units,
+                    title = "Pre-Sale Діагностика",
+                    showNextIcon = true,
+                    onClick = {
+                        if (prefs.hasPresaleSession) {
+                            showPresaleChoiceDialog = true
+                        } else {
+                            onPreSalePhoto()
+                        }
+                    }
                 )
 //                SettingsRow(
 //                    iconRes = Res.drawable.ic_dd_diagnostics,
@@ -368,6 +389,36 @@ fun SettingsScreenContent(
             )
         }
         dialogs()
+
+        if (showPresaleChoiceDialog) {
+            AppAlertDialog(
+                title = "Збережена діагностика",
+                subtitle = "Знайдено незавершений аналіз Pre-Sale. Бажаєте продовжити його чи розпочати новий?",
+                onDismissRequest = { showPresaleChoiceDialog = false }
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    AppTealButton(
+                        text = "Продовжити",
+                        onClick = {
+                            showPresaleChoiceDialog = false
+                            onPreSalePhoto()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    AppOrangeButton(
+                        text = "Новий аналіз",
+                        onClick = {
+                            showPresaleChoiceDialog = false
+                            prefs.clearPresaleSession()
+                            onPreSalePhoto()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
     }
 }
 

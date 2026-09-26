@@ -7,5 +7,5 @@ expect fun rememberShareManager(): ShareManager
 
 interface ShareManager {
     fun shareText(text: String, title: String)
-    fun sharePdf(htmlContent: String, title: String)
+    fun sharePdf(htmlContent: String, title: String, onComplete: (() -> Unit)? = null)
 }

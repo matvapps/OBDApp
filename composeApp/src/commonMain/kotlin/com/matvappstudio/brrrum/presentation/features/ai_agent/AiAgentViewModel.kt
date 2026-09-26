@@ -366,6 +366,9 @@ class AiAgentViewModel(
             supportedPids,
             historyMode = _isHistoryMode.value
         )
+        if (current.id == ChatStepId.INPUT_DATA_SELECTION) {
+            viewModelScope.launch { showInputDataSelection(skipMove = true) }
+        }
     }
 
     fun handleArguments(workflowName: String?, selectedIds: List<String>?, autoStart: Boolean, goToSummary: Boolean = false, sessionId: Long? = null) {
@@ -844,9 +847,12 @@ class AiAgentViewModel(
                 allPids
             }
             val selectionItems = pidsToShow.map { pid ->
+                val pidDimension = pid.getUnitLabel(true)
+                val title = (if (pid.name.isNullOrBlank()) pid.shortName else pid.name) +
+                        (if (pidDimension.isNotBlank()) " ($pidDimension)" else "")
                 SelectionItem(
                     id = pid.pidCode, 
-                    text = pid.name ?: pid.pidCode, 
+                    text = title, 
                     isSupported = _isHistoryMode.value || pid.pidCode in availablePids,
                     iconDrawable = PidUtility.getDeviceIconBy(pid.pidCode)
                 )
