@@ -567,4 +567,7 @@
     <string name="chart_ltft_motion">LTFT в движении</string>
     <string name="chart_misfire_title">Мониторинг пропусков зажигания и УОЗ в движении</string>
     <string name="chart_timing_motion">УОЗ в движении</string>
+    <string name="presale_saved_diagnosis_title">Сохраненная диагностика</string>
+    <string name="presale_saved_diagnosis_subtitle">Найден незавершенный анализ Pre-Sale. Хотите продолжить его или начать новый?</string>
+    <string name="presale_new_analysis">Новый анализ</string>
 </resources>

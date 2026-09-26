@@ -584,4 +584,7 @@
     <string name="chart_ltft_motion">LTFT en movimiento</string>
     <string name="chart_misfire_title">Monitoreo de fallos de encendido en movimiento</string>
     <string name="chart_timing_motion">Avance en movimiento</string>
+    <string name="presale_saved_diagnosis_title">Diagnóstico guardado</string>
+    <string name="presale_saved_diagnosis_subtitle">Se encontró un análisis Pre-Sale sin terminar. ¿Deseas continuar o iniciar uno nuevo?</string>
+    <string name="presale_new_analysis">Nuevo análisis</string>
 </resources>

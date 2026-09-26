@@ -424,7 +424,8 @@ fun AppNavGraph(
                     onConnectClick = { navController.navigate(Screen.Connect.route) },
                     onViewAnalysis = { messageId ->
                         navController.navigate(Screen.AnalysisResult.route + "/$messageId")
-                    }
+                    },
+                    onPreSalePhoto = { navController.navigate(Screen.PreSaleOrchestrator.route) }
                 )
             }
 

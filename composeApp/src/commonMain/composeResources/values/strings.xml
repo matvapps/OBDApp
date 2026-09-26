@@ -637,4 +637,8 @@
     <string name="chart_ltft_motion">LTFT in Motion</string>
     <string name="chart_misfire_title">Misfire &amp; Timing Monitoring in Motion</string>
     <string name="chart_timing_motion">Timing in Motion</string>
+    <string name="pre_sale_analysis">Pre-Sale Analysis</string>
+    <string name="presale_saved_diagnosis_title">Saved Diagnostics</string>
+    <string name="presale_saved_diagnosis_subtitle">An unfinished Pre-Sale analysis was found. Do you want to continue it or start a new one?</string>
+    <string name="presale_new_analysis">New analysis</string>
 </resources>

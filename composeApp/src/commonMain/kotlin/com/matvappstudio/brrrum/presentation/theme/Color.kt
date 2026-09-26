@@ -26,9 +26,12 @@ val BlurBg = Color(0x400C0C0C)
 val AppOrangeGradient = listOf(AppOrange, AppRed)
 val AppTealGradient = listOf(AppTeal, AppTealDark)
 val AppRedGradient = listOf(AppRed, Color(0xFFFF5252))
+
+val AppYellowGradient = listOf(AppYellow, AppOrange)
 val AppGrayGradient = listOf(Color(0xFF9EABA9), Color(0xFF2C3735))
 val AppGrayGradient2 = listOf(Color(0xB02C3735), Color(0xFF2C3735))
 
+val AppYellowBrush = Brush.linearGradient(AppYellowGradient)
 val AppOrangeBrush = Brush.linearGradient(AppOrangeGradient)
 val AppTealBrush = Brush.linearGradient(AppTealGradient)
 val AppRedBrush = Brush.linearGradient(AppRedGradient)

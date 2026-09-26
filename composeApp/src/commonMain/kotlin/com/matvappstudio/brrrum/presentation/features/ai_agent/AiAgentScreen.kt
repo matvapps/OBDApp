@@ -93,6 +93,7 @@ import brrrum.composeapp.generated.resources.btn_analyze_history_data
 import brrrum.composeapp.generated.resources.btn_back
 import brrrum.composeapp.generated.resources.btn_confirm
 import brrrum.composeapp.generated.resources.btn_connect
+import brrrum.composeapp.generated.resources.btn_continue_analysis
 import brrrum.composeapp.generated.resources.btn_start_analysis
 import brrrum.composeapp.generated.resources.btn_start_over
 import brrrum.composeapp.generated.resources.btn_try_again
@@ -108,10 +109,15 @@ import brrrum.composeapp.generated.resources.label_analysis
 import brrrum.composeapp.generated.resources.label_analysis_summary
 import brrrum.composeapp.generated.resources.no_data_available
 import brrrum.composeapp.generated.resources.nothing_selected
+import brrrum.composeapp.generated.resources.pre_sale_analysis
+import brrrum.composeapp.generated.resources.presale_new_analysis
+import brrrum.composeapp.generated.resources.presale_saved_diagnosis_subtitle
+import brrrum.composeapp.generated.resources.presale_saved_diagnosis_title
 import brrrum.composeapp.generated.resources.search_hint
 import brrrum.composeapp.generated.resources.selected_prefix
 import brrrum.composeapp.generated.resources.title_ai_agent
 import brrrum.composeapp.generated.resources.waiting_status
+import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.ChatMessage
 import com.matvappstudio.brrrum.domain.model.ChatOption
@@ -121,6 +127,8 @@ import com.matvappstudio.brrrum.domain.model.ChatUiType
 import com.matvappstudio.brrrum.domain.model.MessageSender
 import com.matvappstudio.brrrum.domain.model.MessageStatus
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
+import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
+import com.matvappstudio.brrrum.presentation.components.AppButton
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.components.AppTextField
@@ -131,6 +139,7 @@ import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTealBrush
+import com.matvappstudio.brrrum.presentation.theme.AppYellowBrush
 import com.matvappstudio.brrrum.utils.KmpBackHandler
 import com.matvappstudio.brrrum.utils.ResourceMapper
 import com.matvappstudio.brrrum.utils.ToastManager
@@ -140,6 +149,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import kotlin.math.abs
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -154,7 +164,8 @@ fun AiAgentScreen(
     scrollMessageId: Long? = null,
     onBack: () -> Unit,
     onConnectClick: () -> Unit,
-    onViewAnalysis: (Long) -> Unit
+    onViewAnalysis: (Long) -> Unit,
+    onPreSalePhoto: () -> Unit = {}
 ) {
     val messages by viewModel.chatMessages.collectAsState()
     
@@ -258,6 +269,7 @@ fun AiAgentScreen(
                             scaffoldState = scaffoldState,
                             scope = scope,
                             onConnectClick = onConnectClick,
+                            onPreSalePhoto = onPreSalePhoto,
                             onContentHeightChanged = { sheetContentHeightPx = it }
                         )
                     }
@@ -710,11 +722,14 @@ fun AiAgentOptionsSheet(
     scaffoldState: BottomSheetScaffoldState,
     scope: CoroutineScope,
     onConnectClick: () -> Unit,
+    onPreSalePhoto: () -> Unit,
     onContentHeightChanged: (Int) -> Unit
 ) {
     val density = LocalDensity.current
     val typography = MaterialTheme.typography
     val isHistoryMode by viewModel.isHistoryMode.collectAsState()
+    val prefs: PrefsRepo = koinInject()
+    var showPresaleChoiceDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -830,9 +845,59 @@ fun AiAgentOptionsSheet(
                     enabled = actionsEnabled,
                     modifier = Modifier.fillMaxWidth().height(44.dp)
                 )
+
                 Spacer(modifier = Modifier.height(12.dp))
+
+                AppButton(
+                    text = stringResource(Res.string.pre_sale_analysis),
+                    onClick = {
+                        if (prefs.hasPresaleSession) {
+                            showPresaleChoiceDialog = true
+                        } else {
+                            onPreSalePhoto()
+                        }
+                    },
+                    enabled = actionsEnabled,
+                    backgroundBrush = AppYellowBrush,
+                    modifier = Modifier.fillMaxWidth().height(44.dp)
+                )
+
+                if (showPresaleChoiceDialog) {
+                    AppAlertDialog(
+                        title = stringResource(Res.string.presale_saved_diagnosis_title),
+                        subtitle = stringResource(Res.string.presale_saved_diagnosis_subtitle),
+                        onDismissRequest = { showPresaleChoiceDialog = false }
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            AppTealButton(
+                                text = stringResource(Res.string.btn_continue_analysis),
+                                onClick = {
+                                    showPresaleChoiceDialog = false
+                                    onPreSalePhoto()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            AppOrangeButton(
+                                text = stringResource(Res.string.presale_new_analysis),
+                                onClick = {
+                                    showPresaleChoiceDialog = false
+                                    prefs.clearPresaleSession()
+                                    onPreSalePhoto()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+
                 val hasHistory by viewModel.hasHistory.collectAsState()
                 val noHistoryText = stringResource(Res.string.history_no_data)
+
                 AppTealButton(
                     text = stringResource(Res.string.btn_analyze_history_data),
                     onClick = {

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.matvappstudio.brrrum.presentation.theme.AppDisabledBrush
@@ -35,126 +36,45 @@ import com.matvappstudio.brrrum.presentation.theme.AppTheme
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
 
 @Composable
-fun AppTealButton(
-    text: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    AppTheme {
-        val shape = RoundedCornerShape(19.dp)
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(shape)
-                .background(if (enabled) AppTealBrush else AppDisabledBrush)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(color = Color.Black),
-                    enabled = enabled,
-                    onClick = onClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-                Text(
-                    text = text,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = Montserrat,
-                    fontSize = 14.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun AppOrangeButton(
-    text: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    AppTheme {
-        val shape = RoundedCornerShape(19.dp)
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(shape)
-                .background(if (enabled) AppOrangeBrush else AppDisabledBrush)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(color = Color.Black),
-                    enabled = enabled,
-                    onClick = onClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-                Text(
-                    text = text,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = Montserrat,
-                    fontSize = 14.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun AppGrayButton(
+fun AppButton(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
     textColor: Color = Color.White,
+    backgroundBrush: Brush? = null,
+    backgroundColor: Color? = null,
+    borderBrush: Brush? = null,
+    borderWidth: Dp = 0.dp,
+    rippleColor: Color = Color.White,
     onClick: () -> Unit
 ) {
     AppTheme {
         val shape = RoundedCornerShape(19.dp)
+        var boxModifier = modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(shape)
+
+        if (backgroundBrush != null) {
+            boxModifier = boxModifier.background(backgroundBrush)
+        } else if (backgroundColor != null) {
+            boxModifier = boxModifier.background(backgroundColor)
+        }
+
+        if (borderBrush != null && borderWidth > 0.dp) {
+            boxModifier = boxModifier.border(borderWidth, borderBrush, shape)
+        }
+
+        boxModifier = boxModifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = ripple(color = rippleColor),
+            enabled = enabled,
+            onClick = onClick
+        )
+
         Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(shape)
-                .background(AppGrayDark)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(color = Color.White),
-                    enabled = enabled,
-                    onClick = onClick
-                ),
+            modifier = boxModifier,
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -180,6 +100,65 @@ fun AppGrayButton(
             }
         }
     }
+}
+
+@Composable
+fun AppTealButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    AppButton(
+        text = text,
+        modifier = modifier,
+        icon = icon,
+        enabled = enabled,
+        backgroundBrush = if (enabled) AppTealBrush else AppDisabledBrush,
+        rippleColor = Color.Black,
+        onClick = onClick
+    )
+}
+
+@Composable
+fun AppOrangeButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    AppButton(
+        text = text,
+        modifier = modifier,
+        icon = icon,
+        enabled = enabled,
+        backgroundBrush = if (enabled) AppOrangeBrush else AppDisabledBrush,
+        rippleColor = Color.Black,
+        onClick = onClick
+    )
+}
+
+@Composable
+fun AppGrayButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    textColor: Color = Color.White,
+    onClick: () -> Unit
+) {
+    AppButton(
+        text = text,
+        modifier = modifier,
+        icon = icon,
+        enabled = enabled,
+        textColor = textColor,
+        backgroundColor = AppGrayDark,
+        rippleColor = Color.White,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -192,43 +171,15 @@ fun AppStrokeButton(
     textColor: Color = Color.White,
     onClick: () -> Unit
 ) {
-    AppTheme {
-        val shape = RoundedCornerShape(19.dp)
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(shape)
-                .border(1.dp, brush, shape)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(color = Color.White),
-                    enabled = enabled,
-                    onClick = onClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-                Text(
-                    text = text,
-                    color = textColor,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = Montserrat,
-                    fontSize = 14.sp
-                )
-            }
-        }
-    }
+    AppButton(
+        text = text,
+        modifier = modifier,
+        icon = icon,
+        enabled = enabled,
+        textColor = textColor,
+        borderBrush = brush,
+        borderWidth = 1.dp,
+        rippleColor = Color.White,
+        onClick = onClick
+    )
 }

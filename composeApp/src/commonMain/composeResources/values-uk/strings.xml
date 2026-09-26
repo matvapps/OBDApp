@@ -593,4 +593,7 @@
     <string name="chart_ltft_motion">LTFT в русі</string>
     <string name="chart_misfire_title">Моніторинг Пропусків Запалювання Та УОЗ В Русі</string>
     <string name="chart_timing_motion">УОЗ в русі</string>
+    <string name="presale_saved_diagnosis_title">Збережена діагностика</string>
+    <string name="presale_saved_diagnosis_subtitle">Знайдено незавершений аналіз Pre-Sale. Бажаєте продовжити його чи розпочати новий?</string>
+    <string name="presale_new_analysis">Новий аналіз</string>
 </resources>
