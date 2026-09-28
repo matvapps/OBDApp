@@ -51,6 +51,9 @@ data class VinReportData(
     val brand: String? = null,
     val model: String? = null,
     val year: String? = null,
+    val fuelType: String? = null,
+    val engineCapacity: String? = null,
+    val power: String? = null,
     val specs: Map<String, String> = emptyMap()
 )
 

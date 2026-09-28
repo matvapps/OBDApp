@@ -2,6 +2,8 @@ package com.matvappstudio.brrrum.di
 
 import androidx.room.Room
 import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.matvappstudio.brrrum.data.local.db.AppDatabase
 import com.matvappstudio.brrrum.data.local.db.ObdDatabase
@@ -64,10 +66,15 @@ actual fun platformModule(): Module = module {
                     "`rawRecord` TEXT NOT NULL, `timestamp` INTEGER NOT NULL)"
             )
         }
+        val analysisSessionMigration = object : Migration(28, 29) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE chat_messages ADD COLUMN analysisSessionId INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         Room.databaseBuilder<AppDatabase>(
             name = path
         ).setDriver(BundledSQLiteDriver())
-         .addMigrations(selfTestsMigration)
+         .addMigrations(selfTestsMigration, analysisSessionMigration)
          .fallbackToDestructiveMigration(true)
          .build()
     }

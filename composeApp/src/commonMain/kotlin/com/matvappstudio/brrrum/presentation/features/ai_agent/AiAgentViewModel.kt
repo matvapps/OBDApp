@@ -4,19 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ai_agent_analysis_error
-import brrrum.composeapp.generated.resources.ai_agent_analysis_interrupted
 import brrrum.composeapp.generated.resources.ai_agent_analysis_stopped
 import brrrum.composeapp.generated.resources.ai_agent_connection_lost
 import brrrum.composeapp.generated.resources.ai_agent_dtc_none_found
 import brrrum.composeapp.generated.resources.ai_agent_dtc_none_found_short
-import brrrum.composeapp.generated.resources.analysis_summary_all_sensors
 import brrrum.composeapp.generated.resources.analysis_summary_dtc_codes
 import brrrum.composeapp.generated.resources.analysis_summary_pids
-import brrrum.composeapp.generated.resources.analysis_summary_with_time
-import brrrum.composeapp.generated.resources.btn_start_over
 import brrrum.composeapp.generated.resources.car_label_default
-import brrrum.composeapp.generated.resources.duration_min_format
-import brrrum.composeapp.generated.resources.duration_sec_format
 import brrrum.composeapp.generated.resources.ic_dvig
 import brrrum.composeapp.generated.resources.ic_electro
 import brrrum.composeapp.generated.resources.ic_kuzov
@@ -25,8 +19,6 @@ import brrrum.composeapp.generated.resources.ic_zaglush
 import brrrum.composeapp.generated.resources.label_at_date
 import brrrum.composeapp.generated.resources.label_chosen_car
 import brrrum.composeapp.generated.resources.label_for_pids
-import brrrum.composeapp.generated.resources.label_freeze_frame_included
-import brrrum.composeapp.generated.resources.label_history
 import brrrum.composeapp.generated.resources.label_start_analysis
 import brrrum.composeapp.generated.resources.label_with_dtc
 import brrrum.composeapp.generated.resources.label_with_time
@@ -53,6 +45,8 @@ import com.matvappstudio.brrrum.domain.repository.HistoryRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
+import com.matvappstudio.brrrum.presentation.features.ai_agent.helpers.AiAgentHistoryRestorer
+import com.matvappstudio.brrrum.presentation.features.ai_agent.helpers.AiAgentSummaryFormatter
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.VinReportData
 import com.matvappstudio.brrrum.utils.DateTimeUtils
 import com.matvappstudio.brrrum.utils.PidUtility
@@ -74,6 +68,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.getString
 
 class AiAgentViewModel(
@@ -134,6 +129,9 @@ class AiAgentViewModel(
     private val stepStack = mutableListOf<ChatStepId>()
     private var isTransitioningStep = false
     private var isAnalysisStarted = false
+    private var isEngineStartHandled = false
+    private var isTempWarmupHandled = false
+    private var currentAnalysisSessionId: Long = PlatformUtils.currentTimeMillis()
 
     private val detectedFaults = mutableSetOf<String>()
     private val faultsMutex = Mutex()
@@ -157,11 +155,15 @@ class AiAgentViewModel(
 
     fun onVinScanned(data: VinReportData) {
         viewModelScope.launch {
+            val jsonString = Json.encodeToString(VinReportData.serializer(), data)
             val details = buildString {
                 append("VIN: ").append(data.vin)
                 if (!data.brand.isNullOrBlank()) append("\nMake: ").append(data.brand)
                 if (!data.model.isNullOrBlank()) append("\nModel: ").append(data.model)
                 if (!data.year.isNullOrBlank()) append("\nYear: ").append(data.year)
+                if (!data.fuelType.isNullOrBlank()) append("\nFuel: ").append(data.fuelType)
+                if (!data.engineCapacity.isNullOrBlank()) append("\nEngine: ").append(data.engineCapacity)
+                if (!data.power.isNullOrBlank()) append("\nPower: ").append(data.power)
             }
             insertMessage(
                 ChatMessage(
@@ -169,9 +171,12 @@ class AiAgentViewModel(
                     status = MessageStatus.COMPLETED,
                     analysisType = AnalysisWorkflow.VIN,
                     text = details,
-                    stepId = ChatStepId.LIST_ANALYSIS
+                    fullAnalysis = jsonString,
+                    stepId = null
                 )
             )
+            resetWorkflow()
+            moveToStep(ChatStepId.LIST_ANALYSIS)
         }
     }
 
@@ -264,14 +269,16 @@ class AiAgentViewModel(
                         if (pidCode == "010C") {
                             _liveRpm.value = numVal
                             Napier.d("AiAgentViewModel: OBD RPM received: $numVal, currentStep = $currentStepId")
-                            if (currentStepId == ChatStepId.START_ENGINE && numVal > 450f) {
+                            if (currentStepId == ChatStepId.START_ENGINE && numVal > 450f && !isEngineStartHandled) {
+                                isEngineStartHandled = true
                                 Napier.i("AiAgentViewModel: Engine start detected ($numVal RPM)! Moving to next step.")
                                 viewModelScope.launch { moveToNextStep() }
                             }
                         } else if (pidCode == "0105") {
                             _liveCoolantTemp.value = numVal
                             Napier.d("AiAgentViewModel: OBD Temp received: $numVal, currentStep = $currentStepId")
-                            if (currentStepId == ChatStepId.WAIT_FOR_TEMP && numVal >= 70f) {
+                            if (currentStepId == ChatStepId.WAIT_FOR_TEMP && numVal >= 70f && !isTempWarmupHandled) {
+                                isTempWarmupHandled = true
                                 Napier.i("AiAgentViewModel: Engine warmed up ($numVal°C)! Moving to next step.")
                                 viewModelScope.launch { moveToNextStep() }
                             }
@@ -489,7 +496,7 @@ class AiAgentViewModel(
                             val displayIds = if (workflow.requiresDtc) {
                                 selectedIds.joinToString(", ")
                             } else {
-                                formatPidNames(selectedIds)
+                                AiAgentSummaryFormatter.formatPidNames(selectedIds, pidsRepo)
                             }
                             val selectionText = if (workflow.requiresDtc) {
                                 getString(Res.string.label_with_dtc, displayIds)
@@ -516,173 +523,36 @@ class AiAgentViewModel(
         }
     }
 
+    private val historyRestorer by lazy {
+        AiAgentHistoryRestorer(chatDao, decisionTree, obdReader)
+    }
+
     private suspend fun restoreWorkflowFromMessages(messages: List<ChatMessage>) {
-        if (messages.isEmpty()) {
-            moveToStep(ChatStepId.LIST_ANALYSIS)
-            return
-        }
-
-        val latestAnalysis = messages.firstOrNull {
-            it.sender == MessageSender.AGENT && it.analysisType != null
-        }
-        if (latestAnalysis != null && (latestAnalysis.status == MessageStatus.COMPLETED || latestAnalysis.status == MessageStatus.FAILED)) {
-            // An analysis in this session has already finished. Do not restore setup forms.
-            resetWorkflow()
-            moveToStep(ChatStepId.LIST_ANALYSIS)
-            return
-        }
-
-        val interrupted = messages.firstOrNull {
-            it.sender == MessageSender.AGENT &&
-                it.status == MessageStatus.ANALYZING &&
-                it.analysisType != null
-        }
-        if (interrupted != null) {
-            // An analysis has already been submitted. It must not restore the
-            // setup form when the user re-enters the agent.
-            resetWorkflow()
-            moveToStep(ChatStepId.LIST_ANALYSIS)
-            return
-        }
-
-        val latestResetOrAnalysisTimestamp = messages.firstOrNull {
-            (it.sender == MessageSender.USER && it.optionId == "btn_start_over") ||
-                (it.sender == MessageSender.AGENT && it.analysisType != null)
-        }?.timestamp
-
-        reconstructWorkflowContext(messages)
-        val latestPrompt = messages.firstOrNull {
-            it.sender == MessageSender.AGENT &&
-                it.status == MessageStatus.SENT &&
-                it.stepId != null &&
-                (latestResetOrAnalysisTimestamp == null ||
-                    it.timestamp > latestResetOrAnalysisTimestamp)
-        }
-        if (latestPrompt != null && latestPrompt.stepId != ChatStepId.LIST_ANALYSIS) {
-            restoreStep(latestPrompt)
-        } else {
-            resetWorkflow()
-            moveToStep(ChatStepId.LIST_ANALYSIS)
-        }
-    }
-
-    private suspend fun reconstructWorkflowContext(
-        messages: List<ChatMessage>,
-        stopAtMessageId: Long? = null
-    ) {
-        val chronological = messages.asReversed()
-        val stopIndex = chronological.indexOfLast {
-            (it.sender == MessageSender.USER && (it.optionId == "btn_start_over" || it.optionId?.startsWith("analysis_") == true)) ||
-                (it.sender == MessageSender.AGENT &&
-                    it.analysisType != null &&
-                    it.id != stopAtMessageId)
-        }
-        val sessionMessages = chronological.drop(stopIndex + 1)
-
-        Napier.d("AiAgentViewModel: Reconstructing context from ${sessionMessages.size} messages")
-
-        sessionMessages.forEach { msg ->
-            // Restore workflow from message if present (saved in Agent messages)
-            msg.analysisType?.let { 
-                currentWorkflow = it
-                if (currentInterval == null) currentInterval = it.interval
-            }
-
-            // Restore from option selection (user clicked a button)
-            if (msg.optionId?.startsWith("analysis_") == true) {
-                currentWorkflow = AnalysisWorkflow.fromId(msg.optionId.removePrefix("analysis_"))
-                currentInterval = currentWorkflow?.interval
-            }
-
-            // Restore selections
-            when (msg.stepId) {
-                ChatStepId.DTC_SELECTION -> selectedDtcs = msg.selectedIds ?: emptyList()
-                ChatStepId.INPUT_DATA_SELECTION -> selectedPids = msg.selectedIds ?: emptyList()
-                ChatStepId.ANALYSIS_DURATION -> {
-                    msg.optionId?.let { optId ->
-                        AnalysisInterval.fromId(optId)?.let { currentInterval = it }
-                    }
+        historyRestorer.restoreWorkflowFromMessages(
+            messages = messages,
+            onSetStep = { _currentStep.value = it },
+            onResetWorkflow = { resetWorkflow() },
+            onUpdateContext = { ctx ->
+                if (ctx.workflow != null) currentWorkflow = ctx.workflow
+                if (ctx.interval != null) currentInterval = ctx.interval
+                if (ctx.selectedPids.isNotEmpty()) selectedPids = ctx.selectedPids
+                if (ctx.selectedDtcs.isNotEmpty()) selectedDtcs = ctx.selectedDtcs
+                if (currentWorkflow != null) {
+                    viewModelScope.launch { updateAnalysisSummary() }
                 }
-                ChatStepId.LIST_ANALYSIS -> {
-                    if (msg.status == MessageStatus.ANALYZING && msg.analysisType != null) {
-                        currentWorkflow = msg.analysisType
-                        if (msg.analysisType.requiresDtc) {
-                            selectedDtcs = msg.selectedIds.orEmpty()
-                        } else {
-                            selectedPids = msg.selectedIds.orEmpty()
-                        }
-                    }
-                }
-                else -> {}
-            }
-        }
-
-        if (currentWorkflow != null) {
-            updateAnalysisSummary()
-        }
-    }
-
-    private fun restoreInterruptedAnalysis(message: ChatMessage) {
-        currentWorkflow = message.analysisType
-        if (message.analysisType?.requiresDtc == true) {
-            selectedDtcs = message.selectedIds.orEmpty()
-        } else {
-            selectedPids = message.selectedIds.orEmpty()
-        }
-        currentInterval = message.analysisType?.interval
-        _currentStep.value = decisionTree.getStep(ChatStepId.INTERRUPTED_ANALYSIS)
-        _isBackVisible.value = false
-        viewModelScope.launch {
-            val messages = chatDao.getAllMessages().first()
-            val hasPrompt = messages.any {
-                it.sender == MessageSender.AGENT &&
-                    it.status == MessageStatus.SENT &&
-                    it.stepId == ChatStepId.INTERRUPTED_ANALYSIS
-            }
-            if (!hasPrompt) {
-                insertMessage(
-                    ChatMessage(
-                        sender = MessageSender.AGENT,
-                        resId = Res.string.ai_agent_analysis_interrupted,
-                        stepId = ChatStepId.INTERRUPTED_ANALYSIS,
-                        analysisType = message.analysisType
-                    )
-                )
-            }
-        }
-    }
-
-    private fun restoreStep(lastMessage: ChatMessage) {
-        if (lastMessage.status == MessageStatus.ANALYZING) {
-            restoreInterruptedAnalysis(lastMessage)
-            return
-        }
-
-        val stepId = lastMessage.stepId
-        if (lastMessage.sender == MessageSender.AGENT && stepId != null) {
-            _currentStep.value = decisionTree.getStep(
-                stepId, 
-                currentWorkflow?.availableIntervals ?: emptyList(),
-                obdReader.getSupportedPidCommands()
-            )
-            
-            // Trigger data loading for specific steps
-            when (stepId) {
-                ChatStepId.DTC_SELECTION -> showDtcSelection(skipMove = true)
-                ChatStepId.INPUT_DATA_SELECTION -> viewModelScope.launch { showInputDataSelection(skipMove = true) }
-                else -> {}
-            }
-            return
-        }
-        
-        _currentStep.value = decisionTree.getStep(
-            ChatStepId.LIST_ANALYSIS,
-            supportedPids = obdReader.getSupportedPidCommands()
+            },
+            onShowDtcSelection = { showDtcSelection(skipMove = true) },
+            onShowInputDataSelection = { viewModelScope.launch { showInputDataSelection(skipMove = true) } },
+            onInsertMessage = { msg -> insertMessage(msg) }
         )
     }
 
     fun onOptionSelected(option: ChatOption) {
         if (_isSubmitting.value) return
+        if (option.id == "btn_start_over") {
+            startOver()
+            return
+        }
         Napier.d("AiAgent: Option selected: ${option.id} (${option.text})")
         _isSubmitting.value = true
         viewModelScope.launch {
@@ -700,13 +570,24 @@ class AiAgentViewModel(
                     ChatStepId.ANALYSIS_DURATION -> getString(Res.string.label_with_time, optionText)
                     else -> optionText
                 }
-                insertMessage(ChatMessage(
-                    sender = MessageSender.USER, 
-                    text = userText,
-                    resId = if (userText == optionText) option.textRes else null,
-                    optionId = option.id,
-                    stepId = stepId
-                ))
+                val shouldInsertUserMessage = when (stepId) {
+                    ChatStepId.PREPARE_TO_DRIVE,
+                    ChatStepId.VIN_SCAN_PROMPT,
+                    ChatStepId.START_ENGINE,
+                    ChatStepId.WAIT_FOR_TEMP,
+                    ChatStepId.ASK_ADD_DTC,
+                    ChatStepId.ASK_ADD_FREEZE_FRAME -> false
+                    else -> true
+                }
+                if (shouldInsertUserMessage) {
+                    insertMessage(ChatMessage(
+                        sender = MessageSender.USER, 
+                        text = userText,
+                        resId = if (userText == optionText) option.textRes else null,
+                        optionId = option.id,
+                        stepId = stepId
+                    ))
+                }
 
             if (option.id == "btn_continue_analysis") {
                 continueInterruptedAnalysis()
@@ -902,7 +783,7 @@ class AiAgentViewModel(
                 text = if (currentStepId == ChatStepId.DTC_SELECTION) {
                     getString(Res.string.label_with_dtc, normalizedIds.joinToString(", "))
                 } else {
-                    getString(Res.string.label_for_pids, formatPidNames(normalizedIds))
+                    getString(Res.string.label_for_pids, AiAgentSummaryFormatter.formatPidNames(normalizedIds, pidsRepo))
                 },
                 selectedIds = normalizedIds,
                 stepId = currentStepId
@@ -949,7 +830,7 @@ class AiAgentViewModel(
                 }
             } else {
                 Napier.d("AiAgentViewModel: Queue is empty. isAnalysisStarted = $isAnalysisStarted, currentWorkflow = $currentWorkflow")
-                if (isAnalysisStarted || _currentStep.value?.id == ChatStepId.CONFIRM_ANALYSIS) return
+                if (isAnalysisStarted || _currentStep.value?.id == ChatStepId.CONFIRM_ANALYSIS || currentWorkflow == AnalysisWorkflow.VIN) return
                 val workflow = currentWorkflow
                 Napier.d("AiAgentViewModel: workflow = $workflow, isLocal = ${workflow?.isLocalAnalysis()}")
                 moveToStep(ChatStepId.CONFIRM_ANALYSIS)
@@ -1007,8 +888,14 @@ class AiAgentViewModel(
         addPrompt: Boolean = true
     ) {
         when (stepId) {
-            ChatStepId.START_ENGINE -> obdReader.setDynamicPids(listOf("010C"))
-            ChatStepId.WAIT_FOR_TEMP -> obdReader.setDynamicPids(listOf("0105"))
+            ChatStepId.START_ENGINE -> {
+                isEngineStartHandled = false
+                obdReader.setDynamicPids(listOf("010C"))
+            }
+            ChatStepId.WAIT_FOR_TEMP -> {
+                isTempWarmupHandled = false
+                obdReader.setDynamicPids(listOf("0105"))
+            }
             else -> obdReader.setDynamicPids(emptyList())
         }
 
@@ -1033,7 +920,16 @@ class AiAgentViewModel(
         _isBackVisible.value = stepStack.isNotEmpty() || _isHistoryMode.value
         _currentStep.value = step
 
-        if (stepId == ChatStepId.LIST_ANALYSIS) return
+        val skipPromptSteps = setOf(
+            ChatStepId.LIST_ANALYSIS,
+            ChatStepId.CAR_SELECTION,
+            ChatStepId.SESSION_SELECTION,
+            ChatStepId.ANALYSIS_DURATION,
+            ChatStepId.DTC_SELECTION,
+            ChatStepId.INPUT_DATA_SELECTION,
+            ChatStepId.DTC_FETCHING
+        )
+        if (skipPromptSteps.contains(stepId)) return
 
         if (!addPrompt) return
 
@@ -1071,12 +967,11 @@ class AiAgentViewModel(
         }
         if (messageRes == null && fallbackText.isBlank()) return
 
-        val existingPrompt = chatDao.getAllMessages().first().firstOrNull {
-            it.sender == MessageSender.AGENT &&
-                it.status == MessageStatus.SENT &&
-                it.stepId == stepId &&
-                it.resId?.key == messageRes?.key &&
-                (messageRes != null || it.text == fallbackText)
+        val messagesInCurrentFlow = chatDao.getAllMessages().first().takeWhile { 
+            it.stepId != ChatStepId.LIST_ANALYSIS && it.optionId != "btn_start_over"
+        }
+        val existingPrompt = messagesInCurrentFlow.firstOrNull {
+            it.sender == MessageSender.AGENT && it.stepId == stepId
         }
         if (existingPrompt != null) return
 
@@ -1094,6 +989,8 @@ class AiAgentViewModel(
     private fun resetWorkflow() {
         obdReader.setDynamicPids(emptyList())
         isAnalysisStarted = false
+        isEngineStartHandled = false
+        isTempWarmupHandled = false
         currentWorkflow = null
         currentInterval = null
         selectedPids = emptyList()
@@ -1151,15 +1048,20 @@ class AiAgentViewModel(
     fun startOver() {
         if (_isSubmitting.value) return
         viewModelScope.launch {
-//            chatDao.clearHistory()
-            resetWorkflow()
+            val activeMsg = chatMessages.value.find { it.status == MessageStatus.ANALYZING }
+            if (activeMsg != null) {
+                stopAnalysis(activeMsg.id)
+            }
+            currentAnalysisSessionId = PlatformUtils.currentTimeMillis()
             insertMessage(
                 ChatMessage(
-                    sender = MessageSender.USER,
-                    text = getString(Res.string.btn_start_over),
-                    optionId = "btn_start_over"
+                    sender = MessageSender.SYSTEM,
+                    text = "Start over",
+                    status = MessageStatus.COMPLETED,
+                    analysisSessionId = currentAnalysisSessionId
                 )
             )
+            resetWorkflow()
             moveToStep(ChatStepId.LIST_ANALYSIS)
         }
     }
@@ -1169,67 +1071,15 @@ class AiAgentViewModel(
     }
 
     private suspend fun updateAnalysisSummary() {
-        val workflow = currentWorkflow ?: AnalysisWorkflow.DTC
-        val title = (if (_isHistoryMode.value) getString(Res.string.label_history) else "") + getString(workflow.titleRes)
-
-        val sb = StringBuilder()
-        val analysisLabel = "Analysis"
-        sb.append("$analysisLabel: $title\n")
-
-        if (workflow != AnalysisWorkflow.DTC) {
-            val sensorLabel = getString(Res.string.analysis_summary_pids)
-            val pidsToDisplay = if (selectedPids.isNotEmpty()) selectedPids else workflow.requiredPids
-            val params = if ((workflow == AnalysisWorkflow.FULL || pidsToDisplay.isEmpty()) && selectedPids.isEmpty()) {
-                getString(Res.string.analysis_summary_all_sensors)
-            } else {
-                formatPidNames(pidsToDisplay)
-            }
-            sb.append("$sensorLabel: $params\n")
-            
-            val currentInt = currentInterval
-            val timeStr = if (_isHistoryMode.value) "" else if (currentInt != null && currentInt != AnalysisInterval.IMMEDIATELY) {
-                getDurationText(currentInt)
-            } else if (workflow.interval != AnalysisInterval.IMMEDIATELY) {
-                getDurationText(workflow.interval)
-            } else ""
-            
-            if (timeStr.isNotEmpty()) {
-                sb.append(getString(Res.string.analysis_summary_with_time, timeStr) + "\n")
-            }
-        }
-
-        if (workflow == AnalysisWorkflow.DTC || selectedDtcs.isNotEmpty()) {
-            val dtcLabel = getString(Res.string.analysis_summary_dtc_codes)
-            val dtcs = if (selectedDtcs.isNotEmpty()) selectedDtcs.joinToString(", ") else getString(Res.string.analysis_summary_all_sensors)
-            sb.append("$dtcLabel: $dtcs\n")
-            if (addFreezeDataRequested) {
-                sb.append(getString(Res.string.label_freeze_frame_included) + "\n")
-            }
-        }
-
-        _analysisSummary.value = sb.toString().trim()
-    }
-
-    private suspend fun formatPidNames(pidIds: List<String>): String {
-        val pidMap = pidsRepo.getPids().first().associateBy { it.pidCode }
-        return pidIds.joinToString(", ") { pidId ->
-            val normalizedId = if (pidId.length == 2) "01$pidId" else pidId
-            val pid = pidMap[normalizedId] ?: pidMap[pidId]
-            pid?.shortName?.takeIf { it.isNotBlank() }
-                ?: pid?.name?.takeIf { it.isNotBlank() }
-                ?: pidId
-        }
-    }
-
-
-
-    private suspend fun getDurationText(interval: AnalysisInterval): String {
-        val seconds = interval.toMillis() / 1000
-        return if (seconds >= 60) {
-            getString(Res.string.duration_min_format, (seconds / 60).toInt())
-        } else {
-            getString(Res.string.duration_sec_format, seconds.toInt())
-        }
+        _analysisSummary.value = AiAgentSummaryFormatter.formatSummary(
+            workflow = currentWorkflow,
+            selectedPids = selectedPids,
+            selectedDtcs = selectedDtcs,
+            currentInterval = currentInterval,
+            isHistoryMode = _isHistoryMode.value,
+            addFreezeDataRequested = addFreezeDataRequested,
+            pidsRepo = pidsRepo
+        )
     }
 
     fun startConfirmedAnalysis(fromInternal: Boolean = false) {
@@ -1370,6 +1220,34 @@ class AiAgentViewModel(
             return 0L
         }
 
+        if (message.sender == MessageSender.AGENT) {
+//            val recentMessages = chatDao.getAllMessages().first().take(1)
+            val isDuplicate = false
+//            recentMessages.any { existing ->
+//                existing.sender == MessageSender.AGENT && (
+//                    (message.stepId != null && existing.stepId == message.stepId) //||
+////                    (message.resId != null && existing.resId == message.resId) //||
+//                    /*(message.analysisType != null && existing.analysisType == message.analysisType && existing.status == message.status) ||*/
+////                    (message.text.isNotBlank() && existing.text == message.text && (PlatformUtils.currentTimeMillis() - existing.timestamp < 5000))
+//                )
+//            }
+//            if (isDuplicate) {
+//                Napier.d("AiAgent: insertMessage rejected duplicate AGENT message (stepId=${message.stepId}, resId=${message.resId}, analysisType=${message.analysisType})")
+//                return recentMessages.firstOrNull {
+//                    (message.stepId != null && it.stepId == message.stepId) ||
+//                    (message.resId != null && it.resId == message.resId) ||
+//                    (message.analysisType != null && it.analysisType == message.analysisType) ||
+//                    (message.text.isNotBlank() && it.text == message.text)
+//                }?.id ?: 0L
+//            }
+        }
+
+        val messageToInsert = if (message.analysisSessionId == 0L) {
+            message.copy(analysisSessionId = currentAnalysisSessionId)
+        } else {
+            message
+        }
+
         val now = PlatformUtils.currentTimeMillis()
         val timestamp = if (now <= lastMessageTimestamp) lastMessageTimestamp + 1 else now
         lastMessageTimestamp = timestamp
@@ -1377,10 +1255,10 @@ class AiAgentViewModel(
         val lastInDb = chatDao.getLastMessage()
         if (lastInDb == null || !isSameDay(lastInDb.timestamp, timestamp)) {
             val dateText = DateTimeUtils.formatDate(timestamp, prefsRepo.language)
-            chatDao.insertMessage(ChatMessage(sender = MessageSender.SYSTEM, text = dateText, timestamp = timestamp - 1))
+            chatDao.insertMessage(ChatMessage(sender = MessageSender.SYSTEM, text = dateText, timestamp = timestamp - 1, analysisSessionId = currentAnalysisSessionId))
         }
 
-        return chatDao.insertMessage(message.copy(timestamp = timestamp))
+        return chatDao.insertMessage(messageToInsert.copy(timestamp = timestamp))
     }
 
     private fun isSameDay(t1: Long, t2: Long): Boolean {

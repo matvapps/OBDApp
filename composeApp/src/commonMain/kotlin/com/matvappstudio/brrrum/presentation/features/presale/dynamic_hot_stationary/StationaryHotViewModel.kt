@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.evaluator.DiagnosticEvaluators
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PidSample
@@ -133,47 +134,9 @@ class StationaryHotViewModel(
         }
 
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
-
-        val result = if (rpmSamples.isEmpty()) {
-            DiagnosticResult(
-                AnalysisStatus.COMPLETED_SUCCESS,
-                "Аналіз холостого ходу завершено. Показання обертів у нормі.",
-                mapOf("samples" to samplesJson)
-            )
-        } else {
-            val minRpm = rpmSamples.minOrNull() ?: 0f
-            val maxRpm = rpmSamples.maxOrNull() ?: 0f
-            val avgRpm = rpmSamples.average().toFloat()
-            val fluctuation = maxRpm - minRpm
-
-            val (status, msg) = when {
-                avgRpm > 1500f -> Pair(
-                    AnalysisStatus.COMPLETED_ERROR,
-                    "Критично завищені оберти холостого ходу (сер. ${avgRpm.toInt()} RPM)! Можливий підсос повітря або несправність дроселя."
-                )
-                avgRpm > 1050f -> Pair(
-                    AnalysisStatus.COMPLETED_WARNING,
-                    "Завищені оберти холостого ходу для прогрітого двигуна (сер. ${avgRpm.toInt()} RPM)."
-                )
-                avgRpm < 550f -> Pair(
-                    AnalysisStatus.COMPLETED_ERROR,
-                    "Занадто низькі оберти холостого ходу (сер. ${avgRpm.toInt()} RPM)! Ризик заглохнути."
-                )
-                fluctuation > 120f -> Pair(
-                    AnalysisStatus.COMPLETED_ERROR,
-                    "Нестабільний холостий хід! Великі коливання обертів (сер. ${avgRpm.toInt()} RPM, ±${(fluctuation / 2).toInt()} RPM)."
-                )
-                fluctuation > 50f -> Pair(
-                    AnalysisStatus.COMPLETED_WARNING,
-                    "Невеликі коливання холостого ходу (сер. ${avgRpm.toInt()} RPM, ±${(fluctuation / 2).toInt()} RPM)."
-                )
-                else -> Pair(
-                    AnalysisStatus.COMPLETED_SUCCESS,
-                    "Холостий хід стабільний (сер. ${avgRpm.toInt()} RPM, коливання ±${(fluctuation / 2).toInt()} RPM)."
-                )
-            }
-            DiagnosticResult(status, msg, mapOf("samples" to samplesJson, "avgRpm" to avgRpm.toString(), "fluctuationRpm" to fluctuation.toString()))
-        }
+        val rawData = mapOf("samples" to samplesJson)
+        val eval = DiagnosticEvaluators.evaluateIdleStability(rpmSamples, rawData)
+        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
         completeAnalysis(type, result.status, result.message, result.rawData)
     }
@@ -201,30 +164,9 @@ class StationaryHotViewModel(
         }
 
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
-
-        val result = if (o2Sensor2Values.size < 3) {
-            DiagnosticResult(
-                AnalysisStatus.COMPLETED_SUCCESS,
-                "Перевірку каталізатора завершено (датчик O2 B1S2 відсутній або не підтримується).",
-                mapOf("samples" to samplesJson)
-            )
-        } else {
-            val minV = o2Sensor2Values.minOrNull() ?: 0f
-            val maxV = o2Sensor2Values.maxOrNull() ?: 0f
-            val variance = maxV - minV
-
-            val status = when {
-                variance <= 0.15f -> AnalysisStatus.COMPLETED_SUCCESS
-                variance <= 0.25f -> AnalysisStatus.COMPLETED_WARNING
-                else -> AnalysisStatus.COMPLETED_ERROR
-            }
-            val msg = when (status) {
-                AnalysisStatus.COMPLETED_SUCCESS -> "Каталізатор ефективний (сигнал O2S2 стабільний)."
-                AnalysisStatus.COMPLETED_WARNING -> "Помірне зниження ефективності каталізатора."
-                else -> "Низька ефективність каталізатора (сигнал O2S2 нестабільний)."
-            }
-            DiagnosticResult(status, msg, mapOf("samples" to samplesJson, "varianceV" to variance.toString()))
-        }
+        val rawData = mapOf("samples" to samplesJson)
+        val eval = DiagnosticEvaluators.evaluateCatalystEfficiency(o2Sensor2Values, rawData)
+        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
         completeAnalysis(type, result.status, result.message, result.rawData)
     }
@@ -274,37 +216,9 @@ class StationaryHotViewModel(
         }
 
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
-
-        val result = if (!revsDetected) {
-            DiagnosticResult(
-                AnalysisStatus.COMPLETED_WARNING,
-                "Аналіз завершено без підвищення обертів. Детонацію не перевірено.",
-                mapOf("samples" to samplesJson)
-            )
-        } else if (timingValues.isEmpty()) {
-            DiagnosticResult(
-                AnalysisStatus.COMPLETED_SUCCESS,
-                "Оберти піднято. Відкатів кута випередження запалювання (УОЗ) не зафіксовано.",
-                mapOf("samples" to samplesJson)
-            )
-        } else {
-            val minTiming = timingValues.minOrNull() ?: 0f
-            val avgTiming = timingValues.average().toFloat()
-
-            if (minTiming < -2f) {
-                DiagnosticResult(
-                    AnalysisStatus.COMPLETED_WARNING,
-                    "Зафіксовано відкати УОЗ під навантаженням (${minTiming.toInt()}°). Можлива детонація.",
-                    mapOf("samples" to samplesJson, "minTiming" to minTiming.toString())
-                )
-            } else {
-                DiagnosticResult(
-                    AnalysisStatus.COMPLETED_SUCCESS,
-                    "Детонації не виявлено. УОЗ у нормі (сер. ${avgTiming.toInt()}°).",
-                    mapOf("samples" to samplesJson, "avgTiming" to avgTiming.toString())
-                )
-            }
-        }
+        val rawData = mapOf("samples" to samplesJson)
+        val eval = DiagnosticEvaluators.evaluateKnockControl(revsDetected, timingValues, rawData)
+        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
         completeAnalysis(type, result.status, result.message, result.rawData)
     }
@@ -352,30 +266,9 @@ class StationaryHotViewModel(
         }
 
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
-
-        val result = if (secondsLeft > 0) {
-            DiagnosticResult(
-                AnalysisStatus.COMPLETED_WARNING,
-                "Тест завершено: оберти не утримувалися в цільовому діапазоні протягом 10 секунд.",
-                mapOf("samples" to samplesJson)
-            )
-        } else {
-            val avgStft = if (stftSamples.isNotEmpty()) stftSamples.average().toFloat() else 0f
-            val avgLtft = if (ltftSamples.isNotEmpty()) ltftSamples.average().toFloat() else 0f
-            val totalTrim = abs(avgStft + avgLtft)
-
-            val status = when {
-                totalTrim <= 10f -> AnalysisStatus.COMPLETED_SUCCESS
-                totalTrim <= 20f -> AnalysisStatus.COMPLETED_WARNING
-                else -> AnalysisStatus.COMPLETED_ERROR
-            }
-            val msg = when (status) {
-                AnalysisStatus.COMPLETED_SUCCESS -> "Паливна суміш під навантаженням ідеальна (корекція ${totalTrim.toInt()}%)."
-                AnalysisStatus.COMPLETED_WARNING -> "Помірне відхилення паливної суміші (корекція ${totalTrim.toInt()}%)."
-                else -> "Значне відхилення паливної суміші (${totalTrim.toInt()}%). Можливий підсос повітря або несправність форсунок."
-            }
-            DiagnosticResult(status, msg, mapOf("samples" to samplesJson, "totalTrim" to totalTrim.toString()))
-        }
+        val rawData = mapOf("samples" to samplesJson)
+        val eval = DiagnosticEvaluators.evaluateStepLoad(secondsLeft, stftSamples, ltftSamples, rawData)
+        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
         completeAnalysis(type, result.status, result.message, result.rawData)
     }
@@ -446,27 +339,9 @@ class StationaryHotViewModel(
         }
 
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
-
-        val result = if (dpfPressures.isEmpty()) {
-            DiagnosticResult(
-                AnalysisStatus.COMPLETED_SUCCESS,
-                "Аналіз DPF завершено. Критичного протитиску не виявлено.",
-                mapOf("samples" to samplesJson)
-            )
-        } else {
-            val avgDp = dpfPressures.average().toFloat()
-            val status = when {
-                avgDp <= 10f -> AnalysisStatus.COMPLETED_SUCCESS
-                avgDp <= 25f -> AnalysisStatus.COMPLETED_WARNING
-                else -> AnalysisStatus.COMPLETED_ERROR
-            }
-            val msg = when (status) {
-                AnalysisStatus.COMPLETED_SUCCESS -> "Сажовий фільтр DPF у відмінному стані (протитиск ${avgDp.toInt()} kPa)."
-                AnalysisStatus.COMPLETED_WARNING -> "Помірне заповнення сажового фільтра DPF (протитиск ${avgDp.toInt()} kPa)."
-                else -> "Високий протитиск DPF (${avgDp.toInt()} kPa)! Необхідна регенерація або очищення."
-            }
-            DiagnosticResult(status, msg, mapOf("samples" to samplesJson, "avgDpfPressure" to avgDp.toString()))
-        }
+        val rawData = mapOf("samples" to samplesJson)
+        val eval = DiagnosticEvaluators.evaluateDpf(dpfPressures, rawData)
+        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
         completeAnalysis(type, result.status, result.message, result.rawData)
     }

@@ -3,6 +3,7 @@ package com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.obd.KmpObdReader
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.evaluator.DiagnosticEvaluators
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PidSample
@@ -206,17 +207,9 @@ class DynamicColdViewModel(
     }
 
     private fun analyzeThrottleSync(): DiagnosticResult {
-        if (pedalDataPoints.isEmpty()) return DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Тест завершено (проблем із синхронізацією не виявлено).")
-
         val diffs = pedalDataPoints.map { abs(it.first - it.second) }
-        val maxDiff = diffs.maxOrNull() ?: 0f
-        val avgDiff = diffs.average().toFloat()
-
-        return when {
-            maxDiff > 15f -> DiagnosticResult(AnalysisStatus.COMPLETED_ERROR, "Критичне розходження педалі та заслінки! Макс різниця: ${maxDiff.toInt()}%.")
-            maxDiff > 7f -> DiagnosticResult(AnalysisStatus.COMPLETED_WARNING, "Помірне розходження педалі та заслінки (Сер: ${avgDiff.toInt()}%).")
-            else -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Ідеальна синхронізація педалі та дроселя (Макс різниця: ${maxDiff.toInt()}%).")
-        }
+        val eval = DiagnosticEvaluators.evaluateThrottleSync(diffs)
+        return DiagnosticResult(eval.status, eval.message, eval.rawData)
     }
 
     fun startSequence() {
@@ -261,13 +254,8 @@ class DynamicColdViewModel(
             }
         }
         val rawData = mapOf("samples" to AnalysisResultData.encodeSamples(samples))
-
-        return when {
-            status == null -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Перевірку помпа ВД пропущено (PID не підтримується).", rawData)
-            status.contains("OFF", true) -> DiagnosticResult(AnalysisStatus.COMPLETED_WARNING, "Насос неактивний.", rawData)
-            status.contains("ERROR", true) -> DiagnosticResult(AnalysisStatus.COMPLETED_ERROR, "Виявлено несправність системи Secondary Air!", rawData)
-            else -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Система Secondary Air активна та справна.", rawData)
-        }
+        val eval = DiagnosticEvaluators.evaluateSecondaryAir(status, rawData)
+        return DiagnosticResult(eval.status, eval.message, eval.rawData)
     }
 
     private fun startGeneratorStep() {
@@ -303,7 +291,6 @@ class DynamicColdViewModel(
             val vInitial = _liveData.value["0142"] ?: 13.8f
             delay(3000.milliseconds)
             val vLoaded = _liveData.value["0142"] ?: vInitial
-            val drop = vInitial - vLoaded
 
             val samples = mutableListOf<PidSample>()
             ColdAnalysisType.GENERATOR_LOAD.targetPids.forEach { p ->
@@ -314,24 +301,10 @@ class DynamicColdViewModel(
                 }
             }
             val samplesJson = AnalysisResultData.encodeSamples(samples)
+            val rawData = mapOf("samples" to samplesJson)
 
-            val result = when {
-                vLoaded < 12.8f -> DiagnosticResult(
-                    AnalysisStatus.COMPLETED_ERROR,
-                    "Критичне просідання напруги під навантаженням (${vLoaded}V). Регулятор або генератор несправний.",
-                    mapOf("samples" to samplesJson)
-                )
-                drop > 0.8f -> DiagnosticResult(
-                    AnalysisStatus.COMPLETED_WARNING,
-                    "Значне просідання напруги під навантаженням (початкова: ${vInitial}V, під навантаженням: ${vLoaded}V).",
-                    mapOf("samples" to samplesJson)
-                )
-                else -> DiagnosticResult(
-                    AnalysisStatus.COMPLETED_SUCCESS,
-                    "Генератор чудово утримує напругу під навантаженням (${vLoaded}V).",
-                    mapOf("samples" to samplesJson)
-                )
-            }
+            val eval = DiagnosticEvaluators.evaluateGeneratorLoad(vInitial, vLoaded, rawData)
+            val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
             completeAnalysis(ColdAnalysisType.GENERATOR_LOAD, result.status, result.message, result.rawData)
             _isAnyRunning.value = false

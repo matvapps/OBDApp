@@ -217,6 +217,7 @@
     <string name="analysis_for_params">%1$s pour : %2$s</string>
     <string name="ai_agent_analysis_interrupted">L\'analyse précédente a été interrompue. Souhaitez-vous la continuer ou recommencer ?</string>
     <string name="btn_continue_analysis">Continuer</string>
+    <string name="btn_submit">Soumettre</string>
     <string name="btn_start_over">Recommencer</string>
     <string name="ai_agent_analysis_error">Désolé, j\'ai rencontré une erreur lors de l\'analyse. Veuillez réessayer plus tard.</string>
     <string name="ai_agent_analysis_not_supported">Malheureusement, votre véhicule ne supporte pas les paramètres de données requis pour cette analyse.</string>

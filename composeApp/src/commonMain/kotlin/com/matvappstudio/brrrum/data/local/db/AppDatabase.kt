@@ -16,8 +16,8 @@ import com.matvappstudio.brrrum.domain.model.DashboardDevice
 import com.matvappstudio.brrrum.domain.model.ObdChartEntity
 import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
 import com.matvappstudio.brrrum.domain.model.ObdSessionEntity
-import com.matvappstudio.brrrum.domain.model.SessionFaultEntity
 import com.matvappstudio.brrrum.domain.model.SelfTestResultEntity
+import com.matvappstudio.brrrum.domain.model.SessionFaultEntity
 import com.matvappstudio.brrrum.domain.model.TemporaryDataPointEntity
 import com.matvappstudio.brrrum.obd.models.Fault
 
@@ -35,7 +35,7 @@ import com.matvappstudio.brrrum.obd.models.Fault
         SelfTestResultEntity::class,
         TemporaryDataPointEntity::class
     ], 
-    version = 28
+    version = 29
 )
 @TypeConverters(RoomConverters::class)
 abstract class AppDatabase : RoomDatabase() {

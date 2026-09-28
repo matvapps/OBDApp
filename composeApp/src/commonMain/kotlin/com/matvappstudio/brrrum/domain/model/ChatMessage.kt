@@ -1,6 +1,7 @@
 package com.matvappstudio.brrrum.domain.model
 
 import androidx.compose.runtime.Immutable
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import org.jetbrains.compose.resources.StringResource
@@ -33,5 +34,6 @@ data class ChatMessage(
     val resId: StringResource? = null,
     val formatArgs: List<String>? = null,
     val remainingTime: Long = 0,
-    val carName: String? = null
+    val carName: String? = null,
+    @ColumnInfo(defaultValue = "0") val analysisSessionId: Long = 0
 )

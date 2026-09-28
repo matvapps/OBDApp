@@ -217,6 +217,7 @@
     <string name="analysis_for_params">%1$s за: %2$s</string>
     <string name="ai_agent_analysis_interrupted">Попередній аналіз було перервано. Бажаєте продовжити його чи почати спочатку?</string>
     <string name="btn_continue_analysis">Продовжити</string>
+    <string name="btn_submit">Надіслати</string>
     <string name="btn_start_over">Почати спочатку</string>
     <string name="ai_agent_analysis_error">Вибачте, сталася помилка під час аналізу. Будь ласка, спробуйте пізніше.</string>
     <string name="ai_agent_analysis_not_supported">На жаль, ваше авто не підтримує необхідні дані для проведення такого аналізу.</string>

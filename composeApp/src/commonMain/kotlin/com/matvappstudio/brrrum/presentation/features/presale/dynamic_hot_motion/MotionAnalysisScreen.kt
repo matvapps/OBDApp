@@ -142,7 +142,7 @@ fun MotionAnalysisCard(
     item: MotionAnalysisItem,
     liveSpeed: Float,
     liveThrottle: Float,
-    onSkip: () -> Unit
+    onSkip: (() -> Unit)? = null
 ) {
     val progressColor = item.status.getProgressColor()
     val isRunning = item.status == AnalysisStatus.RUNNING
@@ -213,7 +213,11 @@ fun MotionAnalysisCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = stringResource(Res.string.presale_accelerate_prompt_format, item.type.targetSpeedMin.toInt(), item.type.targetThrottleMin.toInt()),
+                text = stringResource(
+                    Res.string.presale_accelerate_prompt_format,
+                    item.type.targetSpeedMin.toInt(),
+                    item.type.targetThrottleMin.toInt()
+                ),
                 color = AppWhite,
                 fontSize = 13.sp,
                 fontFamily = Montserrat,
@@ -257,7 +261,11 @@ fun MotionAnalysisCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(Res.string.presale_waiting_conditions_format, item.type.targetSpeedMin.toInt(), item.type.targetThrottleMin.toInt()),
+                        text = stringResource(
+                            Res.string.presale_waiting_conditions_format,
+                            item.type.targetSpeedMin.toInt(),
+                            item.type.targetThrottleMin.toInt()
+                        ),
                         color = AppOrange,
                         fontSize = 12.sp,
                         fontFamily = Montserrat,
@@ -276,7 +284,10 @@ fun MotionAnalysisCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(Res.string.presale_conditions_met_format, item.holdSecondsLeft),
+                        text = stringResource(
+                            Res.string.presale_conditions_met_format,
+                            item.holdSecondsLeft
+                        ),
                         color = AppTeal,
                         fontSize = 14.sp,
                         fontFamily = Montserrat,
@@ -290,15 +301,16 @@ fun MotionAnalysisCard(
 
             // Skip Button
 
-            AppStrokeButton(
-                brush = AppOrangeBrush,
-                text = stringResource(Res.string.presale_btn_skip_test),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .padding(vertical = 10.dp),
-                onClick = { onSkip() }
-            )
+            if (onSkip != null)
+                AppStrokeButton(
+                    brush = AppOrangeBrush,
+                    text = stringResource(Res.string.presale_btn_skip_test),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .padding(vertical = 10.dp),
+                    onClick = { onSkip() }
+                )
         }
     }
 }

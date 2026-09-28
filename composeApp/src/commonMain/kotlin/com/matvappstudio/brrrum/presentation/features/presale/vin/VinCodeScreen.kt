@@ -31,6 +31,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.btn_submit
+import brrrum.composeapp.generated.resources.manual_vin_error_btn
+import brrrum.composeapp.generated.resources.manual_vin_error_subtitle
+import brrrum.composeapp.generated.resources.manual_vin_error_title
 import brrrum.composeapp.generated.resources.presale_btn_approve_code
 import brrrum.composeapp.generated.resources.presale_btn_continue_analysis
 import brrrum.composeapp.generated.resources.presale_enter_17_vin
@@ -50,9 +54,6 @@ import brrrum.composeapp.generated.resources.presale_vin_model_label
 import brrrum.composeapp.generated.resources.presale_vin_power_label
 import brrrum.composeapp.generated.resources.presale_vin_undefined
 import brrrum.composeapp.generated.resources.presale_vin_year_label
-import brrrum.composeapp.generated.resources.manual_vin_error_btn
-import brrrum.composeapp.generated.resources.manual_vin_error_subtitle
-import brrrum.composeapp.generated.resources.manual_vin_error_title
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTabSelectorSwitch
@@ -79,6 +80,7 @@ expect fun PlatformVinCameraView(
 @Composable
 fun VinCodeScreen(
     viewModel: VinCodeViewModel,
+    isAgentMode: Boolean = false,
     onContinue: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -178,21 +180,23 @@ fun VinCodeScreen(
                         var showManualErrorDialog by remember { mutableStateOf(false) }
 
                         AppTealButton(
-                            text = stringResource(Res.string.presale_btn_continue_analysis),
+                            text = if (isAgentMode) stringResource(Res.string.btn_submit) else stringResource(Res.string.presale_btn_continue_analysis),
                             onClick = {
                                 viewModel.confirmVin(isError = false)
                                 onContinue()
                             },
                             modifier = Modifier.fillMaxWidth(0.85f)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        AppOrangeButton(
-                            text = stringResource(Res.string.manual_vin_error_btn),
-                            onClick = {
-                                showManualErrorDialog = true
-                            },
-                            modifier = Modifier.fillMaxWidth(0.85f)
-                        )
+                        if (!isAgentMode) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            AppOrangeButton(
+                                text = stringResource(Res.string.manual_vin_error_btn),
+                                onClick = {
+                                    showManualErrorDialog = true
+                                },
+                                modifier = Modifier.fillMaxWidth(0.85f)
+                            )
+                        }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = stringResource(Res.string.presale_scan_again),

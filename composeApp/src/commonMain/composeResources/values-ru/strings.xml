@@ -217,6 +217,7 @@
     <string name="analysis_for_params">%1$s по: %2$s</string>
     <string name="ai_agent_analysis_interrupted">Предыдущий анализ был прерван. Хотите продолжить его или начать сначала?</string>
     <string name="btn_continue_analysis">Продолжить</string>
+    <string name="btn_submit">Отправить</string>
     <string name="btn_start_over">Начать сначала</string>
     <string name="ai_agent_analysis_error">Извините, произошла ошибка во время анализа. Пожалуйста, попробуйте позже.</string>
     <string name="ai_agent_analysis_not_supported">К сожалению, ваш автомобиль не поддерживает необходимые данные для проведения такого анализа.</string>

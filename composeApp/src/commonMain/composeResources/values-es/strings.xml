@@ -217,6 +217,7 @@
     <string name="analysis_for_params">%1$s para: %2$s</string>
     <string name="ai_agent_analysis_interrupted">El análisis anterior fue interrumpido. ¿Desea continuarlo o empezar de nuevo?</string>
     <string name="btn_continue_analysis">Continuar</string>
+    <string name="btn_submit">Enviar</string>
     <string name="btn_start_over">Empezar de nuevo</string>
     <string name="ai_agent_analysis_error">Lo siento, encontré un error durante el análisis. Por favor, inténtelo de nuevo más tarde.</string>
     <string name="ai_agent_analysis_not_supported">Lamentablemente, su vehículo no admite los parámetros de datos requeridos para este análisis.</string>

@@ -84,6 +84,9 @@ class VinCodeViewModel(
                     brand = res.brand,
                     model = res.model,
                     year = res.year,
+                    fuelType = res.fuelType,
+                    engineCapacity = res.engineCapacity,
+                    power = res.power,
                     specs = res.allProperties
                 ),
                 analysis

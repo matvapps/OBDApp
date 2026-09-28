@@ -43,6 +43,10 @@ import brrrum.composeapp.generated.resources.duration_5_min
 import brrrum.composeapp.generated.resources.duration_7_min
 import brrrum.composeapp.generated.resources.immediately
 import brrrum.composeapp.generated.resources.presale_btn_lets_go
+import brrrum.composeapp.generated.resources.presale_car_passport_title
+import brrrum.composeapp.generated.resources.presale_engine_warmed_up
+import brrrum.composeapp.generated.resources.presale_prepare_title
+import brrrum.composeapp.generated.resources.presale_turn_on_engine
 import org.jetbrains.compose.resources.StringResource
 
 object ResourceMapper {
@@ -93,6 +97,10 @@ object ResourceMapper {
             "btn_continue_temp" -> Res.string.presale_btn_lets_go
             "btn_continue_engine" -> Res.string.presale_btn_lets_go
             "btn_scan_vin" -> Res.string.btn_scan
+            "presale_prepare_title" -> Res.string.presale_prepare_title
+            "presale_car_passport_title" -> Res.string.presale_car_passport_title
+            "presale_turn_on_engine" -> Res.string.presale_turn_on_engine
+            "presale_engine_warmed_up" -> Res.string.presale_engine_warmed_up
             else -> null
         }
     }

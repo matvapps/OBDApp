@@ -1,6 +1,15 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -9,6 +18,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.presale_vin_brand_label
+import brrrum.composeapp.generated.resources.presale_vin_engine_cap_label
+import brrrum.composeapp.generated.resources.presale_vin_fuel_label
+import brrrum.composeapp.generated.resources.presale_vin_identification_result
+import brrrum.composeapp.generated.resources.presale_vin_label
+import brrrum.composeapp.generated.resources.presale_vin_model_label
+import brrrum.composeapp.generated.resources.presale_vin_power_label
+import brrrum.composeapp.generated.resources.presale_vin_undefined
+import brrrum.composeapp.generated.resources.presale_vin_year_label
 import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.ChatMessage
 import com.matvappstudio.brrrum.domain.model.MessageStatus
@@ -29,12 +53,21 @@ import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_statio
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisCard
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisItem
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.VinReportData
+import com.matvappstudio.brrrum.presentation.theme.AppCardBg
+import com.matvappstudio.brrrum.presentation.theme.AppGray
+import com.matvappstudio.brrrum.presentation.theme.AppGreen
+import com.matvappstudio.brrrum.presentation.theme.AppTeal
+import com.matvappstudio.brrrum.presentation.theme.AppWhite
+import com.matvappstudio.brrrum.presentation.theme.Montserrat
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -209,14 +242,116 @@ fun StandaloneLocalAnalysisCard(
                         isExpanded = status == AnalysisStatus.RUNNING
                     ),
                     liveSpeed = liveSpeed,
-                    liveThrottle = liveThrottle,
-                    onSkip = {}
+                    liveThrottle = liveThrottle
                 )
             }
 
             LocalAnalysisCategory.VIN -> {
-                // Standard text message for VIN
+                VinAnalysisCard(message = message)
             }
         }
     }
+}
+
+@Composable
+fun VinAnalysisCard(
+    message: ChatMessage,
+    modifier: Modifier = Modifier
+) {
+    val vinData = remember(message) { parseVinFromMessage(message) }
+    val undefinedStr = stringResource(Res.string.presale_vin_undefined)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppCardBg)
+            .border(1.dp, AppTeal, RoundedCornerShape(16.dp))
+            .padding(20.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = stringResource(Res.string.presale_vin_identification_result),
+                color = AppGreen,
+                fontSize = 18.sp,
+                fontFamily = Montserrat,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+            VinResultRow(stringResource(Res.string.presale_vin_label), vinData.vin)
+            VinResultRow(stringResource(Res.string.presale_vin_brand_label), vinData.brand ?: undefinedStr)
+            VinResultRow(stringResource(Res.string.presale_vin_model_label), vinData.model ?: undefinedStr)
+            VinResultRow(stringResource(Res.string.presale_vin_year_label), vinData.year ?: undefinedStr)
+
+            val fuel = vinData.fuelType ?: vinData.specs["fuelType"]
+            VinResultRow(stringResource(Res.string.presale_vin_fuel_label), fuel ?: undefinedStr)
+
+            val cap = vinData.engineCapacity ?: vinData.specs["engineCapacity"]
+            if (!cap.isNullOrBlank()) {
+                val formattedCap = if (cap.endsWith("L", ignoreCase = true)) cap else "$cap L"
+                VinResultRow(stringResource(Res.string.presale_vin_engine_cap_label), formattedCap)
+            }
+
+            val pwr = vinData.power ?: vinData.specs["power"]
+            if (!pwr.isNullOrBlank()) {
+                VinResultRow(stringResource(Res.string.presale_vin_power_label), pwr)
+            }
+        }
+    }
+}
+
+@Composable
+private fun VinResultRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, color = AppGray, fontFamily = Montserrat, fontSize = 15.sp)
+        Text(
+            text = value,
+            color = AppWhite,
+            fontFamily = Montserrat,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f).padding(start = 8.dp)
+        )
+    }
+}
+
+private fun parseVinFromMessage(message: ChatMessage): VinReportData {
+    if (!message.fullAnalysis.isNullOrBlank()) {
+        try {
+            return Json.decodeFromString(VinReportData.serializer(), message.fullAnalysis)
+        } catch (_: Exception) {}
+    }
+    var vin = ""
+    var brand: String? = null
+    var model: String? = null
+    var year: String? = null
+    var fuelType: String? = null
+    var engineCapacity: String? = null
+    var power: String? = null
+
+    message.text.lines().forEach { line ->
+        val trimmed = line.trim()
+        when {
+            trimmed.startsWith("VIN:", ignoreCase = true) -> vin = trimmed.substringAfter("VIN:").trim()
+            trimmed.startsWith("Make:", ignoreCase = true) || trimmed.startsWith("Brand:", ignoreCase = true) -> brand = trimmed.substringAfter(":").trim()
+            trimmed.startsWith("Model:", ignoreCase = true) -> model = trimmed.substringAfter(":").trim()
+            trimmed.startsWith("Year:", ignoreCase = true) -> year = trimmed.substringAfter(":").trim()
+            trimmed.startsWith("Fuel:", ignoreCase = true) -> fuelType = trimmed.substringAfter(":").trim()
+            trimmed.startsWith("Engine:", ignoreCase = true) -> engineCapacity = trimmed.substringAfter(":").trim()
+            trimmed.startsWith("Power:", ignoreCase = true) -> power = trimmed.substringAfter(":").trim()
+        }
+    }
+    return VinReportData(
+        vin = vin,
+        brand = brand,
+        model = model,
+        year = year,
+        fuelType = fuelType,
+        engineCapacity = engineCapacity,
+        power = power
+    )
 }

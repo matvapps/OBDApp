@@ -3,6 +3,7 @@ package com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_motio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.obd.KmpObdReader
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.evaluator.DiagnosticEvaluators
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PidSample
@@ -182,49 +183,18 @@ class MotionAnalysisViewModel(
         }
 
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
+        val rawData = mapOf("samples" to samplesJson)
 
-        val result = if (sampleValues.isEmpty()) {
-            DiagnosticResult(
-                AnalysisStatus.COMPLETED_WARNING,
-                "Тест завершено: необхідні умови руху не було досягнуто.",
-                mapOf("samples" to samplesJson)
-            )
-        } else {
-            when (type) {
-                MotionAnalysisType.TRANSMISSION_SLIP -> {
-                    DiagnosticResult(
-                        AnalysisStatus.COMPLETED_SUCCESS,
-                        "Трансмісія працює стабільно. Буксування не зафіксовано.",
-                        mapOf("samples" to samplesJson)
-                    )
-                }
-                MotionAnalysisType.BOOST_UNDER_LOAD -> {
-                    val maxBoost = sampleValues.maxOrNull() ?: 0f
-                    DiagnosticResult(
-                        AnalysisStatus.COMPLETED_SUCCESS,
-                        "Тиск наддуву турбіни у нормі (макс: ${maxBoost.toInt()} kPa).",
-                        mapOf("samples" to samplesJson, "maxBoostKpa" to maxBoost.toString())
-                    )
-                }
-                MotionAnalysisType.FUEL_TRIMS_IN_MOTION -> {
-                    val avgTrim = sampleValues.average().toFloat()
-                    val status = if (abs(avgTrim) <= 10f) AnalysisStatus.COMPLETED_SUCCESS else AnalysisStatus.COMPLETED_WARNING
-                    val msg = if (status == AnalysisStatus.COMPLETED_SUCCESS) {
-                        "Динамічні паливні корекції в нормі (${avgTrim.toInt()}%)."
-                    } else {
-                        "Помірне відхилення суміші в русі (${avgTrim.toInt()}%)."
-                    }
-                    DiagnosticResult(status, msg, mapOf("samples" to samplesJson, "avgTrim" to avgTrim.toString()))
-                }
-                MotionAnalysisType.MISFIRE_MOTION_CHECK -> {
-                    DiagnosticResult(
-                        AnalysisStatus.COMPLETED_SUCCESS,
-                        "Пропусків запалювання під навантаженням не зафіксовано.",
-                        mapOf("samples" to samplesJson)
-                    )
-                }
-            }
-        }
+        val eval = DiagnosticEvaluators.evaluateMotion(
+            isSlip = type == MotionAnalysisType.TRANSMISSION_SLIP,
+            isBoost = type == MotionAnalysisType.BOOST_UNDER_LOAD,
+            isTrims = type == MotionAnalysisType.FUEL_TRIMS_IN_MOTION,
+            isMisfire = type == MotionAnalysisType.MISFIRE_MOTION_CHECK,
+            sampleValues = sampleValues,
+            secondsLeft = secondsLeft,
+            rawData = rawData
+        )
+        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
         audioNotifier.speakAnalysisComplete(getString(type.titleRes), result.status == AnalysisStatus.COMPLETED_SUCCESS)
         completeAnalysis(type, result.status, result.message, result.rawData)
