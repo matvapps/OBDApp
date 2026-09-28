@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -254,11 +255,22 @@ fun AiAgentScreen(
                 Box(modifier = Modifier.fillMaxSize()) {
                     val listState = rememberLazyListState()
 
-                    // Auto-scroll to bottom (index 0) when messages change
-                    LaunchedEffect(messages.size) {
-                        if (messages.isNotEmpty()) {
+                    // Auto-scroll to bottom (index 0) when a new message is added
+                    val newestMessageId = messages.firstOrNull()?.id
+                    LaunchedEffect(newestMessageId) {
+                        if (newestMessageId != null) {
                             listState.animateScrollToItem(0)
                         }
+                    }
+
+                    // Load more when scrolled near the top of the loaded list (reverseLayout = true)
+                    LaunchedEffect(listState) {
+                        snapshotFlow { listState.firstVisibleItemIndex }
+                            .collect { firstIndex ->
+                                if (firstIndex >= messages.size - 5 && messages.isNotEmpty()) {
+                                    viewModel.loadMoreMessages()
+                                }
+                            }
                     }
 
                     LaunchedEffect(messages, scrollMessageId) {

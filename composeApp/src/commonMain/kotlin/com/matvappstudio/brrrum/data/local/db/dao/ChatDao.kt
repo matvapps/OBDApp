@@ -13,6 +13,12 @@ interface ChatDao {
     @Query("SELECT * FROM chat_messages ORDER BY timestamp DESC")
     fun getAllMessages(): Flow<List<ChatMessage>>
 
+    @Query("SELECT * FROM chat_messages ORDER BY timestamp DESC LIMIT :limit")
+    fun getMessagesWithLimit(limit: Int): Flow<List<ChatMessage>>
+
+    @Query("SELECT COUNT(*) FROM chat_messages")
+    suspend fun getTotalMessageCount(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessage(message: ChatMessage): Long
 

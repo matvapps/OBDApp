@@ -57,6 +57,7 @@ import com.matvappstudio.brrrum.utils.ResourceMapper
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -226,8 +228,24 @@ class AiAgentViewModel(
         }
     }
 
-    val chatMessages: StateFlow<List<ChatMessage>> = chatDao.getAllMessages()
+    private val _messageLimit = MutableStateFlow(20)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val chatMessages: StateFlow<List<ChatMessage>> = _messageLimit
+        .flatMapLatest { limit ->
+            chatDao.getMessagesWithLimit(limit)
+        }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    fun loadMoreMessages() {
+        viewModelScope.launch {
+            val total = chatDao.getTotalMessageCount()
+            val currentSize = chatMessages.value.size
+            if (currentSize < total) {
+                _messageLimit.value = (_messageLimit.value + 20).coerceAtMost(total)
+            }
+        }
+    }
 
     val hasHistory: StateFlow<Boolean> = historyRepository.hasAnyHistory()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
