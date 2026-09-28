@@ -350,7 +350,7 @@ fun PreSaleScreen(
                                 painter = painterResource(Res.drawable.ic_cancel_action),
                                 contentDescription = stringResource(Res.string.presale_exit_analysis_desc)
                             ) {
-                                showExitDialog = true
+                                onExit()
                             }
                         },
                         hazeState = hazeState
@@ -399,7 +399,6 @@ fun PreSaleScreen(
                                 text = stringResource(Res.string.presale_btn_exit),
                                 onClick = {
                                     showExitDialog = false
-                                    viewModel.cancelAndClearSession()
                                     onExit()
                                 },
                                 modifier = Modifier.fillMaxWidth()
@@ -422,7 +421,6 @@ fun PreSaleScreen(
                             AppOrangeButton(
                                 text = stringResource(Res.string.presale_btn_exit),
                                 onClick = {
-                                    viewModel.cancelAndClearSession()
                                     onExit()
                                 },
                                 modifier = Modifier.fillMaxWidth()

@@ -32,5 +32,7 @@ sealed class Screen(val route: String) {
     data object PreSaleDtcStatic : Screen("presale_dtc_static")
     data object PreSaleMultiAnalysis : Screen("presale_multi_analysis")
     data object PreSaleDynamicCold : Screen("presale_dynamic_cold")
-    data object PreSaleOrchestrator : Screen("presale_orchestrator")
+    data object PreSaleOrchestrator : Screen("presale_orchestrator?sessionId={sessionId}") {
+        fun createRoute(sessionId: Long? = null) = if (sessionId != null) "presale_orchestrator?sessionId=$sessionId" else "presale_orchestrator"
+    }
 }

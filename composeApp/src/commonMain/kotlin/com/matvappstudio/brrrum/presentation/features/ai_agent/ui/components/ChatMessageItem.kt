@@ -62,6 +62,7 @@ fun ChatMessageItem(
     onOptionClick: (ChatOption) -> Unit,
     onStopClick: (Long) -> Unit,
     onViewAnalysisClick: (Long) -> Unit,
+    onOpenPreSale: (Long) -> Unit,
     onRetryClick: (Long) -> Unit
 ) {
     if (message.sender == MessageSender.SYSTEM) {
@@ -91,6 +92,7 @@ fun ChatMessageItem(
                     onOptionClick = onOptionClick,
                     onStopClick = onStopClick,
                     onViewAnalysisClick = onViewAnalysisClick,
+                    onOpenPreSale = onOpenPreSale,
                     onRetryClick = onRetryClick
                 )
 
@@ -286,6 +288,7 @@ fun ChatMessageItem(
                             onOptionClick = onOptionClick,
                             onStopClick = onStopClick,
                             onViewAnalysisClick = onViewAnalysisClick,
+                            onOpenPreSale = onOpenPreSale,
                             onRetryClick = onRetryClick
                         )
                     }

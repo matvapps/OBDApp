@@ -12,6 +12,7 @@ import brrrum.composeapp.generated.resources.analysis_full
 import brrrum.composeapp.generated.resources.analysis_ignition_system
 import brrrum.composeapp.generated.resources.analysis_input_data
 import brrrum.composeapp.generated.resources.analysis_o2_sensor
+import brrrum.composeapp.generated.resources.pre_sale_analysis
 import brrrum.composeapp.generated.resources.presale_car_passport_title
 import brrrum.composeapp.generated.resources.presale_cold_generator_load_title
 import brrrum.composeapp.generated.resources.presale_cold_secondary_air_title
@@ -121,6 +122,10 @@ enum class AnalysisWorkflow(
         titleRes = Res.string.presale_car_passport_title,
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.VIN_SCAN_PROMPT)
+    ),
+    PRE_SALE(
+        titleRes = Res.string.pre_sale_analysis,
+        interval = AnalysisInterval.IMMEDIATELY
     ),
     // Multi-Analysis sub-tests
     MULTI_ANTI_SCAM(

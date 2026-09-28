@@ -106,7 +106,7 @@ val commonModule = module {
     factory { (onComplete: (StationaryHotAnalysisType, AnalysisResultData) -> Unit) -> StationaryHotViewModel(get(), get(), onComplete) }
     factory { (onComplete: (MotionAnalysisType, AnalysisResultData) -> Unit) -> MotionAnalysisViewModel(get(), get(), onComplete) }
     factory { CheckTempViewModel(get()) }
-    factory { PreSaleViewModel(get(), get()) }
+    factory { (sessionId: Long?) -> PreSaleViewModel(get(), get(), sessionId) }
     factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { (messageId: Long) -> AnalysisResultViewModel(get(), messageId) }
     factory { ConnectViewModel(get(), get()) }

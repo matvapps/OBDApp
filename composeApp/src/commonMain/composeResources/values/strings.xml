@@ -271,6 +271,8 @@
     <string name="monitor_inc">INC</string>
     <string name="monitor_status_label">Monitors Status</string>
     <string name="btn_ai_analyze">AI analyze</string>
+    <string name="ai_analysis">AI Analysis</string>
+    <string name="ai_tests">AI Tests</string>
     <string name="titile_init_commands">Init Commands</string>
     <string name="label_pro" translatable="false">Pro</string>
     <string name="splash_initializing" translatable="true">INITIALIZING SYSTEMS</string>

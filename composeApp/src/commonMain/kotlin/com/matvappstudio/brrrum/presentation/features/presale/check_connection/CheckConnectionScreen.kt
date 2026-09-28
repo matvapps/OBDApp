@@ -185,8 +185,7 @@ fun CheckConnectionScreen(
                 modifier = Modifier
                     .fillMaxWidth(if (status == ConnectionCheckStatus.CONNECTED) 0.35f else 0.30f)
                     .aspectRatio(1f)
-                    .alpha(adapterAlpha)
-                    .offset(y = (-40).dp),
+                    .alpha(adapterAlpha),
                 contentScale = ContentScale.Fit
             )
 

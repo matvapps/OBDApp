@@ -49,10 +49,11 @@ class AiDecisionTree {
         stepId: ChatStepId, 
         intervals: List<AnalysisInterval> = emptyList(),
         supportedPids: List<String> = emptyList(),
-        historyMode: Boolean = false
+        historyMode: Boolean = false,
+        analysisFilter: ((AnalysisWorkflow) -> Boolean)? = null
     ): ChatStep {
         return when (stepId) {
-            ChatStepId.LIST_ANALYSIS -> buildListAnalysisStep(supportedPids, historyMode)
+            ChatStepId.LIST_ANALYSIS -> buildListAnalysisStep(supportedPids, historyMode, analysisFilter)
             ChatStepId.ANALYSIS_DURATION -> buildAnalysisDurationStep(intervals)
             ChatStepId.DTC_FETCHING -> buildDtcFetchingStep()
             ChatStepId.INPUT_DATA_SELECTION -> buildInputDataSelectionStep()
@@ -128,16 +129,22 @@ class AiDecisionTree {
         )
     )
 
-    private fun buildListAnalysisStep(supportedPids: List<String>, historyMode: Boolean) = ChatStep(
+    private fun buildListAnalysisStep(
+        supportedPids: List<String>, 
+        historyMode: Boolean,
+        analysisFilter: ((AnalysisWorkflow) -> Boolean)? = null
+    ) = ChatStep(
         id = ChatStepId.LIST_ANALYSIS,
         messageRes = null,
-        options = AnalysisWorkflow.entries.map { workflow ->
-            ChatOption(
-                id = "analysis_${workflow.name.lowercase()}",
-                textRes = workflow.titleRes,
-                isSupported = workflow.isSupportedForMode(supportedPids, historyMode)
-            )
-        }
+        options = AnalysisWorkflow.entries
+            .filter { workflow -> analysisFilter?.invoke(workflow) ?: true }
+            .map { workflow ->
+                ChatOption(
+                    id = "analysis_${workflow.name.lowercase()}",
+                    textRes = workflow.titleRes,
+                    isSupported = workflow.isSupportedForMode(supportedPids, historyMode)
+                )
+            }
     )
 
     private fun AnalysisWorkflow.isSupportedForMode(

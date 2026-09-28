@@ -16,8 +16,11 @@ import kotlinx.coroutines.launch
 
 class PreSaleViewModel(
     private val obdReader: KmpObdReader,
-    private val prefs: PrefsRepo
+    private val prefs: PrefsRepo,
+    private val targetSessionId: Long?
 ) : ViewModel() {
+
+    private val sessionId: Long = targetSessionId ?: PlatformUtils.currentTimeMillis()
 
     private val _currentStepIndex = MutableStateFlow(0)
     val currentStepIndex = _currentStepIndex.asStateFlow()
@@ -28,19 +31,24 @@ class PreSaleViewModel(
     private val _isConnected = MutableStateFlow(obdReader.isConnected())
     val isConnected = _isConnected.asStateFlow()
 
-    private val _reportData = MutableStateFlow(PreSaleReportData())
+    private val _reportData = MutableStateFlow(PreSaleReportData(sessionId = sessionId))
     val reportData = _reportData.asStateFlow()
 
     init {
-        // Load saved session if exists
-        if (prefs.hasPresaleSession) {
+        val existingSession = prefs.getPresaleSession(sessionId)
+        if (existingSession != null) {
+            _reportData.value = existingSession.reportData
+            _currentStepIndex.value = existingSession.stepIndex
+            _maxStepIndexReached.value = existingSession.maxStepIndexReached
+        } else if (targetSessionId == null && prefs.hasPresaleSession) {
             prefs.presaleReportData?.let { savedData ->
                 _reportData.value = savedData
             }
             _currentStepIndex.value = prefs.presaleStepIndex
             _maxStepIndexReached.value = prefs.presaleMaxStepIndex
         } else {
-            _reportData.value = PreSaleReportData(sessionId = PlatformUtils.currentTimeMillis())
+            _reportData.value = PreSaleReportData(sessionId = sessionId)
+            autoSaveSession()
         }
 
         viewModelScope.launch {
@@ -55,9 +63,14 @@ class PreSaleViewModel(
     }
 
     private fun autoSaveSession() {
-        prefs.presaleStepIndex = _currentStepIndex.value
-        prefs.presaleMaxStepIndex = _maxStepIndexReached.value
-        prefs.presaleReportData = _reportData.value
+        val session = PreSaleSessionData(
+            sessionId = sessionId,
+            reportData = _reportData.value,
+            stepIndex = _currentStepIndex.value,
+            maxStepIndexReached = _maxStepIndexReached.value,
+            updatedAt = PlatformUtils.currentTimeMillis()
+        )
+        prefs.savePresaleSession(session)
     }
 
     fun updateVinData(data: VinReportData) {
@@ -78,7 +91,7 @@ class PreSaleViewModel(
     fun resetToVinScanKeepPhotos() {
         val photos = _reportData.value.visualPhotos
         _reportData.value = PreSaleReportData(
-            sessionId = PlatformUtils.currentTimeMillis(),
+            sessionId = sessionId,
             visualPhotos = photos
         )
         _currentStepIndex.value = 0
@@ -145,7 +158,7 @@ class PreSaleViewModel(
     }
 
     fun cancelAndClearSession() {
-        prefs.clearPresaleSession()
+        prefs.deletePresaleSession(sessionId)
     }
 
     fun getCurrentStep(): PreSaleStep {

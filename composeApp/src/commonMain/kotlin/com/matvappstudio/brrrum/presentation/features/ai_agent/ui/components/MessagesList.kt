@@ -6,9 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -32,6 +30,7 @@ fun MessagesLazyColumn(
     onOptionClick: (ChatOption) -> Unit,
     onStopClick: (Long) -> Unit,
     onViewAnalysisClick: (Long) -> Unit,
+    onOpenPreSale: (Long) -> Unit,
     onRetryClick: (Long) -> Unit
 ) {
     val toolbarHeight = FullToolbarHeight
@@ -40,12 +39,13 @@ fun MessagesLazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         reverseLayout = true,
-        contentPadding = PaddingValues(start = 8.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
+        contentPadding = PaddingValues(
+            start = 8.dp,
+            end = 16.dp,
+            top = toolbarHeight + 16.dp,
+            bottom = bottomPadding + 16.dp
+        )
     ) {
-        item(key = "sheet_spacer") {
-            Spacer(modifier = Modifier.height(bottomPadding))
-        }
-
         itemsIndexed(
             items = messages,
             key = { _, item -> item.id }
@@ -76,13 +76,10 @@ fun MessagesLazyColumn(
                     onOptionClick = onOptionClick,
                     onStopClick = onStopClick,
                     onViewAnalysisClick = onViewAnalysisClick,
+                    onOpenPreSale = onOpenPreSale,
                     onRetryClick = onRetryClick
                 )
             }
-        }
-
-        item(key = "toolbar_spacer") {
-            Spacer(modifier = Modifier.height(toolbarHeight))
         }
     }
 }

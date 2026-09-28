@@ -134,3 +134,13 @@ data class MarketReportData(
     val demandLevel: String? = null, // e.g., "High", "Low"
     val competitionLevel: String? = null
 )
+
+@Serializable
+data class PreSaleSessionData(
+    val sessionId: Long,
+    val reportData: PreSaleReportData,
+    val stepIndex: Int,
+    val maxStepIndexReached: Int,
+    val updatedAt: Long
+)
+

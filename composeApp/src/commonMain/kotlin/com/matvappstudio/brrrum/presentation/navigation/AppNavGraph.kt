@@ -117,9 +117,14 @@ fun AppNavGraph(
             }
 
             // Central Orchestrator for all Pre-Sale steps
-            composable(Screen.PreSaleOrchestrator.route) {
+            composable(
+                route = Screen.PreSaleOrchestrator.route,
+                arguments = listOf(navArgument("sessionId") { type = NavType.LongType; defaultValue = -1L })
+            ) { backStackEntry ->
+                val sessionIdVal = backStackEntry.arguments?.getLong("sessionId") ?: -1L
+                val actualSessionId = if (sessionIdVal > 0L) sessionIdVal else null
                 PreSaleScreen(
-                    viewModel = koinViewModel<PreSaleViewModel>(),
+                    viewModel = koinViewModel<PreSaleViewModel>(parameters = { parametersOf(actualSessionId) }),
                     onExit = { navController.popBackStack() },
                     onFinish = { navController.popBackStack() },
                     onConnectClick = {
@@ -214,7 +219,7 @@ fun AppNavGraph(
                     onBack = { navController.popBackStack() },
                     onPidSetsClick = { navController.navigate(Screen.PidSets.route) },
                     onSelfTestsClick = { navController.navigate(Screen.SelfTests.route) },
-                    onPreSalePhoto = { navController.navigate(Screen.PreSaleOrchestrator.route) }
+                    onPreSalePhoto = { navController.navigate(Screen.PreSaleOrchestrator.createRoute()) }
                 )
             }
 
@@ -425,7 +430,12 @@ fun AppNavGraph(
                     onViewAnalysis = { messageId ->
                         navController.navigate(Screen.AnalysisResult.route + "/$messageId")
                     },
-                    onPreSalePhoto = { navController.navigate(Screen.PreSaleOrchestrator.route) }
+                    onOpenPreSale = { sId ->
+                        navController.navigate(Screen.PreSaleOrchestrator.createRoute(sId))
+                    },
+                    onPreSalePhoto = {
+                        navController.navigate(Screen.PreSaleOrchestrator.createRoute())
+                    }
                 )
             }
 

@@ -47,6 +47,8 @@ import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
 import com.matvappstudio.brrrum.presentation.features.ai_agent.helpers.AiAgentHistoryRestorer
 import com.matvappstudio.brrrum.presentation.features.ai_agent.helpers.AiAgentSummaryFormatter
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleReportData
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleSessionData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.VinReportData
 import com.matvappstudio.brrrum.utils.DateTimeUtils
 import com.matvappstudio.brrrum.utils.PidUtility
@@ -132,6 +134,18 @@ class AiAgentViewModel(
     private var isEngineStartHandled = false
     private var isTempWarmupHandled = false
     private var currentAnalysisSessionId: Long = PlatformUtils.currentTimeMillis()
+    private var currentAnalysisFilter: ((AnalysisWorkflow) -> Boolean)? = null
+
+    fun showAnalysisList(isTest: Boolean) {
+        currentAnalysisFilter = if (isTest) {
+            { it.isLocalAnalysis() }
+        } else {
+            { !it.isLocalAnalysis() }
+        }
+        viewModelScope.launch {
+            moveToStep(ChatStepId.LIST_ANALYSIS)
+        }
+    }
 
     private val detectedFaults = mutableSetOf<String>()
     private val faultsMutex = Mutex()
@@ -146,6 +160,38 @@ class AiAgentViewModel(
 
     private val _openVinScanEvent = MutableSharedFlow<Unit>(replay = 0)
     val openVinScanEvent = _openVinScanEvent.asSharedFlow()
+
+    private val _openPreSaleEvent = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    val openPreSaleEvent = _openPreSaleEvent.asSharedFlow()
+
+    fun startPreSaleAnalysis() {
+        viewModelScope.launch {
+            val sessionId = PlatformUtils.currentTimeMillis()
+            val initialReport = PreSaleReportData(sessionId = sessionId)
+            prefsRepo.savePresaleSession(
+                PreSaleSessionData(
+                    sessionId = sessionId,
+                    reportData = initialReport,
+                    stepIndex = 0,
+                    maxStepIndexReached = 0,
+                    updatedAt = PlatformUtils.currentTimeMillis()
+                )
+            )
+
+            insertMessage(
+                ChatMessage(
+                    sender = MessageSender.AGENT,
+                    status = MessageStatus.ANALYZING,
+                    analysisType = AnalysisWorkflow.PRE_SALE,
+                    analysisSessionId = sessionId,
+                    title = "Pre-Sale Analysis",
+                    progress = 0
+                )
+            )
+
+            _openPreSaleEvent.tryEmit(sessionId)
+        }
+    }
 
     fun triggerVinScan() {
         viewModelScope.launch {
@@ -454,7 +500,8 @@ class AiAgentViewModel(
             current.id,
             currentWorkflow?.availableIntervals ?: emptyList(),
             supportedPids,
-            historyMode = _isHistoryMode.value
+            historyMode = _isHistoryMode.value,
+            analysisFilter = currentAnalysisFilter
         )
         if (current.id == ChatStepId.INPUT_DATA_SELECTION) {
             viewModelScope.launch { showInputDataSelection(skipMove = true) }
@@ -466,6 +513,7 @@ class AiAgentViewModel(
             Napier.d("AiAgentViewModel: handleArguments: workflow=$workflowName, autoStart=$autoStart, goToSummary=$goToSummary, sessionId=$sessionId")
             if (sessionId != null) {
                 _isHistoryMode.value = true
+                currentAnalysisFilter = { !it.isLocalAnalysis() }
                 selectedSessionId = sessionId
                 // Fetch PIDs for this session to know what's supported
                 historyRepository.getPidCountsForSession(sessionId).first().let { counts ->
@@ -607,6 +655,7 @@ class AiAgentViewModel(
 
             if (option.id == "btn_analyze_history") {
                 _isHistoryMode.value = true
+                currentAnalysisFilter = { !it.isLocalAnalysis() }
                 showCarSelection()
                 return@launch
             }
@@ -654,7 +703,25 @@ class AiAgentViewModel(
             if (_currentStep.value?.id == ChatStepId.LIST_ANALYSIS) {
                 val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
                 if (workflow != null) {
+                    val wasHistoryMode = _isHistoryMode.value
+                    val savedSessionId = selectedSessionId
+                    val savedCarId = selectedCarId
+                    val savedCarName = selectedCarName
+                    val savedSupportedPids = sessionSupportedPids
+                    val savedHistoryPids = sessionHistoryPids
+
                     resetWorkflow()
+
+                    if (wasHistoryMode) {
+                        _isHistoryMode.value = true
+                        selectedSessionId = savedSessionId
+                        selectedCarId = savedCarId
+                        selectedCarName = savedCarName
+                        sessionSupportedPids = savedSupportedPids
+                        sessionHistoryPids = savedHistoryPids
+                        currentAnalysisFilter = { !it.isLocalAnalysis() }
+                    }
+
                     currentWorkflow = workflow
                     currentInterval = workflow.interval
                     workflowQueue.clear()
@@ -692,6 +759,8 @@ class AiAgentViewModel(
                     }
                 }
                 ChatStepId.SESSION_SELECTION -> {
+                    _isHistoryMode.value = true
+                    currentAnalysisFilter = { !it.isLocalAnalysis() }
                     selectedSessionId = option.id.toLongOrNull()
                     selectedSessionDate = optionText
                     selectedSessionId?.let { id ->
@@ -841,15 +910,10 @@ class AiAgentViewModel(
     }
 
     private suspend fun showInputDataSelection(skipMove: Boolean = false) {
-        val availablePids = if (_isHistoryMode.value) {
-            sessionHistoryPids
-        } else {
-            obdReader.getSupportedPidCommands().toSet()
-        }
         try {
             pidsRepo.getPids().first().let { allPids ->
             val pidsToShow = if (_isHistoryMode.value) {
-                allPids.filter { it.pidCode in availablePids }
+                allPids.filter { it.pidCode in sessionHistoryPids }
             } else {
                 allPids
             }
@@ -860,7 +924,7 @@ class AiAgentViewModel(
                 SelectionItem(
                     id = pid.pidCode, 
                     text = title, 
-                    isSupported = _isHistoryMode.value || pid.pidCode in availablePids,
+                    isSupported = true,
                     iconDrawable = PidUtility.getDeviceIconBy(pid.pidCode)
                 )
             }.sortedByDescending { it.isSupported }
@@ -905,7 +969,8 @@ class AiAgentViewModel(
             stepId, 
             currentWorkflow?.availableIntervals ?: emptyList(),
             supportedPids,
-            historyMode = _isHistoryMode.value
+            historyMode = _isHistoryMode.value,
+            analysisFilter = currentAnalysisFilter
         )
         val currentId = currentStepValue?.id
 
@@ -993,6 +1058,7 @@ class AiAgentViewModel(
         isTempWarmupHandled = false
         currentWorkflow = null
         currentInterval = null
+        currentAnalysisFilter = null
         selectedPids = emptyList()
         selectedDtcs = emptyList()
         workflowQueue.clear()

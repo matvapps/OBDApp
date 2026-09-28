@@ -2,6 +2,7 @@ package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.ChatMessage
 import com.matvappstudio.brrrum.domain.model.MessageSender
 import com.matvappstudio.brrrum.domain.model.MessageStatus
@@ -12,6 +13,7 @@ import com.matvappstudio.brrrum.presentation.theme.AppOrangeBrush
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppRedBrush
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
+import com.matvappstudio.brrrum.presentation.theme.AppYellow
 
 enum class AiRating {
     PERFECT,
@@ -70,6 +72,14 @@ fun getMessageRating(message: ChatMessage): AiRating {
 }
 
 fun getMessageNodeColor(message: ChatMessage, isSessionCompleted: Boolean): Color {
+    if (message.analysisType == AnalysisWorkflow.PRE_SALE) {
+        return if (message.status == MessageStatus.ANALYZING) {
+            AppYellow
+        } else {
+            AppGreen
+        }
+    }
+
     val isOrangeNode =
         (message.status == MessageStatus.ANALYZING || (message.analysisType != null && message.sender == MessageSender.AGENT)) && message.stepId == null
 

@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ic_scroll_to_bottom
 import brrrum.composeapp.generated.resources.title_ai_agent
@@ -73,6 +74,7 @@ fun AiAgentScreen(
     onBack: () -> Unit,
     onConnectClick: () -> Unit,
     onViewAnalysis: (Long) -> Unit,
+    onOpenPreSale: (Long) -> Unit = {},
     onPreSalePhoto: () -> Unit = {}
 ) {
     val messages by viewModel.chatMessages.collectAsState()
@@ -82,6 +84,12 @@ fun AiAgentScreen(
     LaunchedEffect(viewModel) {
         viewModel.openVinScanEvent.collect {
             showVinScanScreen = true
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.openPreSaleEvent.collect { sessionId ->
+            onOpenPreSale(sessionId)
         }
     }
 
@@ -274,6 +282,7 @@ fun AiAgentScreen(
                     val stopClick =
                         remember(viewModel) { { id: Long -> viewModel.stopAnalysis(id) } }
                     val viewClick = remember { { id: Long -> onViewAnalysis(id) } }
+                    val openPreSaleClick = remember { { sessionId: Long -> onOpenPreSale(sessionId) } }
 
                     val isEngineRunning by viewModel.isEngineRunning.collectAsState()
                     val liveCoolantTemp by viewModel.liveCoolantTemp.collectAsState()
@@ -288,6 +297,7 @@ fun AiAgentScreen(
                         onOptionClick = optionClick,
                         onStopClick = stopClick,
                         onViewAnalysisClick = viewClick,
+                        onOpenPreSale = openPreSaleClick,
                         onRetryClick = { id -> viewModel.retryAnalysis(id) }
                     )
 
@@ -299,6 +309,7 @@ fun AiAgentScreen(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(bottom = visibleSheetHeightDp + 8.dp, end = 16.dp)
+                            .zIndex(100f)
                     ) {
                         FloatingActionButton(
                             onClick = { scope.launch { listState.animateScrollToItem(0) } },

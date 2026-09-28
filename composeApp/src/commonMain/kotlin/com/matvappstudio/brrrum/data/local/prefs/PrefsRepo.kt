@@ -2,6 +2,7 @@ package com.matvappstudio.brrrum.data.local.prefs
 
 import com.matvappstudio.brrrum.domain.model.CarEntity
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleReportData
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleSessionData
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 class PrefsRepo(private val settings: Settings) {
@@ -37,6 +39,7 @@ class PrefsRepo(private val settings: Settings) {
         const val PREFS_PRESALE_STEP_INDEX = "key_presale_step_index"
         const val PREFS_PRESALE_MAX_STEP_INDEX = "key_presale_max_step_index"
         const val PREFS_PRESALE_REPORT_DATA = "key_presale_report_data"
+        const val PREFS_PRESALE_SESSIONS = "key_presale_sessions"
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -204,6 +207,47 @@ class PrefsRepo(private val settings: Settings) {
                 settings.remove(PREFS_PRESALE_MAX_STEP_INDEX)
             }
         }
+
+    var presaleSessions: List<PreSaleSessionData>
+        get() {
+            val jsonString = settings.getStringOrNull(PREFS_PRESALE_SESSIONS) ?: return emptyList()
+            return try {
+                json.decodeFromString<List<PreSaleSessionData>>(jsonString)
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+        set(value) {
+            val jsonString = json.encodeToString(ListSerializer(PreSaleSessionData.serializer()), value)
+            settings[PREFS_PRESALE_SESSIONS] = jsonString
+        }
+
+    fun getPresaleSession(sessionId: Long): PreSaleSessionData? {
+        return presaleSessions.find { it.sessionId == sessionId }
+    }
+
+    fun savePresaleSession(session: PreSaleSessionData) {
+        val current = presaleSessions.toMutableList()
+        val index = current.indexOfFirst { it.sessionId == session.sessionId }
+        if (index >= 0) {
+            current[index] = session
+        } else {
+            current.add(0, session)
+        }
+        presaleSessions = current
+        hasPresaleSession = true
+        presaleReportData = session.reportData
+        presaleStepIndex = session.stepIndex
+        presaleMaxStepIndex = session.maxStepIndexReached
+    }
+
+    fun deletePresaleSession(sessionId: Long) {
+        val current = presaleSessions.filter { it.sessionId != sessionId }
+        presaleSessions = current
+        if (current.isEmpty()) {
+            clearPresaleSession()
+        }
+    }
 
     fun clearPresaleSession() {
         presaleReportData = null

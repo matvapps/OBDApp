@@ -67,6 +67,7 @@ import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisProgressView
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards.StandaloneLocalAnalysisCard
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards.StandalonePreSaleAnalysisCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.getMessageRating
 import com.matvappstudio.brrrum.presentation.theme.AppGray
@@ -85,8 +86,18 @@ fun AgentMessage(
     onOptionClick: (ChatOption) -> Unit = {},
     onStopClick: (Long) -> Unit,
     onViewAnalysisClick: (Long) -> Unit,
+    onOpenPreSale: (Long) -> Unit = {},
     onRetryClick: (Long) -> Unit
 ) {
+    if (message.analysisType == AnalysisWorkflow.PRE_SALE) {
+        StandalonePreSaleAnalysisCard(
+            message = message,
+            onOpenPreSale = onOpenPreSale,
+            modifier = Modifier.fillMaxWidth().padding(end = 0.dp, bottom = 12.dp)
+        )
+        return
+    }
+
     if (message.analysisType != null && message.analysisType.isLocalAnalysis()) {
         StandaloneLocalAnalysisCard(
             workflow = message.analysisType,

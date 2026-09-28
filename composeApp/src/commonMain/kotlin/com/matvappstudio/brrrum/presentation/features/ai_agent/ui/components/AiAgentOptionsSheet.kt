@@ -1,6 +1,7 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -21,12 +22,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.BottomSheetScaffoldState
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -55,13 +57,19 @@ import brrrum.composeapp.generated.resources.ai_agent_select_action
 import brrrum.composeapp.generated.resources.ai_agent_select_dtcs
 import brrrum.composeapp.generated.resources.ai_agent_select_duration
 import brrrum.composeapp.generated.resources.ai_agent_select_pids
+import brrrum.composeapp.generated.resources.ai_agent_whats_next
+import brrrum.composeapp.generated.resources.ai_analysis
+import brrrum.composeapp.generated.resources.ai_tests
 import brrrum.composeapp.generated.resources.btn_analyze_history_data
 import brrrum.composeapp.generated.resources.btn_confirm
 import brrrum.composeapp.generated.resources.btn_connect
 import brrrum.composeapp.generated.resources.btn_continue_analysis
 import brrrum.composeapp.generated.resources.btn_start_over
 import brrrum.composeapp.generated.resources.history_no_data
+import brrrum.composeapp.generated.resources.ic_ai_agent
 import brrrum.composeapp.generated.resources.ic_dd_search
+import brrrum.composeapp.generated.resources.ic_history
+import brrrum.composeapp.generated.resources.ic_shopping_with_car
 import brrrum.composeapp.generated.resources.label_analysis_summary
 import brrrum.composeapp.generated.resources.nothing_selected
 import brrrum.composeapp.generated.resources.pre_sale_analysis
@@ -83,7 +91,6 @@ import com.matvappstudio.brrrum.domain.model.ChatStepId.INPUT_DATA_SELECTION
 import com.matvappstudio.brrrum.domain.model.ChatStepId.LIST_ANALYSIS
 import com.matvappstudio.brrrum.domain.model.ChatUiType
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
-import com.matvappstudio.brrrum.presentation.components.AppButton
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.components.AppTextField
@@ -91,15 +98,19 @@ import com.matvappstudio.brrrum.presentation.features.ai_agent.AiAgentViewModel
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ChatOptionButton
 import com.matvappstudio.brrrum.presentation.features.ai_agent.SelectionItemRow
 import com.matvappstudio.brrrum.presentation.theme.AppGray
+import com.matvappstudio.brrrum.presentation.theme.AppGreen
+import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTealBrush
-import com.matvappstudio.brrrum.presentation.theme.AppYellowBrush
+import com.matvappstudio.brrrum.presentation.theme.AppYellow
+import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 import com.matvappstudio.brrrum.utils.ResourceMapper
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -118,10 +129,17 @@ fun AiAgentOptionsSheet(
     onPreSalePhoto: () -> Unit,
     onContentHeightChanged: (Int) -> Unit
 ) {
-    val typography = MaterialTheme.typography
+    val typography = getAppTypography()
     val isHistoryMode by viewModel.isHistoryMode.collectAsState()
     val prefs: PrefsRepo = koinInject()
     var showPresaleChoiceDialog by remember { mutableStateOf(false) }
+    var showAnalysisList by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentStep?.id) {
+        if (currentStep?.id != ChatStepId.LIST_ANALYSIS) {
+            showAnalysisList = false
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -170,10 +188,9 @@ fun AiAgentOptionsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val titleText = when {
-                    !isConnected && !isHistoryMode -> stringResource(Res.string.ai_agent_no_connection)
                     currentStep == null -> stringResource(Res.string.waiting_status)
                     else -> when (currentStep.id) {
-                        LIST_ANALYSIS -> stringResource(Res.string.ai_agent_select_action)
+                        LIST_ANALYSIS -> if (showAnalysisList) stringResource(Res.string.ai_agent_select_action) else stringResource(Res.string.ai_agent_whats_next)
                         CONFIRM_ANALYSIS -> stringResource(Res.string.label_analysis_summary)
                         ANALYSIS_DURATION -> stringResource(Res.string.ai_agent_select_duration)
                         INPUT_DATA_SELECTION -> stringResource(Res.string.ai_agent_select_pids)
@@ -188,12 +205,34 @@ fun AiAgentOptionsSheet(
                     text = titleText,
                     modifier = Modifier.weight(1f),
                     style = typography.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
-                    color = if (!isConnected && !isHistoryMode) AppRed else Color.White,
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                if (currentStep?.id != ChatStepId.LIST_ANALYSIS) {
+                val isStartingSelectionScreen = currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList
+
+                if (!isConnected && isStartingSelectionScreen) {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .border(1.dp, AppRed, RoundedCornerShape(6.dp))
+                            .clickable(enabled = actionsEnabled) { onConnectClick() }
+                            .padding(horizontal = 14.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.btn_connect),
+                            style = typography.caption.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            ),
+                            color = AppRed,
+                            maxLines = 1
+                        )
+                    }
+                } else if (currentStep?.id != ChatStepId.LIST_ANALYSIS || showAnalysisList) {
                     Text(
                         text = stringResource(Res.string.btn_start_over),
                         style = typography.caption.copy(
@@ -204,7 +243,11 @@ fun AiAgentOptionsSheet(
                         modifier = Modifier
                             .padding(start = 12.dp)
                             .clickable(enabled = actionsEnabled) {
-                                viewModel.startOver()
+                                if (showAnalysisList) {
+                                    showAnalysisList = false
+                                } else {
+                                    viewModel.startOver()
+                                }
                             }
                             .padding(4.dp),
                         maxLines = 1,
@@ -217,29 +260,95 @@ fun AiAgentOptionsSheet(
         Spacer(modifier = Modifier.height(4.dp))
 
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            if (!isConnected && currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode) {
-                AppOrangeButton(
-                    text = stringResource(Res.string.btn_connect),
-                    onClick = onConnectClick,
-                    enabled = actionsEnabled,
-                    modifier = Modifier.fillMaxWidth().height(44.dp)
-                )
+            if (currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList) {
+                val noConnectionText = stringResource(Res.string.ai_agent_no_connection)
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Row 1: Ai Analysis & Ai Tests
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AnalysisCardItem(
+                            title = stringResource(Res.string.ai_analysis),
+                            icon = Res.drawable.ic_ai_agent,
+                            color = AppOrange,
+                            enabled = isConnected,
+                            actionsEnabled = actionsEnabled,
+                            modifier = Modifier.weight(1f).height(70.dp),
+                            onClick = {
+                                if (isConnected) {
+                                    viewModel.showAnalysisList(isTest = false)
+                                    showAnalysisList = true
+                                } else {
+                                    ToastManager.show(noConnectionText, ToastType.INFO)
+                                }
+                            }
+                        )
 
-                AppButton(
-                    text = stringResource(Res.string.pre_sale_analysis),
-                    onClick = {
-                        if (prefs.hasPresaleSession) {
-                            showPresaleChoiceDialog = true
-                        } else {
-                            onPreSalePhoto()
-                        }
-                    },
-                    enabled = actionsEnabled,
-                    backgroundBrush = AppYellowBrush,
-                    modifier = Modifier.fillMaxWidth().height(44.dp)
-                )
+                        AnalysisCardItem(
+                            title = stringResource(Res.string.ai_tests),
+                            icon = Res.drawable.ic_ai_agent,
+                            color = AppGreen,
+                            enabled = isConnected,
+                            actionsEnabled = actionsEnabled,
+                            modifier = Modifier.weight(1f).height(70.dp),
+                            onClick = {
+                                if (isConnected) {
+                                    viewModel.showAnalysisList(isTest = true)
+                                    showAnalysisList = true
+                                } else {
+                                    ToastManager.show(noConnectionText, ToastType.INFO)
+                                }
+                            }
+                        )
+                    }
+
+                    // Row 2: Pre-Sale Analysis & History Analysis
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AnalysisCardItem(
+                            title = stringResource(Res.string.pre_sale_analysis),
+                            icon = Res.drawable.ic_shopping_with_car,
+                            color = AppYellow,
+                            enabled = true,
+                            actionsEnabled = actionsEnabled,
+                            modifier = Modifier.weight(1f).height(70.dp),
+                            onClick = {
+                                viewModel.startPreSaleAnalysis()
+                            }
+                        )
+
+                        val hasHistory by viewModel.hasHistory.collectAsState()
+                        val noHistoryText = stringResource(Res.string.history_no_data)
+
+                        AnalysisCardItem(
+                            title = stringResource(Res.string.btn_analyze_history_data),
+                            icon = Res.drawable.ic_history,
+                            color = AppTeal,
+                            enabled = hasHistory,
+                            actionsEnabled = actionsEnabled,
+                            modifier = Modifier.weight(1f).height(70.dp),
+                            onClick = {
+                                if (hasHistory) {
+                                    viewModel.onOptionSelected(
+                                        ChatOption(
+                                            id = "btn_analyze_history",
+                                            textRes = Res.string.btn_analyze_history_data
+                                        )
+                                    )
+                                } else {
+                                    ToastManager.show(noHistoryText, ToastType.INFO)
+                                }
+                            }
+                        )
+                    }
+                }
 
                 if (showPresaleChoiceDialog) {
                     AppAlertDialog(
@@ -271,37 +380,61 @@ fun AiAgentOptionsSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                val hasHistory by viewModel.hasHistory.collectAsState()
-                val noHistoryText = stringResource(Res.string.history_no_data)
-
-                AppTealButton(
-                    text = stringResource(Res.string.btn_analyze_history_data),
-                    onClick = {
-                        if (hasHistory) {
-                            viewModel.onOptionSelected(
-                                ChatOption(
-                                    id = "btn_analyze_history",
-                                    textRes = Res.string.btn_analyze_history_data
-                                )
-                            )
-                        } else {
-                            ToastManager.show(noHistoryText, ToastType.INFO)
-                        }
-                    },
-                    enabled = hasHistory && actionsEnabled,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .graphicsLayer {
-                            alpha = if (hasHistory) 1f else 0.5f
-                        }
-                )
                 Spacer(modifier = Modifier.height(24.dp))
             } else if (currentStep != null) {
                 OptionsContent(currentStep, viewModel, actionsEnabled)
             }
+        }
+    }
+}
+
+@Composable
+fun AnalysisCardItem(
+    title: String,
+    icon: DrawableResource,
+    color: Color,
+    enabled: Boolean,
+    actionsEnabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val alpha = if (enabled) 1f else 0.35f
+    Box(
+        modifier = modifier
+            .graphicsLayer { this.alpha = alpha }
+            .clip(RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.3f))
+            .border(1.dp, color, RoundedCornerShape(12.dp))
+            .clickable(enabled = actionsEnabled) {
+                if (enabled) {
+                    onClick()
+                }
+            }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(32.dp)
+            )
+            Text(
+                text = title,
+                style = getAppTypography().caption.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                ),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -454,7 +587,7 @@ fun ColumnScope.OptionsContent(
             if (selectedIds.isEmpty()) {
                 Text(
                     text = stringResource(Res.string.nothing_selected),
-                    style = MaterialTheme.typography.caption,
+                    style = getAppTypography().caption,
                     color = AppGray,
                     modifier = Modifier.padding(top = 6.dp)
                 )
