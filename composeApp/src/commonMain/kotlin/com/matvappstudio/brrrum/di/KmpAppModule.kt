@@ -62,6 +62,7 @@ import com.matvappstudio.brrrum.presentation.features.settings.pid_sets.PidSetsV
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.runner.LocalAnalysisRunner
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -80,9 +81,9 @@ val commonModule = module {
     single { HistoryRepository(get(), get()) }
     single { ObdSessionManager(get(), get(), get(), get(), get(), get(named("appScope"))) }
     single { KmpGeminiRepo("AQ.Ab8RN6JhRirY5YdoGbarJ4g7WFNKnuNFrC71yt52aCm_Nvmb_w") } // TODO: get from safe place
-    single<AnalysisLauncher> { KmpAnalysisManager(get(), get(), get(), get(), get(), get(), get(), get(), get(named("appScope"))) }
-    
     single { KmpObdReader(get(), get(named("appScope"))) }
+    single { LocalAnalysisRunner(get()) }
+    single<AnalysisLauncher> { KmpAnalysisManager(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(named("appScope"))) }
     single { AiDecisionTree() }
     
     factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }

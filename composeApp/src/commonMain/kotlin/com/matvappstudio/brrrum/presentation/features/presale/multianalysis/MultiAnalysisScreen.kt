@@ -124,7 +124,11 @@ fun AnalysisCard(item: AnalysisItem) {
             .background(AppCardBg)
             .border(
                 width = 1.dp,
-                color = if (item.status == AnalysisStatus.RUNNING) AppTeal.copy(alpha = 0.5f) else Color.Transparent,
+                color = when {
+                    item.status == AnalysisStatus.RUNNING -> AppTeal.copy(alpha = 0.5f)
+                    item.status != AnalysisStatus.IDLE -> progressColor
+                    else -> Color.Transparent
+                },
                 shape = RoundedCornerShape(16.dp)
             )
             .padding(16.dp)

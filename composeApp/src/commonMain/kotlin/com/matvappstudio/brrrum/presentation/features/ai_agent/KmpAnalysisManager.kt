@@ -27,13 +27,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.runner.LocalAnalysisRunner
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -52,6 +53,7 @@ class KmpAnalysisManager(
     private val carsRepo: CarsRepository,
     private val progressReporter: AnalysisProgressReporter,
     private val prefs: PrefsRepo,
+    private val localAnalysisRunner: LocalAnalysisRunner = LocalAnalysisRunner(obdReader),
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) : AnalysisLauncher {
 
@@ -74,6 +76,14 @@ class KmpAnalysisManager(
         stopAnalysis(messageId)
         val job = scope.launch {
             try {
+                if (workflow.isLocalAnalysis()) {
+                    val localResult = localAnalysisRunner.runLocalAnalysis(workflow)
+                    val resultMsg = localResult.message ?: getString(Res.string.analysis_completed_success)
+                    chatDao.updateMessage(messageId, resultMsg, null, MessageStatus.COMPLETED)
+                    chatDao.updateAnalysisProgress(messageId, 100, 0)
+                    return@launch
+                }
+
                 if (sessionId == null) {
                     Napier.d("AnalysisManager: Starting live data collection...")
                     // If DTC workflow or FULL, start fault scan
@@ -344,7 +354,9 @@ class KmpAnalysisManager(
     private suspend fun failAnalysis(messageId: Long, carName: String? = null, errorText: String? = null) {
         val msg = chatDao.getMessageById(messageId)
         if (msg != null) {
-            chatDao.insertMessage(msg.copy(status = MessageStatus.FAILED, text = errorText ?: msg.text, progress = 0, remainingTime = 0, carName = carName))
+            val fallbackError = getString(Res.string.ai_agent_analysis_error)
+            val finalError = errorText?.takeIf { it.isNotBlank() } ?: fallbackError
+            chatDao.insertMessage(msg.copy(status = MessageStatus.FAILED, text = finalError, progress = 0, remainingTime = 0, carName = carName))
         }
         activeJobs.remove(messageId)
         _activeAnalysisProgress.update { it - messageId }

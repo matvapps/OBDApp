@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 class DynamicColdViewModel(
     private val obdReader: KmpObdReader,
@@ -158,7 +159,7 @@ class DynamicColdViewModel(
 
         throttleSyncJob = viewModelScope.launch {
             while (isActive) {
-                delay(500)
+                delay(500.milliseconds)
                 val syncItem = _items.value.find { it.type == ColdAnalysisType.THROTTLE_SYNC }
                 if (syncItem?.status != AnalysisStatus.RUNNING) {
                     break
@@ -231,7 +232,7 @@ class DynamicColdViewModel(
 
             val result = analyzeSecondaryAir()
             completeAnalysis(ColdAnalysisType.SECONDARY_AIR, result.status, result.message, result.rawData)
-            delay(1000)
+            delay(1000.milliseconds)
 
             // 2. Throttle Sync
             pedalDataPoints.clear()
@@ -245,7 +246,7 @@ class DynamicColdViewModel(
     }
 
     private suspend fun analyzeSecondaryAir(): DiagnosticResult {
-        val status = withTimeoutOrNull(5000) {
+        val status = withTimeoutOrNull(5000.milliseconds) {
             obdReader.data
                 .filter { it is KmpObdReader.ObdData.PidValue && it.pid == "0112" }
                 .map { (it as KmpObdReader.ObdData.PidValue).value }
@@ -300,7 +301,7 @@ class DynamicColdViewModel(
             obdReader.setDynamicPids(ColdAnalysisType.GENERATOR_LOAD.targetPids)
 
             val vInitial = _liveData.value["0142"] ?: 13.8f
-            delay(3000)
+            delay(3000.milliseconds)
             val vLoaded = _liveData.value["0142"] ?: vInitial
             val drop = vInitial - vLoaded
 

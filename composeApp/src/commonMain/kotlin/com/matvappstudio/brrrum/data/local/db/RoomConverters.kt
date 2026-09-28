@@ -34,25 +34,29 @@ class RoomConverters {
     fun fromMessageSender(value: MessageSender): String = value.name
 
     @TypeConverter
-    fun toMessageSender(value: String): MessageSender = MessageSender.valueOf(value)
+    fun toMessageSender(value: String): MessageSender =
+        runCatching { MessageSender.valueOf(value) }.getOrDefault(MessageSender.AGENT)
 
     @TypeConverter
     fun fromMessageStatus(value: MessageStatus): String = value.name
 
     @TypeConverter
-    fun toMessageStatus(value: String): MessageStatus = MessageStatus.valueOf(value)
+    fun toMessageStatus(value: String): MessageStatus =
+        runCatching { MessageStatus.valueOf(value) }.getOrDefault(MessageStatus.SENT)
 
     @TypeConverter
     fun fromChatStepId(value: ChatStepId?): String? = value?.name
 
     @TypeConverter
-    fun toChatStepId(value: String?): ChatStepId? = value?.let { ChatStepId.valueOf(it) }
+    fun toChatStepId(value: String?): ChatStepId? =
+        value?.let { runCatching { ChatStepId.valueOf(it) }.getOrNull() }
 
     @TypeConverter
     fun fromAnalysisWorkflow(value: AnalysisWorkflow?): String? = value?.name
 
     @TypeConverter
-    fun toAnalysisWorkflow(value: String?): AnalysisWorkflow? = value?.let { AnalysisWorkflow.valueOf(it) }
+    fun toAnalysisWorkflow(value: String?): AnalysisWorkflow? =
+        value?.let { runCatching { AnalysisWorkflow.valueOf(it) }.getOrNull() ?: AnalysisWorkflow.fromId(it) }
 
     @TypeConverter
     fun fromStringResource(value: StringResource?): String? = value?.key

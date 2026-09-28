@@ -158,7 +158,11 @@ fun DynamicColdAnalysisCard(
             .background(AppCardBg)
             .border(
                 width = 1.dp,
-                color = if (isRunning) AppTeal.copy(alpha = 0.5f) else Color.Transparent,
+                color = when {
+                    isRunning -> AppTeal.copy(alpha = 0.5f)
+                    item.status != AnalysisStatus.IDLE -> progressColor
+                    else -> Color.Transparent
+                },
                 shape = RoundedCornerShape(16.dp)
             )
             .padding(16.dp)

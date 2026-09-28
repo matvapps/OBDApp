@@ -3,14 +3,15 @@ package com.matvappstudio.brrrum.utils
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ai_agent_analysis_interrupted
 import brrrum.composeapp.generated.resources.ai_agent_confirm_analysis
+import brrrum.composeapp.generated.resources.ai_agent_connected_status
 import brrrum.composeapp.generated.resources.ai_agent_fetching_dtcs
 import brrrum.composeapp.generated.resources.ai_agent_greeting
-import brrrum.composeapp.generated.resources.ai_agent_connected_status
 import brrrum.composeapp.generated.resources.ai_agent_no_connection
 import brrrum.composeapp.generated.resources.ai_agent_profile_changed
 import brrrum.composeapp.generated.resources.ai_agent_select_dtcs
 import brrrum.composeapp.generated.resources.ai_agent_select_duration
 import brrrum.composeapp.generated.resources.ai_agent_select_pids
+import brrrum.composeapp.generated.resources.ai_agent_whats_next
 import brrrum.composeapp.generated.resources.analysis_cooling_system
 import brrrum.composeapp.generated.resources.analysis_dtc
 import brrrum.composeapp.generated.resources.analysis_egr_system
@@ -22,9 +23,17 @@ import brrrum.composeapp.generated.resources.analysis_full
 import brrrum.composeapp.generated.resources.analysis_ignition_system
 import brrrum.composeapp.generated.resources.analysis_input_data
 import brrrum.composeapp.generated.resources.analysis_o2_sensor
-import brrrum.composeapp.generated.resources.btn_continue_analysis
+import brrrum.composeapp.generated.resources.analysis_summary_all_sensors
+import brrrum.composeapp.generated.resources.analysis_summary_dtc_codes
+import brrrum.composeapp.generated.resources.analysis_summary_pids
+import brrrum.composeapp.generated.resources.analysis_systems
 import brrrum.composeapp.generated.resources.btn_analyze_history_data
+import brrrum.composeapp.generated.resources.btn_continue_analysis
+import brrrum.composeapp.generated.resources.btn_no
+import brrrum.composeapp.generated.resources.btn_scan
+import brrrum.composeapp.generated.resources.btn_start_analysis
 import brrrum.composeapp.generated.resources.btn_start_over
+import brrrum.composeapp.generated.resources.btn_yes
 import brrrum.composeapp.generated.resources.duration_10_min
 import brrrum.composeapp.generated.resources.duration_15_min
 import brrrum.composeapp.generated.resources.duration_1_min
@@ -33,14 +42,7 @@ import brrrum.composeapp.generated.resources.duration_3_min
 import brrrum.composeapp.generated.resources.duration_5_min
 import brrrum.composeapp.generated.resources.duration_7_min
 import brrrum.composeapp.generated.resources.immediately
-import brrrum.composeapp.generated.resources.btn_yes
-import brrrum.composeapp.generated.resources.btn_no
-import brrrum.composeapp.generated.resources.btn_start_analysis
-import brrrum.composeapp.generated.resources.analysis_summary_pids
-import brrrum.composeapp.generated.resources.analysis_summary_all_sensors
-import brrrum.composeapp.generated.resources.analysis_systems
-import brrrum.composeapp.generated.resources.ai_agent_whats_next
-import brrrum.composeapp.generated.resources.analysis_summary_dtc_codes
+import brrrum.composeapp.generated.resources.presale_btn_lets_go
 import org.jetbrains.compose.resources.StringResource
 
 object ResourceMapper {
@@ -87,6 +89,10 @@ object ResourceMapper {
             "duration_10_min" -> Res.string.duration_10_min
             "duration_15_min" -> Res.string.duration_15_min
             "immediately" -> Res.string.immediately
+            "btn_lets_go" -> Res.string.presale_btn_lets_go
+            "btn_continue_temp" -> Res.string.presale_btn_lets_go
+            "btn_continue_engine" -> Res.string.presale_btn_lets_go
+            "btn_scan_vin" -> Res.string.btn_scan
             else -> null
         }
     }

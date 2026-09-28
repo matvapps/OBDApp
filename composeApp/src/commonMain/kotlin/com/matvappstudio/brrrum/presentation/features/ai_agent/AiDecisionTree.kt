@@ -5,12 +5,12 @@ import brrrum.composeapp.generated.resources.ai_agent_analysis_interrupted
 import brrrum.composeapp.generated.resources.ai_agent_ask_add_dtc
 import brrrum.composeapp.generated.resources.ai_agent_confirm_analysis
 import brrrum.composeapp.generated.resources.ai_agent_fetching_dtcs
-import brrrum.composeapp.generated.resources.ai_agent_greeting
 import brrrum.composeapp.generated.resources.ai_agent_select_dtcs
 import brrrum.composeapp.generated.resources.ai_agent_select_duration
 import brrrum.composeapp.generated.resources.ai_agent_select_pids
 import brrrum.composeapp.generated.resources.btn_continue_analysis
 import brrrum.composeapp.generated.resources.btn_no
+import brrrum.composeapp.generated.resources.btn_scan
 import brrrum.composeapp.generated.resources.btn_start_over
 import brrrum.composeapp.generated.resources.btn_yes
 import brrrum.composeapp.generated.resources.duration_10_min
@@ -21,6 +21,11 @@ import brrrum.composeapp.generated.resources.duration_3_min
 import brrrum.composeapp.generated.resources.duration_5_min
 import brrrum.composeapp.generated.resources.duration_7_min
 import brrrum.composeapp.generated.resources.immediately
+import brrrum.composeapp.generated.resources.presale_btn_lets_go
+import brrrum.composeapp.generated.resources.presale_car_passport_title
+import brrrum.composeapp.generated.resources.presale_engine_warmed_up
+import brrrum.composeapp.generated.resources.presale_prepare_title
+import brrrum.composeapp.generated.resources.presale_turn_on_engine
 import com.matvappstudio.brrrum.domain.model.AnalysisInterval
 import com.matvappstudio.brrrum.domain.model.AnalysisInterval.IMMEDIATELY
 import com.matvappstudio.brrrum.domain.model.AnalysisInterval.MINUTES_1
@@ -58,8 +63,40 @@ class AiDecisionTree {
             ChatStepId.CAR_SELECTION -> buildCarSelectionStep()
             ChatStepId.SESSION_SELECTION -> buildSessionSelectionStep()
             ChatStepId.ASK_ADD_FREEZE_FRAME -> buildAskAddFreezeFrameStep()
+            ChatStepId.START_ENGINE -> buildStartEngineStep()
+            ChatStepId.WAIT_FOR_TEMP -> buildWaitForTempStep()
+            ChatStepId.PREPARE_TO_DRIVE -> buildPrepareToDriveStep()
+            ChatStepId.VIN_SCAN_PROMPT -> buildVinScanPromptStep()
         }
     }
+
+    private fun buildStartEngineStep() = ChatStep(
+        id = ChatStepId.START_ENGINE,
+        messageRes = Res.string.presale_turn_on_engine,
+        options = emptyList()
+    )
+
+    private fun buildWaitForTempStep() = ChatStep(
+        id = ChatStepId.WAIT_FOR_TEMP,
+        messageRes = Res.string.presale_engine_warmed_up,
+        options = emptyList()
+    )
+
+    private fun buildPrepareToDriveStep() = ChatStep(
+        id = ChatStepId.PREPARE_TO_DRIVE,
+        messageRes = Res.string.presale_prepare_title,
+        options = listOf(
+            ChatOption("btn_lets_go", textRes = Res.string.presale_btn_lets_go)
+        )
+    )
+
+    private fun buildVinScanPromptStep() = ChatStep(
+        id = ChatStepId.VIN_SCAN_PROMPT,
+        messageRes = Res.string.presale_car_passport_title,
+        options = listOf(
+            ChatOption("btn_scan_vin", textRes = Res.string.btn_scan)
+        )
+    )
 
     private fun buildAskAddFreezeFrameStep() = ChatStep(
         id = ChatStepId.ASK_ADD_FREEZE_FRAME,
@@ -93,7 +130,7 @@ class AiDecisionTree {
 
     private fun buildListAnalysisStep(supportedPids: List<String>, historyMode: Boolean) = ChatStep(
         id = ChatStepId.LIST_ANALYSIS,
-        messageRes = Res.string.ai_agent_greeting,
+        messageRes = null,
         options = AnalysisWorkflow.entries.map { workflow ->
             ChatOption(
                 id = "analysis_${workflow.name.lowercase()}",

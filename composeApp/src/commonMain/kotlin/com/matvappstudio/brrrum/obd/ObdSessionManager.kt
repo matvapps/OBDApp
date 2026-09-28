@@ -2,7 +2,6 @@ package com.matvappstudio.brrrum.obd
 
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ai_agent_connected_status
-import brrrum.composeapp.generated.resources.ai_agent_no_connection
 import brrrum.composeapp.generated.resources.car_label_default
 import brrrum.composeapp.generated.resources.label_adapter
 import brrrum.composeapp.generated.resources.label_default_profile
@@ -218,7 +217,7 @@ class ObdSessionManager(
                     chartPidsMap.clear()
                     obdReader.setExtraPids(emptyList())
 
-                    insertSystemMessage(Res.string.ai_agent_no_connection)
+//                    insertSystemMessage(Res.string.ai_agent_no_connection)
                 }
                 else -> {}
             }
