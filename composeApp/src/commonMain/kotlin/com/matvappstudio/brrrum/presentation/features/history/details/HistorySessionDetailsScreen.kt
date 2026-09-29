@@ -1,7 +1,14 @@
 package com.matvappstudio.brrrum.presentation.features.history.details
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,15 +27,19 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,14 +48,16 @@ import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.btn_ai_analyze
 import brrrum.composeapp.generated.resources.btn_show_as_chart
 import brrrum.composeapp.generated.resources.ic_ai_agent_action
+import brrrum.composeapp.generated.resources.ic_arrow_dropdown
 import brrrum.composeapp.generated.resources.ic_cancel_action
 import brrrum.composeapp.generated.resources.ic_chart_action
 import brrrum.composeapp.generated.resources.label_faults_and_freeze_frames
 import brrrum.composeapp.generated.resources.label_pid_prefix
 import brrrum.composeapp.generated.resources.label_points
-import brrrum.composeapp.generated.resources.label_sensor_data
 import brrrum.composeapp.generated.resources.label_self_tests
+import brrrum.composeapp.generated.resources.label_sensor_data
 import brrrum.composeapp.generated.resources.title_session_details
+import com.matvappstudio.brrrum.obd.models.Fault
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.components.ActionIconButton
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
@@ -53,6 +66,7 @@ import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.features.fault_list.FaultItem
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.FaultActionDialog
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.hasStoredDescription
+import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTealBrush
@@ -70,9 +84,13 @@ fun HistorySessionDetailsScreen(
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var faultWithoutDescription by androidx.compose.runtime.remember {
-        mutableStateOf<com.matvappstudio.brrrum.obd.models.Fault?>(null)
+    var faultWithoutDescription by remember {
+        mutableStateOf<Fault?>(null)
     }
+
+    var isFaultsExpanded by remember { mutableStateOf(true) }
+    var isSelfTestsExpanded by remember { mutableStateOf(true) }
+    var isSensorsExpanded by remember { mutableStateOf(true) }
 
     BaseScreen(
         title = stringResource(Res.string.title_session_details),
@@ -105,121 +123,166 @@ fun HistorySessionDetailsScreen(
                         top = FullToolbarHeight + 16.dp,
                         start = 16.dp,
                         end = 16.dp,
-                        bottom = 100.dp
+                        bottom = 130.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (uiState.faults.isNotEmpty()) {
                         item {
-                            Text(
-                                text = stringResource(Res.string.label_faults_and_freeze_frames),
-                                color = AppTeal,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                modifier = Modifier.padding(bottom = 8.dp)
+                            CollapsibleSectionHeader(
+                                title = stringResource(Res.string.label_faults_and_freeze_frames),
+                                isExpanded = isFaultsExpanded,
+                                onToggle = { isFaultsExpanded = !isFaultsExpanded }
                             )
                         }
-                        itemsIndexed(uiState.faults) { index, fault ->
-                            val sessionFault = uiState.sessionFaults.getOrNull(index)
+                        item {
+                            AnimatedVisibility(
+                                visible = isFaultsExpanded,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    uiState.faults.forEachIndexed { index, fault ->
+                                        val sessionFault = uiState.sessionFaults.getOrNull(index)
 
-                            FaultItem(
-                                fault = fault,
-                                isSelected = false,
-                                isMultiSelectMode = false,
-                                onClick = {
-                                    if (fault.hasStoredDescription()) {
-                                        onOpenFaultDetail(fault.code)
-                                    } else {
-                                        faultWithoutDescription = fault
-                                    }
-                                },
-                                onFreezeFrameClick = {
-                                    sessionFault?.freezeFrameData?.let {
-                                        onFreezeFrameClick(
-                                            fault.code,
-                                            it
+                                        FaultItem(
+                                            fault = fault,
+                                            isSelected = false,
+                                            isMultiSelectMode = false,
+                                            onClick = {
+                                                if (fault.hasStoredDescription()) {
+                                                    onOpenFaultDetail(fault.code)
+                                                } else {
+                                                    faultWithoutDescription = fault
+                                                }
+                                            },
+                                            onFreezeFrameClick = {
+                                                sessionFault?.freezeFrameData?.let {
+                                                    onFreezeFrameClick(
+                                                        fault.code,
+                                                        it
+                                                    )
+                                                }
+                                            }
                                         )
                                     }
+                                    Spacer(modifier = Modifier.height(8.dp))
                                 }
-                            )
+                            }
                         }
-                        item { Spacer(modifier = Modifier.height(16.dp)) }
                     }
 
                     if (uiState.selfTests.isNotEmpty()) {
                         item {
-                            Text(
-                                text = stringResource(Res.string.label_self_tests),
-                                color = AppTeal,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                modifier = Modifier.padding(bottom = 8.dp)
+                            CollapsibleSectionHeader(
+                                title = stringResource(Res.string.label_self_tests),
+                                isExpanded = isSelfTestsExpanded,
+                                onToggle = { isSelfTestsExpanded = !isSelfTestsExpanded }
                             )
                         }
-                        items(uiState.selfTests) { test ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                        item {
+                            AnimatedVisibility(
+                                visible = isSelfTestsExpanded,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut()
                             ) {
-                                Text(
-                                    "T%02X/C%02X".format(test.testId, test.componentId),
-                                    color = AppTeal
-                                )
-                                Text(
-                                    "${test.status}: ${test.measuredValue} " +
-                                        "(${test.minimumValue}..${test.maximumValue})"
-                                )
+                                Column(
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    uiState.selfTests.forEach { test ->
+                                        val testHex = test.testId.toString(16).uppercase().padStart(2, '0')
+                                        val compHex = test.componentId.toString(16).uppercase().padStart(2, '0')
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                "T$testHex/C$compHex",
+                                                color = AppTeal
+                                            )
+                                            Text(
+                                                "${test.status}: ${test.measuredValue} " +
+                                                    "(${test.minimumValue}..${test.maximumValue})"
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)) }
                     }
 
                     item {
-                        Text(
-                            text = stringResource(Res.string.label_sensor_data),
-                            color = AppTeal,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                        CollapsibleSectionHeader(
+                            title = stringResource(Res.string.label_sensor_data),
+                            isExpanded = isSensorsExpanded,
+                            onToggle = { isSensorsExpanded = !isSensorsExpanded }
                         )
                     }
-
-                    items(uiState.pidCounts) { info ->
-                        PidItem(
-                            info = info,
-                            isSelected = uiState.selectedPids.contains(info.pid),
-                            isSelectionMode = uiState.isSelectionMode,
-                            onClick = {
-                                if (uiState.isSelectionMode) {
-                                    viewModel.togglePidSelection(info.pid)
-                                } else {
-                                    onPidClick(info.pid)
+                    item {
+                        AnimatedVisibility(
+                            visible = isSensorsExpanded,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(top = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                uiState.pidCounts.forEach { info ->
+                                    PidItem(
+                                        info = info,
+                                        isSelected = uiState.selectedPids.contains(info.pid),
+                                        isSelectionMode = uiState.isSelectionMode,
+                                        onClick = {
+                                            if (uiState.isSelectionMode) {
+                                                viewModel.togglePidSelection(info.pid)
+                                            } else {
+                                                onPidClick(info.pid)
+                                            }
+                                        }
+                                    )
                                 }
                             }
-                        )
+                        }
                     }
                 }
             }
 
             if (uiState.isSelectionMode && uiState.selectedPids.isNotEmpty()) {
-                Row(
+                Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 32.dp, start = 16.dp, end = 16.dp)
                         .fillMaxWidth()
+                        .height(130.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
+                            )
+                        )
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    AppTealButton(
-                        text = "${stringResource(Res.string.btn_show_as_chart)} (${uiState.selectedPids.size})",
-                        onClick = { onShowChart(uiState.selectedPids.toList()) },
-                        modifier = Modifier.weight(1.5f),
-                        enabled = uiState.selectedPids.size <= 3
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AppOrangeButton(
-                        text = stringResource(Res.string.btn_ai_analyze),
-                        onClick = { onAnalyzeAi(uiState.selectedPids.toList()) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        AppTealButton(
+                            text = "${stringResource(Res.string.btn_show_as_chart)} (${uiState.selectedPids.size})",
+                            onClick = { onShowChart(uiState.selectedPids.toList()) },
+                            modifier = Modifier.weight(1.5f),
+                            enabled = uiState.selectedPids.size <= 3
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        AppOrangeButton(
+                            text = stringResource(Res.string.btn_ai_analyze),
+                            onClick = { onAnalyzeAi(uiState.selectedPids.toList()) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
@@ -234,6 +297,47 @@ fun HistorySessionDetailsScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun CollapsibleSectionHeader(
+    title: String,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val rotationState by animateFloatAsState(
+        targetValue = if (isExpanded) 0f else -90f,
+        label = "CollapsibleSectionHeaderArrow"
+    )
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onToggle() }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            color = AppTeal,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp
+        )
+        Icon(
+            painter = painterResource(Res.drawable.ic_arrow_dropdown),
+            contentDescription = null,
+            tint = AppTeal,
+            modifier = Modifier
+                .size(20.dp)
+                .rotate(rotationState)
+        )
     }
 }
 

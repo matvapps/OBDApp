@@ -1,10 +1,15 @@
 package com.matvappstudio.brrrum.presentation.features.self_tests
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,7 +19,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
@@ -29,6 +35,7 @@ import com.matvappstudio.brrrum.obd.SelfTestStatus
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
+import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
@@ -48,15 +55,16 @@ fun SelfTestsScreen(
         onBackClick = onBack,
         useTopPadding = false
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Box(
+            modifier = Modifier.fillMaxSize()
         ) {
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
                     top = FullToolbarHeight + 16.dp,
-                    bottom = 16.dp
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = 130.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -76,14 +84,39 @@ fun SelfTestsScreen(
                 }
             }
 
-            if (state.error != null) {
-                Text(state.error.orEmpty(), color = AppOrange, fontSize = 13.sp)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(130.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
+                        )
+                    )
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (state.error != null) {
+                        Text(
+                            text = state.error.orEmpty(),
+                            color = AppOrange,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                    AppOrangeButton(
+                        text = stringResource(Res.string.self_tests_run_all),
+                        enabled = !state.isRunning,
+                        onClick = viewModel::runAll,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
-            AppOrangeButton(
-                text = stringResource(Res.string.self_tests_run_all),
-                enabled = !state.isRunning,
-                onClick = viewModel::runAll
-            )
         }
     }
 }

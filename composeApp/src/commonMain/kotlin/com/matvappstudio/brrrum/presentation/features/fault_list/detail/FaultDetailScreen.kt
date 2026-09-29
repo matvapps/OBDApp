@@ -85,7 +85,7 @@ fun FaultDetailScreen(
                         top = FullToolbarHeight + 16.dp,
                         start = 16.dp,
                         end = 16.dp,
-                        bottom = 110.dp
+                        bottom = 130.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -304,15 +304,13 @@ fun FaultDetailScreen(
                                 listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
                             )
                         )
-                        .padding(horizontal = 16.dp, vertical = 32.dp),
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     AppOrangeButton(
                         text = stringResource(Res.string.btn_ai_analyze),
                         onClick = { onAnalyzeAi(fault.code) },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

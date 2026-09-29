@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +43,7 @@ import com.matvappstudio.brrrum.domain.model.PidFileInfo
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
+import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTealBrush
@@ -70,55 +73,66 @@ fun PidSetsScreen(
         onBackClick = onBack,
         useTopPadding = false
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp)
+        Box(
+            modifier = Modifier.fillMaxSize()
         ) {
-            Box(modifier = Modifier.weight(1f)) {
-                if (uiState.files.isEmpty() && !uiState.isLoading) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.no_pid_sets_added),
-                            style = getAppTypography().h2.copy(fontSize = 24.sp),
-                            color = AppGray,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            top = FullToolbarHeight + 16.dp,
-                            bottom = 120.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(uiState.files) { fileInfo ->
-                            PidSetItem(
-                                fileInfo = fileInfo,
-                                onDelete = {
-                                    viewModel.deleteFile(fileInfo) { success ->
-                                        // Handle success/failure
-                                    }
+            if (uiState.files.isEmpty() && !uiState.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(Res.string.no_pid_sets_added),
+                        style = getAppTypography().h2.copy(fontSize = 24.sp),
+                        color = AppGray,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = FullToolbarHeight + 16.dp,
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 130.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(uiState.files) { fileInfo ->
+                        PidSetItem(
+                            fileInfo = fileInfo,
+                            onDelete = {
+                                viewModel.deleteFile(fileInfo) { success ->
+                                    // Handle success/failure
                                 }
-                            )
-                        }
+                            }
+                        )
                     }
                 }
             }
 
-            AppOrangeButton(
-                text = stringResource(Res.string.btn_upload_csv),
-                onClick = {
-                    filePicker.launch()
-                },
+            Box(
                 modifier = Modifier
-                    .padding(bottom = 24.dp)
-            )
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(130.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
+                        )
+                    )
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                AppOrangeButton(
+                    text = stringResource(Res.string.btn_upload_csv),
+                    onClick = {
+                        filePicker.launch()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

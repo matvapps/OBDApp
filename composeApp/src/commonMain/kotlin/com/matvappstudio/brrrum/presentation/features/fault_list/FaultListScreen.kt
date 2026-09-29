@@ -287,7 +287,7 @@ fun FaultListContent(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp, top = FullToolbarHeight + 16.dp, 16.dp, 120.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = FullToolbarHeight + 16.dp, end = 16.dp, bottom = 130.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(faults) { fault ->
@@ -319,7 +319,7 @@ fun FaultListContent(
                         listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
                     )
                 )
-                .padding(horizontal = 16.dp, vertical = 32.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             contentAlignment = Alignment.Center
         ) {
             if (isConnected) {

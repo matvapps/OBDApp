@@ -96,16 +96,15 @@ fun GarageScreen(
                 }
         }
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(top = FullToolbarHeight + 16.dp, bottom = 120.dp),
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(top = FullToolbarHeight + 16.dp, bottom = 130.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val firstNonBaseCarIndex = uiState.cars.indexOfFirst { !it.isBaseCar() }
@@ -192,7 +191,7 @@ fun GarageScreen(
 
             Box(
                 modifier = Modifier
-//                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(130.dp)
                     .background(
@@ -200,7 +199,7 @@ fun GarageScreen(
                             listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
                         )
                     )
-                    .padding(horizontal = 16.dp, vertical = 32.dp),
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AppTealButton(
@@ -209,8 +208,7 @@ fun GarageScreen(
                         navController.currentBackStackEntry?.savedStateHandle?.set("car", null)
                         navController.navigate(Screen.AddCar.route)
                     },
-                    modifier = Modifier
-                        .padding(bottom = 24.dp)
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
