@@ -1,39 +1,26 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
@@ -57,10 +44,9 @@ import org.koin.compose.koinInject
 fun ChatMessageItem(
     message: ChatMessage,
     isNewestMessage: Boolean,
-    animationDurationMillis: Int = 600,
-    msgAbove: ChatMessage? = null,
     msgBelow: ChatMessage? = null,
-    messages: List<ChatMessage> = emptyList(),
+    hasUserRespondedAfter: Boolean = false,
+    isSessionCompleted: Boolean = false,
     isEngineRunning: Boolean = false,
     liveCoolantTemp: Float = 0f,
     isSubmitting: Boolean = false,
@@ -74,9 +60,6 @@ fun ChatMessageItem(
         SystemMessage(message)
         return
     }
-
-    val messageIndex = messages.indexOfFirst { it.id == message.id }
-    val hasUserRespondedAfter = messageIndex >= 0 && messages.take(messageIndex).any { it.sender == MessageSender.USER }
 
     val isButtonsEnabled =
         isNewestMessage && message.status != MessageStatus.COMPLETED && message.status != MessageStatus.FAILED && !isSubmitting && !hasUserRespondedAfter
@@ -111,46 +94,39 @@ fun ChatMessageItem(
     val isOrangeNode =
         (isAnalyzing || (message.analysisType != null && message.sender == MessageSender.AGENT)) && message.stepId == null
 
-    val isSessionCompleted = remember(message.id, message.status, messages) {
-        isMessageInCompletedSession(message, messages)
-    }
-
-    val isStartMessage = remember(message) { isAnalysisStartMessage(message) }
     val isEndMessage = remember(message) { isAnalysisEndMessage(message) }
 
-    val hasLineAbove = remember(message, msgAbove, isStartMessage, messages) {
-        !isStartMessage && shouldConnectMessages(message, msgAbove, messages)
-    }
-    val hasLineBelow = remember(message, msgBelow, isEndMessage, messages) {
-        !isEndMessage && shouldConnectMessages(message, msgBelow, messages)
+    val hasLineBelow = remember(message, msgBelow, isEndMessage) {
+        !isEndMessage && shouldConnectMessages(message, msgBelow)
     }
 
-    val prefs: PrefsRepo = koinInject()
-    val preSaleSessionAbove = remember(msgAbove?.analysisSessionId, prefs) {
-        msgAbove?.let { if (it.analysisType == AnalysisWorkflow.PRE_SALE) prefs.getPresaleSession(it.analysisSessionId) else null }
-    }
-    val preSaleSessionBelow = remember(msgBelow?.analysisSessionId, prefs) {
-        msgBelow?.let { if (it.analysisType == AnalysisWorkflow.PRE_SALE) prefs.getPresaleSession(it.analysisSessionId) else null }
-    }
-    val preSaleSessionCurrent = remember(message.analysisSessionId, prefs) {
-        if (message.analysisType == AnalysisWorkflow.PRE_SALE) prefs.getPresaleSession(message.analysisSessionId) else null
-    }
+    val hasPreSale = message.analysisType == AnalysisWorkflow.PRE_SALE ||
+            msgBelow?.analysisType == AnalysisWorkflow.PRE_SALE
 
-    val isPreSaleCompletedCurrent = preSaleSessionCurrent != null && preSaleSessionCurrent.stepIndex >= 12
-    val isPreSaleCompletedAbove = preSaleSessionAbove != null && preSaleSessionAbove.stepIndex >= 12
-    val isPreSaleCompletedBelow = preSaleSessionBelow != null && preSaleSessionBelow.stepIndex >= 12
+    val prefs: PrefsRepo? = if (hasPreSale) koinInject() else null
+
+    val isPreSaleCompletedCurrent = remember(message.analysisSessionId, prefs) {
+        if (message.analysisType == AnalysisWorkflow.PRE_SALE && prefs != null) {
+            val session = prefs.getPresaleSession(message.analysisSessionId)
+            session != null && session.stepIndex >= 12
+        } else false
+    }
+    val isPreSaleCompletedBelow = remember(msgBelow?.analysisSessionId, prefs) {
+        if (msgBelow?.analysisType == AnalysisWorkflow.PRE_SALE && prefs != null) {
+            val session = prefs.getPresaleSession(msgBelow.analysisSessionId)
+            session != null && session.stepIndex >= 12
+        } else false
+    }
 
     val colorCurrent = remember(message, isSessionCompleted, isPreSaleCompletedCurrent) {
         getMessageNodeColor(message, isSessionCompleted, isPreSaleCompletedCurrent)
-    }
-    val colorAbove = remember(msgAbove, isSessionCompleted, isPreSaleCompletedAbove) {
-        msgAbove?.let { getMessageNodeColor(it, isSessionCompleted, isPreSaleCompletedAbove) } ?: colorCurrent
     }
     val colorBelow = remember(msgBelow, isSessionCompleted, isPreSaleCompletedBelow) {
         msgBelow?.let { getMessageNodeColor(it, isSessionCompleted, isPreSaleCompletedBelow) } ?: colorCurrent
     }
 
     val nodeFillColor = when {
+        message.analysisType == AnalysisWorkflow.PRE_SALE -> if (isPreSaleCompletedCurrent) colorCurrent else Color.Transparent
         message.status == MessageStatus.COMPLETED && message.analysisType != null -> colorCurrent
         isSessionCompleted && isOrangeNode -> getMessageRating(message).getColor()
         isSessionCompleted -> AppTeal
@@ -159,92 +135,46 @@ fun ChatMessageItem(
 
     val nodeBorderColor = colorCurrent
 
-    val animatedFillColor by animateColorAsState(
-        targetValue = nodeFillColor,
-        animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
-    )
-    val animatedBorderColor by animateColorAsState(
-        targetValue = nodeBorderColor,
-        animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
-    )
+    val brushBelow = remember(colorCurrent, colorBelow) {
+        if (colorCurrent == colorBelow) SolidColor(colorCurrent)
+        else Brush.verticalGradient(listOf(colorCurrent, colorBelow))
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min),
+            .drawBehind {
+                if (hasLineBelow) {
+                    val lineX = 14.5.dp.toPx()
+                    val nodeTop = 14.dp.toPx()
+                    drawLine(
+                        brush = brushBelow,
+                        start = Offset(x = lineX, y = nodeTop),
+                        end = Offset(x = lineX, y = size.height),
+                        strokeWidth = 2.dp.toPx(),
+                        alpha = 0.5f
+                    )
+                }
+            },
         verticalAlignment = Alignment.Top
     ) {
-        // Gapless Timeline Column on the left (spans 100% height)
+        // Timeline node on the left
         Box(
-            modifier = Modifier
-                .width(28.dp)
-                .fillMaxHeight()
-                .clipToBounds(),
+            modifier = Modifier.width(28.dp),
             contentAlignment = Alignment.TopCenter
         ) {
-            val brushAbove = remember(colorCurrent, colorAbove) {
-                if (colorAbove == colorCurrent) SolidColor(colorAbove)
-                else Brush.verticalGradient(listOf(colorAbove, colorCurrent))
-            }
-
-            val brushBelow = remember(colorCurrent, colorBelow) {
-                if (colorCurrent == colorBelow) SolidColor(colorCurrent)
-                else Brush.verticalGradient(listOf(colorCurrent, colorBelow))
-            }
-
-            val lineAlphaAbove by animateFloatAsState(
-                targetValue = if (hasLineAbove) 1f else 0f,
-                animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
-            )
-            val lineAlphaBelow by animateFloatAsState(
-                targetValue = if (hasLineBelow) 0.5f else 0f,
-                animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
-            )
-
-            var nodeScale by remember { mutableStateOf(0f) }
-            LaunchedEffect(Unit) {
-                nodeScale = 1f
-            }
-            val animatedNodeScale by animateFloatAsState(
-                targetValue = nodeScale,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessVeryLow
-                )
-            )
-
-            if (lineAlphaBelow > 0f) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 16.dp)
-                        .width(2.dp)
-                        .fillMaxHeight()
-                        .graphicsLayer { alpha = lineAlphaBelow }
-                        .background(brushBelow)
-                )
-            }
-
             Box(
                 modifier = Modifier
-                    .padding(top = 0.dp)
-                    .graphicsLayer {
-                        scaleX = animatedNodeScale
-                        scaleY = animatedNodeScale
-                        alpha = 0.5f
-                    }
                     .size(16.dp)
                     .clip(CircleShape)
-                    .background(animatedFillColor)
-                    .border(
-                        BorderStroke(2.dp, animatedBorderColor),
-                        CircleShape
-                    )
+                    .background(nodeFillColor.copy(alpha = 0.7f))
+                    .border(BorderStroke(2.dp, nodeBorderColor.copy(alpha = 0.7f)), CircleShape)
             )
         }
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // Message Card on the right (with padding bottom = 12.dp)
+        // Message Card on the right
         Box(
             modifier = Modifier
                 .weight(1f)

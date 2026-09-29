@@ -687,6 +687,14 @@ class AiAgentViewModel(
                     return@launch
                 }
                 val stepId = _currentStep.value?.id
+                
+                if (stepId == ChatStepId.LIST_ANALYSIS) {
+                    val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
+                    if (workflow != null) {
+                        currentAnalysisSessionId = PlatformUtils.currentTimeMillis()
+                    }
+                }
+
                 val userText = when (stepId) {
                     ChatStepId.LIST_ANALYSIS -> getString(Res.string.label_start_analysis, optionText)
                     ChatStepId.CAR_SELECTION -> getString(Res.string.label_chosen_car, optionText)
@@ -1030,6 +1038,7 @@ class AiAgentViewModel(
             }
             ChatStepId.WAIT_FOR_TEMP -> {
                 isTempWarmupHandled = false
+                _liveCoolantTemp.value = 0f
                 obdReader.setDynamicPids(listOf("0105"))
             }
             else -> obdReader.setDynamicPids(emptyList())

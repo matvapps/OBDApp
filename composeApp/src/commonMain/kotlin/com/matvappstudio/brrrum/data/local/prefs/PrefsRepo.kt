@@ -208,16 +208,22 @@ class PrefsRepo(private val settings: Settings) {
             }
         }
 
+    private var _cachedPresaleSessions: List<PreSaleSessionData>? = null
+
     var presaleSessions: List<PreSaleSessionData>
         get() {
+            _cachedPresaleSessions?.let { return it }
             val jsonString = settings.getStringOrNull(PREFS_PRESALE_SESSIONS) ?: return emptyList()
-            return try {
+            val list = try {
                 json.decodeFromString<List<PreSaleSessionData>>(jsonString)
             } catch (e: Exception) {
                 emptyList()
             }
+            _cachedPresaleSessions = list
+            return list
         }
         set(value) {
+            _cachedPresaleSessions = value
             val jsonString = json.encodeToString(ListSerializer(PreSaleSessionData.serializer()), value)
             settings[PREFS_PRESALE_SESSIONS] = jsonString
         }

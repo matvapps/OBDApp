@@ -26,7 +26,7 @@ import brrrum.composeapp.generated.resources.duration_7_min
 import brrrum.composeapp.generated.resources.immediately
 import brrrum.composeapp.generated.resources.presale_btn_lets_go
 import brrrum.composeapp.generated.resources.presale_car_passport_title
-import brrrum.composeapp.generated.resources.presale_engine_warmed_up
+import brrrum.composeapp.generated.resources.presale_engine_warming_up_format
 import brrrum.composeapp.generated.resources.presale_prepare_title
 import brrrum.composeapp.generated.resources.presale_turn_on_engine
 import com.matvappstudio.brrrum.domain.model.AnalysisInterval
@@ -82,7 +82,7 @@ class AiDecisionTree {
 
     private fun buildWaitForTempStep() = ChatStep(
         id = ChatStepId.WAIT_FOR_TEMP,
-        messageRes = Res.string.presale_engine_warmed_up,
+        messageRes = Res.string.presale_engine_warming_up_format,
         options = emptyList()
     )
 

@@ -37,8 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -342,29 +340,27 @@ fun DynamicRippleEffect(waveCount: Int = 5, status: ConnectionCheckStatus) {
             if (alpha > 0.005f) {
                 Canvas(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .size((240 * currentScale).dp, (240 * currentScale).dp)
+                        .graphicsLayer {
+                            scaleX = 2f
+                            scaleY = 1f
+                        }
                         .alpha(alpha)
                         .blur(2.dp)
                 ) {
-                    val baseWidth = 240.dp.toPx()
-                    val baseHeight = 120.dp.toPx()
-                    val w = baseWidth * currentScale
-                    val h = baseHeight * currentScale
-                    val centerX = size.width / 2f
-                    val centerY = size.height / 2f
-
-                    drawOval(
+                    val radius = size.width / 2f
+                    drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
                                 if (status == ConnectionCheckStatus.CONNECTED) AppTeal else AppOrange,
                                 (if (status == ConnectionCheckStatus.CONNECTED) AppTeal else AppOrange).copy(alpha = 0.2f),
                                 Color.Transparent
                             ),
-                            center = Offset(centerX, centerY),
-                            radius = w / 2f
+                            center = center,
+                            radius = radius
                         ),
-                        topLeft = Offset(centerX - w / 2f, centerY - h / 2f),
-                        size = Size(w, h)
+                        radius = radius,
+                        center = center
                     )
                 }
             }

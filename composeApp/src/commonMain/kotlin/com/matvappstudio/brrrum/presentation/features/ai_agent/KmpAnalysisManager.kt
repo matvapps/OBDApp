@@ -414,7 +414,7 @@ class KmpAnalysisManager(
     private suspend fun completeAnalysis(messageId: Long, resultText: String, selectedIds: List<String>? = null, carName: String? = null) {
         val msg = chatDao.getMessageById(messageId)
         if (msg != null) {
-            chatDao.insertMessage(msg.copy(status = MessageStatus.COMPLETED, fullAnalysis = resultText, progress = 100, remainingTime = 0, selectedIds = selectedIds, carName = carName))
+            chatDao.insertMessage(msg.copy(id = messageId, status = MessageStatus.COMPLETED, fullAnalysis = resultText, progress = 100, remainingTime = 0, selectedIds = selectedIds, carName = carName))
         }
         activeJobs.remove(messageId)
         _activeAnalysisProgress.update { it - messageId }
@@ -425,7 +425,7 @@ class KmpAnalysisManager(
         if (msg != null) {
             val fallbackError = getString(Res.string.ai_agent_analysis_error)
             val finalError = errorText?.takeIf { it.isNotBlank() } ?: fallbackError
-            chatDao.insertMessage(msg.copy(status = MessageStatus.FAILED, text = finalError, progress = 0, remainingTime = 0, carName = carName))
+            chatDao.insertMessage(msg.copy(id = messageId, status = MessageStatus.FAILED, text = finalError, progress = 0, remainingTime = 0, carName = carName))
         }
         activeJobs.remove(messageId)
         _activeAnalysisProgress.update { it - messageId }

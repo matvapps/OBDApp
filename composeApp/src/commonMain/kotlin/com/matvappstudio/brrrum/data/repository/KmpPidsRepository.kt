@@ -11,13 +11,26 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlin.concurrent.Volatile
 
 class KmpPidsRepository(
     private val carsRepository: CarsRepository,
     private val prefs: PrefsRepo
 ) : PidsRepository {
 
+    @Volatile
+    private var cachedPids: List<PidObj>? = null
+    @Volatile
+    private var cachedCarId: Long? = null
+
     override fun getPids(): Flow<List<PidObj>> = flow {
+        val selectedCarId = prefs.selectedCarId
+        val currentCached = cachedPids
+        if (currentCached != null && cachedCarId == selectedCarId) {
+            emit(currentCached)
+            return@flow
+        }
+
         val allPids = mutableListOf<PidObj>()
 
         // 1. Load standard PIDs
@@ -26,7 +39,6 @@ class KmpPidsRepository(
 
         // 2. Load car specific PIDs
         try {
-            val selectedCarId = prefs.selectedCarId
             if (selectedCarId != -1L) {
                 val car = carsRepository.getCarById(selectedCarId).first()
                 if (car != null && car.isProfessionalMode) {
@@ -50,6 +62,9 @@ class KmpPidsRepository(
             e.printStackTrace()
         }
 
-        emit(allPids.distinctBy { it.pidCode })
+        val result = allPids.distinctBy { it.pidCode }
+        cachedPids = result
+        cachedCarId = selectedCarId
+        emit(result)
     }.flowOn(Dispatchers.Default)
 }

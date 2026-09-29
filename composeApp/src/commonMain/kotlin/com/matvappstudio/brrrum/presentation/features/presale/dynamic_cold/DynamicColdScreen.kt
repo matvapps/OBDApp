@@ -212,7 +212,13 @@ fun DynamicColdAnalysisCard(
             )
         }
 
-        if (item.isExpanded || item.status == AnalysisStatus.COMPLETED_SUCCESS) {
+        val shouldShowChart = if (item.hideChartWhenCompleted) {
+            item.isExpanded && item.status == AnalysisStatus.RUNNING
+        } else {
+            item.isExpanded || item.status == AnalysisStatus.COMPLETED_SUCCESS
+        }
+
+        if (shouldShowChart) {
             when (item.type) {
                 ColdAnalysisType.THROTTLE_SYNC -> {
                     Spacer(modifier = Modifier.height(16.dp))

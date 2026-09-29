@@ -30,7 +30,8 @@ data class ColdAnalysisItem(
     val isExpanded: Boolean = false,
     val pedalPressesLeft: Int = 3,
     val selectedLoadActions: Set<StringResource> = emptySet(),
-    val resultMessage: String? = null
+    val resultMessage: String? = null,
+    val hideChartWhenCompleted: Boolean = false
 )
 
 data class ChartPoint(

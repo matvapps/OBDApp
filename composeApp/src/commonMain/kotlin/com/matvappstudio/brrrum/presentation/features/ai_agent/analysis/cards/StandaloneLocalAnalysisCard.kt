@@ -1,4 +1,4 @@
-import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.cleanRatingTag
+package com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +43,7 @@ import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.to
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.toLocalCategory
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.toMotionType
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.toMultiType
+import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.cleanRatingTag
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.ChartPoint
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.ColdAnalysisItem
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.DynamicColdAnalysisCard
@@ -180,7 +181,8 @@ fun StandaloneLocalAnalysisCard(
                         resultMessage = message.text.ifBlank { null },
                         pedalPressesLeft = pedalPressesLeft,
                         selectedLoadActions = selectedLoadActions,
-                        isExpanded = status == AnalysisStatus.RUNNING
+                        isExpanded = status == AnalysisStatus.RUNNING,
+                        hideChartWhenCompleted = true
                     ),
                     liveData = liveData,
                     chartHistory = chartHistory,

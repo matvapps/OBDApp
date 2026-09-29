@@ -46,7 +46,8 @@ fun UserMessage(message: ChatMessage) {
     val timeText = remember(message.timestamp) { formatTimestamp(message.timestamp) }
     var isExpanded by remember { mutableStateOf(false) }
     val typography = MaterialTheme.typography
-    val answerText = getOptionText(message)
+    val rawAnswerText = getOptionText(message)
+    val answerText = remember(message.optionId, message.resId, message.text, rawAnswerText) { rawAnswerText }
 
     val parts = remember(answerText) {
         if (answerText.contains(":")) {

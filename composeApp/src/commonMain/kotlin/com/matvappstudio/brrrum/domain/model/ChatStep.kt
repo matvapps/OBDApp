@@ -1,5 +1,6 @@
 package com.matvappstudio.brrrum.domain.model
 
+import androidx.compose.runtime.Immutable
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -16,6 +17,7 @@ enum class ChatOptionStyle {
     Primary, Secondary, Card
 }
 
+@Immutable
 data class SelectionItem(
     val id: String,
     val text: String,
@@ -26,6 +28,7 @@ data class SelectionItem(
     val color: Int? = null
 )
 
+@Immutable
 data class ChatOption(
     val id: String,
     val text: String = "",
@@ -37,6 +40,7 @@ data class ChatOption(
     val car: CarEntity? = null
 )
 
+@Immutable
 data class ChatStep(
     val id: ChatStepId,
     val message: String = "",

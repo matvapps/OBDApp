@@ -484,7 +484,7 @@ fun AnalysisWorkflowCard(
 
     val titleText = option.textRes?.let { stringResource(it) } ?: option.text
 
-    val pidsTextState = produceState(initialValue = "") {
+    val pidsTextState = produceState(initialValue = "", key1 = workflow) {
         if (workflow != null) {
             value = when (workflow) {
                 AnalysisWorkflow.FULL -> "All sensors"

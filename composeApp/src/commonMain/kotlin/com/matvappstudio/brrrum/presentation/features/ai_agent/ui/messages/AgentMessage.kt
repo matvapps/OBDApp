@@ -1,6 +1,7 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.messages
 
-import StandaloneLocalAnalysisCard
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +68,7 @@ import com.matvappstudio.brrrum.presentation.components.AppButton
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisProgressView
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards.StandaloneLocalAnalysisCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards.StandalonePreSaleAnalysisCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.getMessageRating
@@ -125,284 +127,346 @@ fun AgentMessage(
             .padding(end = 0.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.Start
     ) {
-        if (message.status == MessageStatus.ANALYZING) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, AppOrange.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(AppOrange.copy(alpha = 0.55f))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Analyzing...",
-                        style = typography.body1.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        ),
-                        color = Color.White
-                    )
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF222B29))
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    AgentMessageText(
-                        message = message,
-                        isExpanded = isExpanded,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    AnalysisProgressView(
-                        messageId = message.id,
-                        progress = message.progress,
-                        remainingTime = message.remainingTime,
-                        duration = message.duration,
-                        onStopClick = onStopClick
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
+        Crossfade(
+            targetState = message.status,
+            animationSpec = tween(durationMillis = 0),
+            modifier = Modifier.fillMaxWidth()
+        ) { status ->
+            when (status) {
+                MessageStatus.ANALYZING -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, AppOrange.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
                     ) {
-                        Text(
-                            text = timeText,
-                            style = typography.caption.copy(fontSize = 10.sp),
-                            color = AppGray.copy(alpha = 0.6f)
-                        )
-                    }
-                }
-            }
-        } else if (message.status == MessageStatus.COMPLETED && message.analysisType != null) {
-            val rating = getMessageRating(message)
-            val ratingColor = rating.getColor()
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, ratingColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-            ) {
-                // Header banner matching Analyzing style
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(ratingColor.copy(alpha = 0.55f))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (isFaultAnalysis) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_engine_base),
-                                contentDescription = displayTitle,
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp).padding(end = 6.dp)
-                            )
-                        }
-                        if (displayTitle.isNotEmpty()) {
-                            Text(
-                                text = displayTitle,
-                                style = typography.body1.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ),
-                                color = Color.White
-                            )
-                        }
-                    }
-                    Text(
-                        text = timeText,
-                        style = typography.caption.copy(fontSize = 10.sp),
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
-                }
-
-                // Body content: two-column data breakdown
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF222B29))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TwoColumnRow(label = "Статус / Оцінка", value = rating.name, valueColor = ratingColor)
-
-                    val carNameStr = message.carName ?: stringResource(Res.string.car_label_default)
-                    TwoColumnRow(label = "Автомобіль", value = carNameStr)
-
-                    if (!message.selectedIds.isNullOrEmpty()) {
-                        TwoColumnRow(
-                            label = "Використані параметри (PIDs)",
-                            value = message.selectedIds.joinToString(", ")
-                        )
-                    }
-
-                    if (message.duration > 0 && message.analysisType != AnalysisWorkflow.DTC) {
-                        val seconds = message.duration / 1000
-                        val timeStr = if (seconds >= 60) {
-                            stringResource(Res.string.duration_min_format, (seconds / 60).toInt())
-                        } else {
-                            stringResource(Res.string.duration_sec_format, seconds.toInt())
-                        }
-                        TwoColumnRow(label = "Тривалість", value = timeStr)
-                    }
-
-                    if (message.fullAnalysis != null) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        AppButton(
-                            text = stringResource(Res.string.btn_view_analysis),
-                            onClick = { onViewAnalysisClick(message.id) },
-                            backgroundBrush = rating.getBrush(),
+                        Row(
                             modifier = Modifier
-                                .height(40.dp)
                                 .fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        } else if (message.status == MessageStatus.FAILED) {
-            val failColor = AppRed
-            val errorText = when {
-                message.resId != null -> stringResource(message.resId)
-                message.text.isNotEmpty() -> message.text
-                else -> "ШІ агент не зміг проаналізувати отримані дані"
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, failColor.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
-            ) {
-                // Header banner
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(failColor.copy(alpha = 0.75f))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = displayTitle.ifEmpty { "Аналіз перервано" },
-                        style = typography.body1.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        ),
-                        color = Color.White
-                    )
-                    Text(
-                        text = timeText,
-                        style = typography.caption.copy(fontSize = 10.sp),
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
-                }
-
-                // Body content: cancellation/error message ONLY, no pids/status breakdown!
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF222B29))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = errorText,
-                        style = typography.body1.copy(fontSize = 14.sp),
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-                    AppButton(
-                        text = stringResource(Res.string.btn_try_again),
-                        onClick = { onRetryClick(message.id) },
-                        backgroundBrush = getMessageRating(message).getBrush(),
-                        modifier = Modifier.height(40.dp).fillMaxWidth()
-                    )
-                }
-            }
-        } else {
-            val strokeColor = Color(0xFF33403F)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF222B29))
-                    .border(1.dp, strokeColor, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (displayTitle.isNotEmpty()) {
+                                .background(AppOrange.copy(alpha = 0.55f))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = displayTitle,
+                                text = "Analyzing...",
                                 style = typography.body1.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ),
                                 color = Color.White
                             )
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFF222B29))
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            AgentMessageText(
+                                message = message,
+                                isExpanded = isExpanded,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            AnalysisProgressView(
+                                messageId = message.id,
+                                progress = message.progress,
+                                remainingTime = message.remainingTime,
+                                duration = message.duration,
+                                onStopClick = onStopClick
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                Text(
+                                    text = timeText,
+                                    style = typography.caption.copy(fontSize = 10.sp),
+                                    color = AppGray.copy(alpha = 0.6f)
+                                )
+                            }
                         }
                     }
-                    Text(
-                        text = timeText,
-                        style = typography.caption.copy(fontSize = 10.sp),
-                        color = AppGray.copy(alpha = 0.7f)
-                    )
                 }
+                MessageStatus.COMPLETED -> {
+                    if (message.analysisType != null) {
+                        val rating = getMessageRating(message)
+                        val ratingColor = rating.getColor()
 
-                Spacer(modifier = Modifier.height(6.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(1.dp, ratingColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                        ) {
+                            // Header banner matching Analyzing style
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(ratingColor.copy(alpha = 0.55f))
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (isFaultAnalysis) {
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_engine_base),
+                                            contentDescription = displayTitle,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp).padding(end = 6.dp)
+                                        )
+                                    }
+                                    if (displayTitle.isNotEmpty()) {
+                                        Text(
+                                            text = displayTitle,
+                                            style = typography.body1.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = timeText,
+                                    style = typography.caption.copy(fontSize = 10.sp),
+                                    color = Color.White.copy(alpha = 0.7f)
+                                )
+                            }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    AgentMessageText(
-                        message = message,
-                        isExpanded = isExpanded,
-                        modifier = Modifier.weight(1f)
-                    )
+                            // Body content: two-column data breakdown
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF222B29))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TwoColumnRow(label = "Статус / Оцінка", value = rating.name, valueColor = ratingColor)
+
+                                val carNameStr = message.carName ?: stringResource(Res.string.car_label_default)
+                                TwoColumnRow(label = "Автомобіль", value = carNameStr)
+
+                                if (!message.selectedIds.isNullOrEmpty()) {
+                                    TwoColumnRow(
+                                        label = "Використані параметри (PIDs)",
+                                        value = message.selectedIds.joinToString(", ")
+                                    )
+                                }
+
+                                if (message.duration > 0 && message.analysisType != AnalysisWorkflow.DTC) {
+                                    val seconds = message.duration / 1000
+                                    val timeStr = if (seconds >= 60) {
+                                        stringResource(Res.string.duration_min_format, (seconds / 60).toInt())
+                                    } else {
+                                        stringResource(Res.string.duration_sec_format, seconds.toInt())
+                                    }
+                                    TwoColumnRow(label = "Тривалість", value = timeStr)
+                                }
+
+                                if (message.fullAnalysis != null) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    AppButton(
+                                        text = stringResource(Res.string.btn_view_analysis),
+                                        onClick = { onViewAnalysisClick(message.id) },
+                                        backgroundBrush = rating.getBrush(),
+                                        modifier = Modifier
+                                            .height(40.dp)
+                                            .fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        val strokeColor = Color(0xFF33403F)
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF222B29))
+                                .border(1.dp, strokeColor, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (displayTitle.isNotEmpty()) {
+                                        Text(
+                                            text = displayTitle,
+                                            style = typography.body1.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = timeText,
+                                    style = typography.caption.copy(fontSize = 10.sp),
+                                    color = AppGray.copy(alpha = 0.7f)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                AgentMessageText(
+                                    message = message,
+                                    isExpanded = isExpanded,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
                 }
+                MessageStatus.FAILED -> {
+                    val failColor = AppRed
+                    val errorText = when {
+                        message.resId != null -> stringResource(message.resId)
+                        message.text.isNotEmpty() -> message.text
+                        else -> "ШІ агент не зміг проаналізувати отримані дані"
+                    }
 
-                if (message.stepId == ChatStepId.ASK_ADD_DTC || message.stepId == ChatStepId.ASK_ADD_FREEZE_FRAME) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, failColor.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                     ) {
-                        AppTealButton(
-                            text = stringResource(Res.string.btn_yes),
-                            enabled = enabled,
-                            onClick = { onOptionClick(ChatOption("btn_yes")) },
-                            modifier = Modifier.weight(1f).height(38.dp)
-                        )
-                        AppOrangeButton(
-                            text = stringResource(Res.string.btn_no),
-                            enabled = enabled,
-                            onClick = { onOptionClick(ChatOption("btn_no")) },
-                            modifier = Modifier.weight(1f).height(38.dp)
-                        )
+                        // Header banner
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(failColor.copy(alpha = 0.75f))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = displayTitle.ifEmpty { "Аналіз перервано" },
+                                style = typography.body1.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp
+                                ),
+                                color = Color.White
+                            )
+                            Text(
+                                text = timeText,
+                                style = typography.caption.copy(fontSize = 10.sp),
+                                color = Color.White.copy(alpha = 0.7f)
+                            )
+                        }
+
+                        // Body content: cancellation/error message ONLY, no pids/status breakdown!
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFF222B29))
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = errorText,
+                                style = typography.body1.copy(fontSize = 14.sp),
+                                color = Color.White.copy(alpha = 0.9f)
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+                            AppButton(
+                                text = stringResource(Res.string.btn_try_again),
+                                onClick = { onRetryClick(message.id) },
+                                backgroundBrush = getMessageRating(message).getBrush(),
+                                modifier = Modifier.height(40.dp).fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                else -> {
+                    val strokeColor = Color(0xFF33403F)
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF222B29))
+                            .border(1.dp, strokeColor, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (displayTitle.isNotEmpty()) {
+                                    Text(
+                                        text = displayTitle,
+                                        style = typography.body1.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        ),
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                            Text(
+                                text = timeText,
+                                style = typography.caption.copy(fontSize = 10.sp),
+                                color = AppGray.copy(alpha = 0.7f)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            AgentMessageText(
+                                message = message,
+                                isExpanded = isExpanded,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        if (message.stepId == ChatStepId.ASK_ADD_DTC || message.stepId == ChatStepId.ASK_ADD_FREEZE_FRAME) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                AppTealButton(
+                                    text = stringResource(Res.string.btn_yes),
+                                    enabled = enabled,
+                                    onClick = { onOptionClick(ChatOption("btn_yes")) },
+                                    modifier = Modifier.weight(1f).height(38.dp)
+                                )
+                                AppOrangeButton(
+                                    text = stringResource(Res.string.btn_no),
+                                    enabled = enabled,
+                                    onClick = { onOptionClick(ChatOption("btn_no")) },
+                                    modifier = Modifier.weight(1f).height(38.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }

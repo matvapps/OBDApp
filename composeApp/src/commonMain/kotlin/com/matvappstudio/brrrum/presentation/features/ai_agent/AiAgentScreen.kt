@@ -63,6 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.abs
+import kotlin.math.round
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -150,12 +151,15 @@ fun AiAgentScreen(
     var targetSheetHeight by remember { mutableStateOf(248.dp) }
     val animatedSheetHeight by animateDpAsState(
         targetValue = targetSheetHeight,
-        animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing)
+        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
     )
     val sheetPeekHeight = animatedSheetHeight
     val visibleSheetHeightDp by remember {
         derivedStateOf {
-            with(density) { visibleSheetHeightPx.toDp() }
+            with(density) {
+                val dpVal = visibleSheetHeightPx.toDp().value
+                (round(dpVal / 2f) * 2).dp
+            }
         }
     }
 
@@ -206,7 +210,10 @@ fun AiAgentScreen(
                             onContentHeightChanged = { heightPx ->
                                 sheetContentHeightPx = heightPx
                                 val heightDp = with(density) { heightPx.toDp() }
-                                targetSheetHeight = heightDp.coerceIn(248.dp, 350.dp)
+                                val newTarget = heightDp.coerceIn(248.dp, 350.dp)
+                                if (abs(targetSheetHeight.value - newTarget.value) > 4f) {
+                                    targetSheetHeight = newTarget
+                                }
                             }
                         )
                     }
@@ -238,7 +245,7 @@ fun AiAgentScreen(
                             }
                     }
 
-                    LaunchedEffect(messages, scrollMessageId) {
+                    LaunchedEffect(scrollMessageId) {
                         val targetId = scrollMessageId ?: return@LaunchedEffect
                         val messageIndex = messages.indexOfFirst { it.id == targetId }
                         if (messageIndex >= 0) {

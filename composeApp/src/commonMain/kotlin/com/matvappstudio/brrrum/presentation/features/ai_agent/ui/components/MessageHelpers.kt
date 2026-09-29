@@ -11,7 +11,7 @@ import brrrum.composeapp.generated.resources.ai_agent_select_duration
 import brrrum.composeapp.generated.resources.ai_agent_select_pids
 import brrrum.composeapp.generated.resources.ai_agent_select_session
 import brrrum.composeapp.generated.resources.presale_car_passport_title
-import brrrum.composeapp.generated.resources.presale_engine_warmed_up
+import brrrum.composeapp.generated.resources.presale_engine_warming_up_format
 import brrrum.composeapp.generated.resources.presale_prepare_title
 import com.matvappstudio.brrrum.domain.model.ChatMessage
 import com.matvappstudio.brrrum.domain.model.ChatStepId
@@ -95,7 +95,7 @@ fun getQuestionTitleForStep(stepId: ChatStepId?): String? {
         ChatStepId.ASK_ADD_DTC -> stringResource(Res.string.ai_agent_ask_add_dtc)
         ChatStepId.ASK_ADD_FREEZE_FRAME -> stringResource(Res.string.ai_agent_ask_add_freeze_frame)
         ChatStepId.VIN_SCAN_PROMPT -> stringResource(Res.string.presale_car_passport_title)
-        ChatStepId.WAIT_FOR_TEMP -> stringResource(Res.string.presale_engine_warmed_up)
+        ChatStepId.WAIT_FOR_TEMP -> stringResource(Res.string.presale_engine_warming_up_format, "70")
         ChatStepId.PREPARE_TO_DRIVE -> stringResource(Res.string.presale_prepare_title)
         else -> null
     }
