@@ -425,7 +425,7 @@ fun FaultItem(
                         .fillMaxWidth(0.7f)
                         .height(18.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(AppGray.copy(alpha = alpha))
+                        .background(statusColor.copy(alpha = alpha))
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             } else {
