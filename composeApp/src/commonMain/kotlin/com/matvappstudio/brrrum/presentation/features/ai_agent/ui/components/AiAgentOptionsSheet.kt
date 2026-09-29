@@ -96,6 +96,7 @@ import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.components.AppTextField
+import com.matvappstudio.brrrum.presentation.components.FlowingDotsLoading
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AiAgentViewModel
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ChatOptionButton
 import com.matvappstudio.brrrum.presentation.features.ai_agent.SelectionItemRow
@@ -158,7 +159,18 @@ fun AiAgentOptionsSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
         ) {
-            if (currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList) {
+            if (currentStep == null) {
+                Spacer(modifier = Modifier.height(72.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(80.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    FlowingDotsLoading()
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+            } else if (currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList) {
                 Spacer(modifier = Modifier.height(72.dp))
                 val noConnectionText = stringResource(Res.string.ai_agent_no_connection)
 
@@ -381,7 +393,7 @@ fun AiAgentOptionsSheet(
                             maxLines = 1
                         )
                     }
-                } else if (currentStep?.id != ChatStepId.LIST_ANALYSIS || showAnalysisList) {
+                } else if (!isStartingSelectionScreen) {
                     Text(
                         text = stringResource(Res.string.btn_start_over),
                         style = typography.caption.copy(
@@ -546,8 +558,19 @@ fun ColumnScope.OptionsContent(
         step.id == ChatStepId.DTC_FETCHING ||
         step.id == ChatStepId.ASK_ADD_DTC ||
         step.id == ChatStepId.ASK_ADD_FREEZE_FRAME ||
-        step.id == ChatStepId.CONFIRM_ANALYSIS
+        step.id == ChatStepId.CONFIRM_ANALYSIS ||
+        (step.options.isEmpty() && step.selectionItems.isEmpty())
     ) {
+        Spacer(modifier = Modifier.height(topPadding))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(80.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            FlowingDotsLoading()
+        }
+        Spacer(modifier = Modifier.height(24.dp))
         return
     }
 

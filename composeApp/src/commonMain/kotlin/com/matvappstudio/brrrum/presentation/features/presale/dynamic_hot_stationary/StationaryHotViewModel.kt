@@ -18,6 +18,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.presale_test_skipped_dpf
+import brrrum.composeapp.generated.resources.presale_test_skipped_dpf_short
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 
@@ -282,19 +286,21 @@ class StationaryHotViewModel(
         }
 
         if (!isDpfSupported) {
+            val msgDpf1 = getString(Res.string.presale_test_skipped_dpf)
+            val msgDpf2 = getString(Res.string.presale_test_skipped_dpf_short)
             updateItem(type) {
                 it.copy(
                     isSupported = false,
                     status = AnalysisStatus.COMPLETED_SUCCESS,
                     isExpanded = false,
-                    resultMessage = "Тест пропущено: сажовий фільтр DPF не підтримується на цьому авто (не-дизельний двигун)."
+                    resultMessage = msgDpf1
                 )
             }
             onAnalysisComplete(
                 type,
                 AnalysisResultData(
                     AnalysisStatus.COMPLETED_SUCCESS,
-                    "Тест пропущено: сажовий фільтр DPF не підтримується на цьому авто."
+                    msgDpf2
                 )
             )
             return

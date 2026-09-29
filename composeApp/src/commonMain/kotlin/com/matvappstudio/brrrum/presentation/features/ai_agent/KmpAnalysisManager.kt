@@ -8,17 +8,76 @@ import brrrum.composeapp.generated.resources.ai_agent_connection_lost
 import brrrum.composeapp.generated.resources.analysis_ai_thinking
 import brrrum.composeapp.generated.resources.analysis_collecting_data
 import brrrum.composeapp.generated.resources.analysis_completed_success
+import brrrum.composeapp.generated.resources.eval_anti_scam_no_recent_reset
+import brrrum.composeapp.generated.resources.eval_anti_scam_recent_reset
+import brrrum.composeapp.generated.resources.eval_anti_scam_reset_now
+import brrrum.composeapp.generated.resources.eval_anti_scam_skipped
+import brrrum.composeapp.generated.resources.eval_atmospheric_aligned
+import brrrum.composeapp.generated.resources.eval_atmospheric_error
+import brrrum.composeapp.generated.resources.eval_atmospheric_skipped
+import brrrum.composeapp.generated.resources.eval_atmospheric_small_diff
+import brrrum.composeapp.generated.resources.eval_battery_critical
+import brrrum.composeapp.generated.resources.eval_battery_excellent
+import brrrum.composeapp.generated.resources.eval_battery_low
+import brrrum.composeapp.generated.resources.eval_battery_timeout
+import brrrum.composeapp.generated.resources.eval_can_limited
+import brrrum.composeapp.generated.resources.eval_can_stable
+import brrrum.composeapp.generated.resources.eval_catalyst_error
+import brrrum.composeapp.generated.resources.eval_catalyst_skipped
+import brrrum.composeapp.generated.resources.eval_catalyst_success
+import brrrum.composeapp.generated.resources.eval_catalyst_warning
+import brrrum.composeapp.generated.resources.eval_dpf_error
+import brrrum.composeapp.generated.resources.eval_dpf_skipped
+import brrrum.composeapp.generated.resources.eval_dpf_success
+import brrrum.composeapp.generated.resources.eval_dpf_warning
+import brrrum.composeapp.generated.resources.eval_generator_critical
+import brrrum.composeapp.generated.resources.eval_generator_ok
+import brrrum.composeapp.generated.resources.eval_generator_significant
+import brrrum.composeapp.generated.resources.eval_idle_critical_high
+import brrrum.composeapp.generated.resources.eval_idle_high
+import brrrum.composeapp.generated.resources.eval_idle_low
+import brrrum.composeapp.generated.resources.eval_idle_ok
+import brrrum.composeapp.generated.resources.eval_idle_small_fluctuation
+import brrrum.composeapp.generated.resources.eval_idle_stable
+import brrrum.composeapp.generated.resources.eval_idle_unstable
+import brrrum.composeapp.generated.resources.eval_knock_detected
+import brrrum.composeapp.generated.resources.eval_knock_none
+import brrrum.composeapp.generated.resources.eval_knock_ok
+import brrrum.composeapp.generated.resources.eval_knock_skipped
+import brrrum.composeapp.generated.resources.eval_motion_boost_ok
+import brrrum.composeapp.generated.resources.eval_motion_misfire_ok
+import brrrum.composeapp.generated.resources.eval_motion_skipped
+import brrrum.composeapp.generated.resources.eval_motion_success
+import brrrum.composeapp.generated.resources.eval_motion_transmission_ok
+import brrrum.composeapp.generated.resources.eval_motion_trims_ok
+import brrrum.composeapp.generated.resources.eval_motion_trims_warning
+import brrrum.composeapp.generated.resources.eval_secondary_air_error
+import brrrum.composeapp.generated.resources.eval_secondary_air_inactive
+import brrrum.composeapp.generated.resources.eval_secondary_air_ok
+import brrrum.composeapp.generated.resources.eval_secondary_air_skipped
+import brrrum.composeapp.generated.resources.eval_step_load_error
+import brrrum.composeapp.generated.resources.eval_step_load_failed
+import brrrum.composeapp.generated.resources.eval_step_load_success
+import brrrum.composeapp.generated.resources.eval_step_load_warning
+import brrrum.composeapp.generated.resources.eval_throttle_critical
+import brrrum.composeapp.generated.resources.eval_throttle_moderate
+import brrrum.composeapp.generated.resources.eval_throttle_ok
+import brrrum.composeapp.generated.resources.eval_throttle_perfect
 import com.matvappstudio.brrrum.data.local.db.dao.ChatDao
 import com.matvappstudio.brrrum.data.local.db.dao.HistoryDao
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.data.remote.api.KmpGeminiRepo
 import com.matvappstudio.brrrum.domain.model.AnalysisDataPointEntity
-import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
 import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.MessageStatus
+import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.runner.LocalAnalysisRunner
+import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
@@ -27,8 +86,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
-import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.runner.LocalAnalysisRunner
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -79,8 +136,15 @@ class KmpAnalysisManager(
                 if (workflow.isLocalAnalysis()) {
                     try {
                         val localResult = localAnalysisRunner.runLocalAnalysis(workflow)
-                        val resultMsg = localResult.message ?: getString(Res.string.analysis_completed_success)
-                        chatDao.updateMessage(messageId, resultMsg, null, MessageStatus.COMPLETED)
+                        val resolvedMsg = resolveEvaluatorMessage(localResult) ?: getString(Res.string.analysis_completed_success)
+                        val ratingTag = when (localResult.status) {
+                            AnalysisStatus.COMPLETED_ERROR -> "[RATING: CRITICAL] "
+                            AnalysisStatus.COMPLETED_WARNING -> "[RATING: WARNING] "
+                            AnalysisStatus.COMPLETED_SUCCESS -> "[RATING: PERFECT] "
+                            else -> ""
+                        }
+                        val finalMsg = if (resolvedMsg.startsWith("[RATING:")) resolvedMsg else "$ratingTag$resolvedMsg"
+                        chatDao.updateMessage(messageId, finalMsg, null, MessageStatus.COMPLETED)
                         chatDao.updateAnalysisProgress(messageId, 100, 0)
                     } finally {
                         obdReader.setExtraPids(emptyList())
@@ -370,5 +434,66 @@ class KmpAnalysisManager(
     private fun normalizeDtcCode(value: String): String? {
         val normalized = value.trim().uppercase()
         return normalized.takeIf { it.matches(Regex("[PCBU][0-9A-F]{4}")) }
+    }
+
+    private suspend fun resolveEvaluatorMessage(res: AnalysisResultData): String? {
+        return when (res.messageKey) {
+            "eval_anti_scam_skipped" -> getString(Res.string.eval_anti_scam_skipped)
+            "eval_anti_scam_reset_now" -> getString(Res.string.eval_anti_scam_reset_now)
+            "eval_anti_scam_recent_reset" -> getString(Res.string.eval_anti_scam_recent_reset, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_anti_scam_no_recent_reset" -> getString(Res.string.eval_anti_scam_no_recent_reset, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_battery_excellent" -> getString(Res.string.eval_battery_excellent, res.formatArgs.getOrNull(0) ?: "")
+            "eval_battery_low" -> getString(Res.string.eval_battery_low, res.formatArgs.getOrNull(0) ?: "")
+            "eval_battery_critical" -> getString(Res.string.eval_battery_critical, res.formatArgs.getOrNull(0) ?: "")
+            "eval_battery_timeout" -> getString(Res.string.eval_battery_timeout)
+            "eval_atmospheric_skipped" -> getString(Res.string.eval_atmospheric_skipped)
+            "eval_atmospheric_aligned" -> getString(Res.string.eval_atmospheric_aligned, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_atmospheric_small_diff" -> getString(Res.string.eval_atmospheric_small_diff, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_atmospheric_error" -> getString(Res.string.eval_atmospheric_error, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_can_stable" -> getString(Res.string.eval_can_stable, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_can_limited" -> getString(Res.string.eval_can_limited, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_secondary_air_skipped" -> getString(Res.string.eval_secondary_air_skipped)
+            "eval_secondary_air_inactive" -> getString(Res.string.eval_secondary_air_inactive)
+            "eval_secondary_air_error" -> getString(Res.string.eval_secondary_air_error)
+            "eval_secondary_air_ok" -> getString(Res.string.eval_secondary_air_ok)
+            "eval_throttle_ok" -> getString(Res.string.eval_throttle_ok)
+            "eval_throttle_critical" -> getString(Res.string.eval_throttle_critical, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_throttle_moderate" -> getString(Res.string.eval_throttle_moderate, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_throttle_perfect" -> getString(Res.string.eval_throttle_perfect, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_generator_critical" -> getString(Res.string.eval_generator_critical, res.formatArgs.getOrNull(0) ?: "")
+            "eval_generator_significant" -> getString(Res.string.eval_generator_significant, res.formatArgs.getOrNull(0) ?: "", res.formatArgs.getOrNull(1) ?: "")
+            "eval_generator_ok" -> getString(Res.string.eval_generator_ok, res.formatArgs.getOrNull(0) ?: "")
+            "eval_idle_ok" -> getString(Res.string.eval_idle_ok)
+            "eval_idle_critical_high" -> getString(Res.string.eval_idle_critical_high, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_idle_high" -> getString(Res.string.eval_idle_high, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_idle_low" -> getString(Res.string.eval_idle_low, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_idle_unstable" -> getString(Res.string.eval_idle_unstable, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0, res.formatArgs.getOrNull(1)?.toIntOrNull() ?: 0)
+            "eval_idle_small_fluctuation" -> getString(Res.string.eval_idle_small_fluctuation, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0, res.formatArgs.getOrNull(1)?.toIntOrNull() ?: 0)
+            "eval_idle_stable" -> getString(Res.string.eval_idle_stable, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0, res.formatArgs.getOrNull(1)?.toIntOrNull() ?: 0)
+            "eval_catalyst_skipped" -> getString(Res.string.eval_catalyst_skipped)
+            "eval_catalyst_success" -> getString(Res.string.eval_catalyst_success)
+            "eval_catalyst_warning" -> getString(Res.string.eval_catalyst_warning)
+            "eval_catalyst_error" -> getString(Res.string.eval_catalyst_error)
+            "eval_knock_skipped" -> getString(Res.string.eval_knock_skipped)
+            "eval_knock_ok" -> getString(Res.string.eval_knock_ok)
+            "eval_knock_detected" -> getString(Res.string.eval_knock_detected, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_knock_none" -> getString(Res.string.eval_knock_none, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_step_load_failed" -> getString(Res.string.eval_step_load_failed)
+            "eval_step_load_success" -> getString(Res.string.eval_step_load_success, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_step_load_warning" -> getString(Res.string.eval_step_load_warning, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_step_load_error" -> getString(Res.string.eval_step_load_error, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_dpf_skipped" -> getString(Res.string.eval_dpf_skipped)
+            "eval_dpf_success" -> getString(Res.string.eval_dpf_success, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_dpf_warning" -> getString(Res.string.eval_dpf_warning, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_dpf_error" -> getString(Res.string.eval_dpf_error, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_motion_skipped" -> getString(Res.string.eval_motion_skipped)
+            "eval_motion_transmission_ok" -> getString(Res.string.eval_motion_transmission_ok)
+            "eval_motion_boost_ok" -> getString(Res.string.eval_motion_boost_ok, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_motion_trims_ok" -> getString(Res.string.eval_motion_trims_ok, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_motion_trims_warning" -> getString(Res.string.eval_motion_trims_warning, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+            "eval_motion_misfire_ok" -> getString(Res.string.eval_motion_misfire_ok)
+            "eval_motion_success" -> getString(Res.string.eval_motion_success)
+            else -> null
+        }
     }
 }

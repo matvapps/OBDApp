@@ -1,5 +1,6 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.messages
 
+import StandaloneLocalAnalysisCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +67,6 @@ import com.matvappstudio.brrrum.presentation.components.AppButton
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisProgressView
-import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards.StandaloneLocalAnalysisCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards.StandalonePreSaleAnalysisCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.getMessageRating

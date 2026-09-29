@@ -42,7 +42,6 @@ import com.matvappstudio.brrrum.domain.model.ChatOption
 import com.matvappstudio.brrrum.domain.model.ChatStepId
 import com.matvappstudio.brrrum.domain.model.MessageSender
 import com.matvappstudio.brrrum.domain.model.MessageStatus
-import org.koin.compose.koinInject
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.cards.ConfirmAnalysisCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.cards.PrepareToDriveCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.cards.StartEngineCard
@@ -52,6 +51,7 @@ import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.messages.Agent
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.messages.SystemMessage
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.messages.UserMessage
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
+import org.koin.compose.koinInject
 
 @Composable
 fun ChatMessageItem(
@@ -197,7 +197,7 @@ fun ChatMessageItem(
                 animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
             )
             val lineAlphaBelow by animateFloatAsState(
-                targetValue = if (hasLineBelow) 1f else 0f,
+                targetValue = if (hasLineBelow) 0.5f else 0f,
                 animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
             )
 
@@ -230,7 +230,7 @@ fun ChatMessageItem(
                     .graphicsLayer {
                         scaleX = animatedNodeScale
                         scaleY = animatedNodeScale
-                        alpha = animatedNodeScale
+                        alpha = 0.5f
                     }
                     .size(16.dp)
                     .clip(CircleShape)

@@ -1,6 +1,18 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components
 
 import androidx.compose.runtime.Composable
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.ai_agent_ask_add_dtc
+import brrrum.composeapp.generated.resources.ai_agent_ask_add_freeze_frame
+import brrrum.composeapp.generated.resources.ai_agent_select_analysis
+import brrrum.composeapp.generated.resources.ai_agent_select_car
+import brrrum.composeapp.generated.resources.ai_agent_select_dtcs
+import brrrum.composeapp.generated.resources.ai_agent_select_duration
+import brrrum.composeapp.generated.resources.ai_agent_select_pids
+import brrrum.composeapp.generated.resources.ai_agent_select_session
+import brrrum.composeapp.generated.resources.presale_car_passport_title
+import brrrum.composeapp.generated.resources.presale_engine_warmed_up
+import brrrum.composeapp.generated.resources.presale_prepare_title
 import com.matvappstudio.brrrum.domain.model.ChatMessage
 import com.matvappstudio.brrrum.domain.model.ChatStepId
 import com.matvappstudio.brrrum.domain.model.MessageSender
@@ -74,17 +86,17 @@ fun isMessageInCompletedSession(
 @Composable
 fun getQuestionTitleForStep(stepId: ChatStepId?): String? {
     return when (stepId) {
-        ChatStepId.LIST_ANALYSIS -> "Select analysis"
-        ChatStepId.CAR_SELECTION -> "Select car for analysis"
-        ChatStepId.SESSION_SELECTION -> "Select session to analyze"
-        ChatStepId.ANALYSIS_DURATION -> "Select analysis duration"
-        ChatStepId.DTC_SELECTION -> "Select errors for detailed analysis"
-        ChatStepId.INPUT_DATA_SELECTION -> "Select PIDs for analysis"
-        ChatStepId.ASK_ADD_DTC -> "Would you like to add DTC?"
-        ChatStepId.ASK_ADD_FREEZE_FRAME -> "Some selected faults have freeze frame data. Would you like to include it"
-        ChatStepId.VIN_SCAN_PROMPT -> "Потрібно відсканувати VIN"
-        ChatStepId.WAIT_FOR_TEMP -> "Прогрів двигуна"
-        ChatStepId.PREPARE_TO_DRIVE -> "Підготовка до поїздки"
+        ChatStepId.LIST_ANALYSIS -> stringResource(Res.string.ai_agent_select_analysis)
+        ChatStepId.CAR_SELECTION -> stringResource(Res.string.ai_agent_select_car)
+        ChatStepId.SESSION_SELECTION -> stringResource(Res.string.ai_agent_select_session)
+        ChatStepId.ANALYSIS_DURATION -> stringResource(Res.string.ai_agent_select_duration)
+        ChatStepId.DTC_SELECTION -> stringResource(Res.string.ai_agent_select_dtcs)
+        ChatStepId.INPUT_DATA_SELECTION -> stringResource(Res.string.ai_agent_select_pids)
+        ChatStepId.ASK_ADD_DTC -> stringResource(Res.string.ai_agent_ask_add_dtc)
+        ChatStepId.ASK_ADD_FREEZE_FRAME -> stringResource(Res.string.ai_agent_ask_add_freeze_frame)
+        ChatStepId.VIN_SCAN_PROMPT -> stringResource(Res.string.presale_car_passport_title)
+        ChatStepId.WAIT_FOR_TEMP -> stringResource(Res.string.presale_engine_warmed_up)
+        ChatStepId.PREPARE_TO_DRIVE -> stringResource(Res.string.presale_prepare_title)
         else -> null
     }
 }
@@ -96,5 +108,12 @@ fun getOptionText(message: ChatMessage): String {
         if (res != null) return stringResource(res)
     }
     if (message.resId != null) return stringResource(message.resId)
-    return message.text.ifBlank { "Selected" }
+    return message.text.cleanRatingTag().ifBlank { "Selected" }
+}
+
+fun String.cleanRatingTag(): String {
+    return this
+        .replace(Regex("\\[RATING:\\s*(PERFECT|GOOD|WARNING|CRITICAL)]\\s*", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("^RATING:\\s*(PERFECT|GOOD|WARNING|CRITICAL)\\s*", RegexOption.IGNORE_CASE), "")
+        .trim()
 }

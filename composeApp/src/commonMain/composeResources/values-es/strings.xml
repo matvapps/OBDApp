@@ -588,4 +588,8 @@
     <string name="presale_saved_diagnosis_title">Diagnóstico guardado</string>
     <string name="presale_saved_diagnosis_subtitle">Se encontró un análisis Pre-Sale sin terminar. ¿Deseas continuar o iniciar uno nuevo?</string>
     <string name="presale_new_analysis">Nuevo análisis</string>
+    <string name="ai_agent_ask_add_freeze_frame">Algunos fallos seleccionados tienen datos de cuadro congelado. ¿Desea incluirlos en el análisis?</string>
+    <string name="ai_agent_select_car">Seleccionar coche para análisis</string>
+    <string name="ai_agent_select_session">Seleccionar sesión para analizar</string>
+    <string name="ai_agent_select_analysis">Seleccionar análisis</string>
 </resources>

@@ -100,7 +100,9 @@ data class DtcReportData(
 data class AnalysisResultData(
     val status: AnalysisStatus,
     val message: String? = null,
-    val rawData: Map<String, String> = emptyMap() // For storing specific metrics & time-series samples
+    val rawData: Map<String, String> = emptyMap(),
+    val messageKey: String? = null,
+    val formatArgs: List<String> = emptyList()
 ) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

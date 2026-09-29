@@ -29,6 +29,61 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.eval_anti_scam_no_recent_reset
+import brrrum.composeapp.generated.resources.eval_anti_scam_recent_reset
+import brrrum.composeapp.generated.resources.eval_anti_scam_reset_now
+import brrrum.composeapp.generated.resources.eval_anti_scam_skipped
+import brrrum.composeapp.generated.resources.eval_atmospheric_aligned
+import brrrum.composeapp.generated.resources.eval_atmospheric_error
+import brrrum.composeapp.generated.resources.eval_atmospheric_skipped
+import brrrum.composeapp.generated.resources.eval_atmospheric_small_diff
+import brrrum.composeapp.generated.resources.eval_battery_critical
+import brrrum.composeapp.generated.resources.eval_battery_excellent
+import brrrum.composeapp.generated.resources.eval_battery_low
+import brrrum.composeapp.generated.resources.eval_battery_timeout
+import brrrum.composeapp.generated.resources.eval_can_limited
+import brrrum.composeapp.generated.resources.eval_can_stable
+import brrrum.composeapp.generated.resources.eval_catalyst_error
+import brrrum.composeapp.generated.resources.eval_catalyst_skipped
+import brrrum.composeapp.generated.resources.eval_catalyst_success
+import brrrum.composeapp.generated.resources.eval_catalyst_warning
+import brrrum.composeapp.generated.resources.eval_dpf_error
+import brrrum.composeapp.generated.resources.eval_dpf_skipped
+import brrrum.composeapp.generated.resources.eval_dpf_success
+import brrrum.composeapp.generated.resources.eval_dpf_warning
+import brrrum.composeapp.generated.resources.eval_generator_critical
+import brrrum.composeapp.generated.resources.eval_generator_ok
+import brrrum.composeapp.generated.resources.eval_generator_significant
+import brrrum.composeapp.generated.resources.eval_idle_critical_high
+import brrrum.composeapp.generated.resources.eval_idle_high
+import brrrum.composeapp.generated.resources.eval_idle_low
+import brrrum.composeapp.generated.resources.eval_idle_ok
+import brrrum.composeapp.generated.resources.eval_idle_small_fluctuation
+import brrrum.composeapp.generated.resources.eval_idle_stable
+import brrrum.composeapp.generated.resources.eval_idle_unstable
+import brrrum.composeapp.generated.resources.eval_knock_detected
+import brrrum.composeapp.generated.resources.eval_knock_none
+import brrrum.composeapp.generated.resources.eval_knock_ok
+import brrrum.composeapp.generated.resources.eval_knock_skipped
+import brrrum.composeapp.generated.resources.eval_motion_boost_ok
+import brrrum.composeapp.generated.resources.eval_motion_misfire_ok
+import brrrum.composeapp.generated.resources.eval_motion_skipped
+import brrrum.composeapp.generated.resources.eval_motion_success
+import brrrum.composeapp.generated.resources.eval_motion_transmission_ok
+import brrrum.composeapp.generated.resources.eval_motion_trims_ok
+import brrrum.composeapp.generated.resources.eval_motion_trims_warning
+import brrrum.composeapp.generated.resources.eval_secondary_air_error
+import brrrum.composeapp.generated.resources.eval_secondary_air_inactive
+import brrrum.composeapp.generated.resources.eval_secondary_air_ok
+import brrrum.composeapp.generated.resources.eval_secondary_air_skipped
+import brrrum.composeapp.generated.resources.eval_step_load_error
+import brrrum.composeapp.generated.resources.eval_step_load_failed
+import brrrum.composeapp.generated.resources.eval_step_load_success
+import brrrum.composeapp.generated.resources.eval_step_load_warning
+import brrrum.composeapp.generated.resources.eval_throttle_critical
+import brrrum.composeapp.generated.resources.eval_throttle_moderate
+import brrrum.composeapp.generated.resources.eval_throttle_ok
+import brrrum.composeapp.generated.resources.eval_throttle_perfect
 import brrrum.composeapp.generated.resources.presale_ai_report_already_generated
 import brrrum.composeapp.generated.resources.presale_ai_report_prompt_desc
 import brrrum.composeapp.generated.resources.presale_approx_score_format
@@ -58,6 +113,7 @@ import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.ColdA
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_motion.MotionAnalysisType
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_stationary.StationaryHotAnalysisType
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
+import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PhotoReportData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSaleReportData
 import com.matvappstudio.brrrum.presentation.theme.AppBackground
@@ -115,13 +171,13 @@ fun FinalSummaryScreen(
 
             reportData.manualVinAnalysis?.let { res ->
                 item {
-                    SummaryResultCard(stringResource(Res.string.presale_manual_vin_verification), res.message ?: res.status.name, res.status)
+                    SummaryResultCard(stringResource(Res.string.presale_manual_vin_verification), rememberEvaluatorMessage(res), res.status)
                 }
             }
 
             reportData.obdVinMatchAnalysis?.let { res ->
                 item {
-                    SummaryResultCard(stringResource(Res.string.presale_obd_vin_match_verification), res.message ?: res.status.name, res.status)
+                    SummaryResultCard(stringResource(Res.string.presale_obd_vin_match_verification), rememberEvaluatorMessage(res), res.status)
                 }
             }
 
@@ -146,11 +202,11 @@ fun FinalSummaryScreen(
             }
 
             items(reportData.multiAnalysis.entries.toList()) { (type, res) ->
-                SummaryResultCard(stringResource(type.titleRes), res.message, res.status)
+                SummaryResultCard(stringResource(type.titleRes), rememberEvaluatorMessage(res), res.status)
             }
 
             items(reportData.dynamicCold.entries.toList()) { (type, res) ->
-                SummaryResultCard(stringResource(type.titleRes), res.message, res.status)
+                SummaryResultCard(stringResource(type.titleRes), rememberEvaluatorMessage(res), res.status)
             }
 
             // Phase 3: Hot Stationary
@@ -160,7 +216,7 @@ fun FinalSummaryScreen(
                 }
 
                 items(reportData.dynamicHotStationary.entries.toList()) { (type, res) ->
-                    SummaryResultCard(stringResource(type.titleRes), res.message, res.status)
+                    SummaryResultCard(stringResource(type.titleRes), rememberEvaluatorMessage(res), res.status)
                 }
             }
 
@@ -171,7 +227,7 @@ fun FinalSummaryScreen(
                 }
 
                 items(reportData.dynamicHotMotion.entries.toList()) { (type, res) ->
-                    SummaryResultCard(stringResource(type.titleRes), res.message, res.status)
+                    SummaryResultCard(stringResource(type.titleRes), rememberEvaluatorMessage(res), res.status)
                 }
             }
         }
@@ -514,4 +570,66 @@ private fun calculateOverallScore(data: PreSaleReportData): Int {
     }
 
     return score.toInt().coerceIn(0, 100)
+}
+
+@Composable
+fun rememberEvaluatorMessage(res: AnalysisResultData): String {
+    return when (res.messageKey) {
+        "eval_anti_scam_skipped" -> stringResource(Res.string.eval_anti_scam_skipped)
+        "eval_anti_scam_reset_now" -> stringResource(Res.string.eval_anti_scam_reset_now)
+        "eval_anti_scam_recent_reset" -> stringResource(Res.string.eval_anti_scam_recent_reset, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_anti_scam_no_recent_reset" -> stringResource(Res.string.eval_anti_scam_no_recent_reset, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_battery_excellent" -> stringResource(Res.string.eval_battery_excellent, res.formatArgs.getOrNull(0) ?: "")
+        "eval_battery_low" -> stringResource(Res.string.eval_battery_low, res.formatArgs.getOrNull(0) ?: "")
+        "eval_battery_critical" -> stringResource(Res.string.eval_battery_critical, res.formatArgs.getOrNull(0) ?: "")
+        "eval_battery_timeout" -> stringResource(Res.string.eval_battery_timeout)
+        "eval_atmospheric_skipped" -> stringResource(Res.string.eval_atmospheric_skipped)
+        "eval_atmospheric_aligned" -> stringResource(Res.string.eval_atmospheric_aligned, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_atmospheric_small_diff" -> stringResource(Res.string.eval_atmospheric_small_diff, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_atmospheric_error" -> stringResource(Res.string.eval_atmospheric_error, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_can_stable" -> stringResource(Res.string.eval_can_stable, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_can_limited" -> stringResource(Res.string.eval_can_limited, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_secondary_air_skipped" -> stringResource(Res.string.eval_secondary_air_skipped)
+        "eval_secondary_air_inactive" -> stringResource(Res.string.eval_secondary_air_inactive)
+        "eval_secondary_air_error" -> stringResource(Res.string.eval_secondary_air_error)
+        "eval_secondary_air_ok" -> stringResource(Res.string.eval_secondary_air_ok)
+        "eval_throttle_ok" -> stringResource(Res.string.eval_throttle_ok)
+        "eval_throttle_critical" -> stringResource(Res.string.eval_throttle_critical, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_throttle_moderate" -> stringResource(Res.string.eval_throttle_moderate, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_throttle_perfect" -> stringResource(Res.string.eval_throttle_perfect, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_generator_critical" -> stringResource(Res.string.eval_generator_critical, res.formatArgs.getOrNull(0) ?: "")
+        "eval_generator_significant" -> stringResource(Res.string.eval_generator_significant, res.formatArgs.getOrNull(0) ?: "", res.formatArgs.getOrNull(1) ?: "")
+        "eval_generator_ok" -> stringResource(Res.string.eval_generator_ok, res.formatArgs.getOrNull(0) ?: "")
+        "eval_idle_ok" -> stringResource(Res.string.eval_idle_ok)
+        "eval_idle_critical_high" -> stringResource(Res.string.eval_idle_critical_high, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_idle_high" -> stringResource(Res.string.eval_idle_high, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_idle_low" -> stringResource(Res.string.eval_idle_low, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_idle_unstable" -> stringResource(Res.string.eval_idle_unstable, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0, res.formatArgs.getOrNull(1)?.toIntOrNull() ?: 0)
+        "eval_idle_small_fluctuation" -> stringResource(Res.string.eval_idle_small_fluctuation, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0, res.formatArgs.getOrNull(1)?.toIntOrNull() ?: 0)
+        "eval_idle_stable" -> stringResource(Res.string.eval_idle_stable, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0, res.formatArgs.getOrNull(1)?.toIntOrNull() ?: 0)
+        "eval_catalyst_skipped" -> stringResource(Res.string.eval_catalyst_skipped)
+        "eval_catalyst_success" -> stringResource(Res.string.eval_catalyst_success)
+        "eval_catalyst_warning" -> stringResource(Res.string.eval_catalyst_warning)
+        "eval_catalyst_error" -> stringResource(Res.string.eval_catalyst_error)
+        "eval_knock_skipped" -> stringResource(Res.string.eval_knock_skipped)
+        "eval_knock_ok" -> stringResource(Res.string.eval_knock_ok)
+        "eval_knock_detected" -> stringResource(Res.string.eval_knock_detected, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_knock_none" -> stringResource(Res.string.eval_knock_none, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_step_load_failed" -> stringResource(Res.string.eval_step_load_failed)
+        "eval_step_load_success" -> stringResource(Res.string.eval_step_load_success, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_step_load_warning" -> stringResource(Res.string.eval_step_load_warning, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_step_load_error" -> stringResource(Res.string.eval_step_load_error, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_dpf_skipped" -> stringResource(Res.string.eval_dpf_skipped)
+        "eval_dpf_success" -> stringResource(Res.string.eval_dpf_success, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_dpf_warning" -> stringResource(Res.string.eval_dpf_warning, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_dpf_error" -> stringResource(Res.string.eval_dpf_error, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_motion_skipped" -> stringResource(Res.string.eval_motion_skipped)
+        "eval_motion_transmission_ok" -> stringResource(Res.string.eval_motion_transmission_ok)
+        "eval_motion_boost_ok" -> stringResource(Res.string.eval_motion_boost_ok, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_motion_trims_ok" -> stringResource(Res.string.eval_motion_trims_ok, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_motion_trims_warning" -> stringResource(Res.string.eval_motion_trims_warning, res.formatArgs.getOrNull(0)?.toIntOrNull() ?: 0)
+        "eval_motion_misfire_ok" -> stringResource(Res.string.eval_motion_misfire_ok)
+        "eval_motion_success" -> stringResource(Res.string.eval_motion_success)
+        else -> res.message ?: res.status.name
+    }
 }

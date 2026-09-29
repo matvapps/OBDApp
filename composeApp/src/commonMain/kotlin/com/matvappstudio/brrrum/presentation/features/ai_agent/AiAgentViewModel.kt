@@ -10,6 +10,7 @@ import brrrum.composeapp.generated.resources.ai_agent_dtc_none_found
 import brrrum.composeapp.generated.resources.ai_agent_dtc_none_found_short
 import brrrum.composeapp.generated.resources.analysis_summary_dtc_codes
 import brrrum.composeapp.generated.resources.analysis_summary_pids
+import brrrum.composeapp.generated.resources.btn_start_over
 import brrrum.composeapp.generated.resources.car_label_default
 import brrrum.composeapp.generated.resources.ic_dvig
 import brrrum.composeapp.generated.resources.ic_electro
@@ -131,7 +132,7 @@ class AiAgentViewModel(
     private var currentWorkflow: AnalysisWorkflow? = null
     private val workflowQueue = mutableListOf<ChatStepId>()
     private val stepStack = mutableListOf<ChatStepId>()
-    private var isTransitioningStep = false
+    private val transitionMutex = Mutex()
     private var isAnalysisStarted = false
     private var isEngineStartHandled = false
     private var isTempWarmupHandled = false
@@ -945,10 +946,8 @@ class AiAgentViewModel(
     }
 
     private suspend fun moveToNextStep() {
-        Napier.d("AiAgentViewModel: moveToNextStep called. workflowQueue = $workflowQueue, currentWorkflow = $currentWorkflow, isAnalysisStarted = $isAnalysisStarted, isTransitioningStep = $isTransitioningStep")
-        if (isTransitioningStep) return
-        isTransitioningStep = true
-        try {
+        transitionMutex.withLock {
+            Napier.d("AiAgentViewModel: moveToNextStep called. workflowQueue = $workflowQueue, currentWorkflow = $currentWorkflow, isAnalysisStarted = $isAnalysisStarted")
             val nextId = workflowQueue.removeFirstOrNull()
             Napier.d("AiAgentViewModel: nextId = $nextId")
             if (nextId != null) {
@@ -974,13 +973,11 @@ class AiAgentViewModel(
                 }
             } else {
                 Napier.d("AiAgentViewModel: Queue is empty. isAnalysisStarted = $isAnalysisStarted, currentWorkflow = $currentWorkflow")
-                if (isAnalysisStarted || _currentStep.value?.id == ChatStepId.CONFIRM_ANALYSIS || currentWorkflow == AnalysisWorkflow.VIN) return
+                if (isAnalysisStarted || _currentStep.value?.id == ChatStepId.CONFIRM_ANALYSIS || currentWorkflow == AnalysisWorkflow.VIN) return@withLock
                 val workflow = currentWorkflow
                 Napier.d("AiAgentViewModel: workflow = $workflow, isLocal = ${workflow?.isLocalAnalysis()}")
                 startConfirmedAnalysis(fromInternal = true)
             }
-        } finally {
-            isTransitioningStep = false
         }
     }
 
@@ -1060,6 +1057,24 @@ class AiAgentViewModel(
         _isBackVisible.value = stepStack.isNotEmpty() || _isHistoryMode.value
         _currentStep.value = step
         _isSubmitting.value = false
+
+        if (stepId == ChatStepId.START_ENGINE && _liveRpm.value > 450f && currentWorkflow != null && !isEngineStartHandled) {
+            isEngineStartHandled = true
+            Napier.i("AiAgentViewModel: Engine already running (${_liveRpm.value} RPM) on entering START_ENGINE! Scheduling transition to next step.")
+            viewModelScope.launch {
+                delay(600)
+                moveToNextStep()
+            }
+        }
+
+        if (stepId == ChatStepId.WAIT_FOR_TEMP && _liveCoolantTemp.value >= 70f && currentWorkflow != null && !isTempWarmupHandled) {
+            isTempWarmupHandled = true
+            Napier.i("AiAgentViewModel: Engine already warm (${_liveCoolantTemp.value}°C) on entering WAIT_FOR_TEMP! Scheduling transition to next step.")
+            viewModelScope.launch {
+                delay(600)
+                moveToNextStep()
+            }
+        }
 
         val skipPromptSteps = setOf(
             ChatStepId.LIST_ANALYSIS,
@@ -1198,7 +1213,8 @@ class AiAgentViewModel(
             insertMessage(
                 ChatMessage(
                     sender = MessageSender.SYSTEM,
-                    text = "Start over",
+                    text = "",
+                    resId = Res.string.btn_start_over,
                     status = MessageStatus.COMPLETED,
                     analysisSessionId = currentAnalysisSessionId
                 )

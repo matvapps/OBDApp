@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.presale_test_skipped_unsupported
+import brrrum.composeapp.generated.resources.presale_test_skipped_user
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 
@@ -94,19 +97,20 @@ class MotionAnalysisViewModel(
         }
 
         if (!isSupported) {
+            val skipMsg = getString(Res.string.presale_test_skipped_unsupported)
             updateItem(type) {
                 it.copy(
                     isSupported = false,
                     status = AnalysisStatus.COMPLETED_SUCCESS,
                     isExpanded = false,
-                    resultMessage = "Тест пропущено: необхідні датчики не підтримуються автомобілем."
+                    resultMessage = skipMsg
                 )
             }
             onAnalysisComplete(
                 type,
                 AnalysisResultData(
                     AnalysisStatus.COMPLETED_SUCCESS,
-                    "Тест пропущено: необхідні датчики не підтримуються авто."
+                    skipMsg
                 )
             )
             return
@@ -202,11 +206,13 @@ class MotionAnalysisViewModel(
 
     fun skipAnalysis(type: MotionAnalysisType) {
         audioNotifier.speakActionPrompt("Тест пропущено")
-        val result = DiagnosticResult(
-            AnalysisStatus.COMPLETED_SUCCESS,
-            "Тест пропущено користувачем."
-        )
-        completeAnalysis(type, result.status, result.message, result.rawData)
+        viewModelScope.launch {
+            val result = DiagnosticResult(
+                AnalysisStatus.COMPLETED_SUCCESS,
+                getString(Res.string.presale_test_skipped_user)
+            )
+            completeAnalysis(type, result.status, result.message, result.rawData)
+        }
     }
 
     private fun runAnalysis(type: MotionAnalysisType) {

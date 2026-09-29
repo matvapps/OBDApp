@@ -588,4 +588,8 @@
     <string name="presale_saved_diagnosis_title">Diagnostic enregistré</string>
     <string name="presale_saved_diagnosis_subtitle">Une analyse Pre-Sale non terminée a été trouvée. Voulez-vous la continuer ou en commencer une nouvelle ?</string>
     <string name="presale_new_analysis">Nouvelle analyse</string>
+    <string name="ai_agent_ask_add_freeze_frame">Certaines pannes sélectionnées contiennent des données de figage. Souhaitez-vous les inclure dans l'analyse ?</string>
+    <string name="ai_agent_select_car">Sélectionner la voiture pour l'analyse</string>
+    <string name="ai_agent_select_session">Sélectionner la session à analyser</string>
+    <string name="ai_agent_select_analysis">Sélectionner l'analyse</string>
 </resources>

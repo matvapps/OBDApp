@@ -11,7 +11,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -148,7 +147,7 @@ fun AiAgentScreen(
     }
 
     val density = LocalDensity.current
-    var targetSheetHeight by remember { mutableStateOf(130.dp) }
+    var targetSheetHeight by remember { mutableStateOf(248.dp) }
     val animatedSheetHeight by animateDpAsState(
         targetValue = targetSheetHeight,
         animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing)
@@ -206,12 +205,8 @@ fun AiAgentScreen(
                             onPreSalePhoto = onPreSalePhoto,
                             onContentHeightChanged = { heightPx ->
                                 sheetContentHeightPx = heightPx
-                                val heightDp = with(density) { heightPx.toDp() }.coerceAtMost(350.dp)
-                                if (heightDp < targetSheetHeight) {
-                                    targetSheetHeight = heightDp
-                                } else if (heightDp > targetSheetHeight && targetSheetHeight <= 130.dp) {
-                                    targetSheetHeight = heightDp
-                                }
+                                val heightDp = with(density) { heightPx.toDp() }
+                                targetSheetHeight = heightDp.coerceIn(248.dp, 350.dp)
                             }
                         )
                     }

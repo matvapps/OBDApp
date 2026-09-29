@@ -7,6 +7,7 @@ import brrrum.composeapp.generated.resources.analysis_summary_pids
 import brrrum.composeapp.generated.resources.analysis_summary_with_time
 import brrrum.composeapp.generated.resources.duration_min_format
 import brrrum.composeapp.generated.resources.duration_sec_format
+import brrrum.composeapp.generated.resources.label_analysis
 import brrrum.composeapp.generated.resources.label_freeze_frame_included
 import brrrum.composeapp.generated.resources.label_history
 import com.matvappstudio.brrrum.domain.model.AnalysisInterval
@@ -30,7 +31,7 @@ object AiAgentSummaryFormatter {
         val title = (if (isHistoryMode) getString(Res.string.label_history) else "") + getString(wf.titleRes)
 
         val sb = StringBuilder()
-        val analysisLabel = "Analysis"
+        val analysisLabel = getString(Res.string.label_analysis)
         sb.append("$analysisLabel: $title\n")
 
         if (wf != AnalysisWorkflow.DTC) {

@@ -571,4 +571,8 @@
     <string name="presale_saved_diagnosis_title">Сохраненная диагностика</string>
     <string name="presale_saved_diagnosis_subtitle">Найден незавершенный анализ Pre-Sale. Хотите продолжить его или начать новый?</string>
     <string name="presale_new_analysis">Новый анализ</string>
+    <string name="ai_agent_ask_add_freeze_frame">Некоторые выбранные ошибки содержат данные стоп-кадра (Freeze Frame). Хотите включить их в анализ?</string>
+    <string name="ai_agent_select_car">Выберите автомобиль для анализа</string>
+    <string name="ai_agent_select_session">Выберите сессию для анализа</string>
+    <string name="ai_agent_select_analysis">Выберите анализ</string>
 </resources>

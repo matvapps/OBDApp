@@ -2,6 +2,10 @@ package com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.presale_analysis_cancelled_timeout
+import brrrum.composeapp.generated.resources.presale_analysis_failed_no_reaction
+import brrrum.composeapp.generated.resources.presale_press_accelerator_prompt
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.evaluator.DiagnosticEvaluators
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
@@ -22,6 +26,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -172,10 +177,11 @@ class DynamicColdViewModel(
 
                 if (timeSinceData >= 10_000L) {
                     val samplesJson = AnalysisResultData.encodeSamples(throttlePidSamples)
+                    val msg = getString(Res.string.presale_analysis_cancelled_timeout)
                     completeAnalysis(
                         ColdAnalysisType.THROTTLE_SYNC,
                         AnalysisStatus.COMPLETED_ERROR,
-                        "Аналіз скасовано: не отримано даних від датчиків (таймаут 10 с)",
+                        msg,
                         mapOf("samples" to samplesJson)
                     )
                     startGeneratorStep()
@@ -186,16 +192,18 @@ class DynamicColdViewModel(
                     if (!userReminderShown) {
                         userReminderShown = true
                         lastUserActionTime = current
+                        val toastMsg = getString(Res.string.presale_press_accelerator_prompt)
                         ToastManager.show(
-                            "Натисніть та відпустіть педаль газу для продовження аналізу!",
+                            toastMsg,
                             ToastType.WARNING
                         )
                     } else {
                         val samplesJson = AnalysisResultData.encodeSamples(throttlePidSamples)
+                        val msg = getString(Res.string.presale_analysis_failed_no_reaction)
                         completeAnalysis(
                             ColdAnalysisType.THROTTLE_SYNC,
                             AnalysisStatus.COMPLETED_ERROR,
-                            "Аналіз не пройдено: відсутня реакція педалі газу",
+                            msg,
                             mapOf("samples" to samplesJson)
                         )
                         startGeneratorStep()

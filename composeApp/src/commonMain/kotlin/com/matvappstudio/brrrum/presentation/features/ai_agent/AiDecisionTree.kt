@@ -3,6 +3,9 @@ package com.matvappstudio.brrrum.presentation.features.ai_agent
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ai_agent_analysis_interrupted
 import brrrum.composeapp.generated.resources.ai_agent_ask_add_dtc
+import brrrum.composeapp.generated.resources.ai_agent_ask_add_freeze_frame
+import brrrum.composeapp.generated.resources.ai_agent_select_car
+import brrrum.composeapp.generated.resources.ai_agent_select_session
 import brrrum.composeapp.generated.resources.ai_agent_confirm_analysis
 import brrrum.composeapp.generated.resources.ai_agent_fetching_dtcs
 import brrrum.composeapp.generated.resources.ai_agent_select_dtcs
@@ -101,7 +104,7 @@ class AiDecisionTree {
 
     private fun buildAskAddFreezeFrameStep() = ChatStep(
         id = ChatStepId.ASK_ADD_FREEZE_FRAME,
-        message = "Some selected faults have freeze frame data. Would you like to include it in the analysis?",
+        messageRes = Res.string.ai_agent_ask_add_freeze_frame,
         options = listOf(
             ChatOption("btn_yes", textRes = Res.string.btn_yes),
             ChatOption("btn_no", textRes = Res.string.btn_no, style = ChatOptionStyle.Secondary)
@@ -110,13 +113,13 @@ class AiDecisionTree {
 
     private fun buildCarSelectionStep() = ChatStep(
         id = ChatStepId.CAR_SELECTION,
-        message = "Select car for analysis",
+        messageRes = Res.string.ai_agent_select_car,
         uiType = ChatUiType.Buttons // We will populate options in ViewModel
     )
 
     private fun buildSessionSelectionStep() = ChatStep(
         id = ChatStepId.SESSION_SELECTION,
-        message = "Select session to analyze",
+        messageRes = Res.string.ai_agent_select_session,
         uiType = ChatUiType.Buttons // We will populate options in ViewModel
     )
 

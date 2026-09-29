@@ -41,34 +41,13 @@ fun getMessageRating(message: ChatMessage): AiRating {
     if (message.status == MessageStatus.ANALYZING) return AiRating.WARNING
 
     val text = message.text.uppercase()
-    if (text.contains("[RATING: CRITICAL]") || text.contains("RATING: CRITICAL") || text.contains("CRITICAL") || text.contains(
-            "КРИТИЧНО"
-        ) || text.contains("КРИТИЧНИЙ") || text.contains("ПОМИЛКА") || text.contains("ПОМИЛКИ") || text.contains(
-            "НЕСПРАВНІСТЬ"
-        )
-    ) {
-        return AiRating.CRITICAL
+    return when {
+        text.contains("[RATING: CRITICAL]") || text.contains("RATING: CRITICAL") -> AiRating.CRITICAL
+        text.contains("[RATING: WARNING]") || text.contains("RATING: WARNING") -> AiRating.WARNING
+        text.contains("[RATING: PERFECT]") || text.contains("RATING: PERFECT") -> AiRating.PERFECT
+        text.contains("[RATING: GOOD]") || text.contains("RATING: GOOD") -> AiRating.GOOD
+        else -> if (message.status == MessageStatus.COMPLETED) AiRating.GOOD else AiRating.PERFECT
     }
-    if (text.contains("[RATING: WARNING]") || text.contains("RATING: WARNING") || text.contains("WARNING") || text.contains(
-            "ПОПЕРЕДЖЕННЯ"
-        ) || text.contains("ПОМІРНЕ") || text.contains("УВАГА") || text.contains("НЕВЕЛИКЕ")
-    ) {
-        return AiRating.WARNING
-    }
-    if (text.contains("[RATING: PERFECT]") || text.contains("RATING: PERFECT") || text.contains("PERFECT") || text.contains(
-            "ІДЕАЛЬНО"
-        ) || text.contains("ВІДМІННО")
-    ) {
-        return AiRating.PERFECT
-    }
-    if (text.contains("[RATING: GOOD]") || text.contains("RATING: GOOD") || text.contains("GOOD") || text.contains(
-            "ДОБРЕ"
-        ) || text.contains("В НОРМІ") || text.contains("СТАБІЛЬНО") || text.contains("УСПІШНО")
-    ) {
-        return AiRating.GOOD
-    }
-
-    return if (message.status == MessageStatus.COMPLETED) AiRating.GOOD else AiRating.PERFECT
 }
 
 fun getMessageNodeColor(message: ChatMessage, isSessionCompleted: Boolean, isPreSaleCompleted: Boolean = false): Color {

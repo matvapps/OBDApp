@@ -1,4 +1,4 @@
-package com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.cards
+import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.cleanRatingTag
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -144,13 +144,11 @@ fun StandaloneLocalAnalysisCard(
     val status = when (message.status) {
         MessageStatus.ANALYZING -> AnalysisStatus.RUNNING
         MessageStatus.COMPLETED -> {
-            val txt = message.text
-            if (txt.contains("Критично", true) || txt.contains("Помилка", true) || txt.contains("Критичний", true) || txt.contains("Нестабільний", true) || txt.contains("низька", true)) {
-                AnalysisStatus.COMPLETED_ERROR
-            } else if (txt.contains("Помірне", true) || txt.contains("Невелике", true) || txt.contains("Завищені", true)) {
-                AnalysisStatus.COMPLETED_WARNING
-            } else {
-                AnalysisStatus.COMPLETED_SUCCESS
+            val txt = message.text.uppercase()
+            when {
+                txt.contains("[RATING: CRITICAL]") -> AnalysisStatus.COMPLETED_ERROR
+                txt.contains("[RATING: WARNING]") -> AnalysisStatus.COMPLETED_WARNING
+                else -> AnalysisStatus.COMPLETED_SUCCESS
             }
         }
         MessageStatus.FAILED -> AnalysisStatus.COMPLETED_ERROR
@@ -166,7 +164,7 @@ fun StandaloneLocalAnalysisCard(
                     item = AnalysisItem(
                         type = multiType,
                         status = status,
-                        resultMessage = message.text.ifBlank { null }
+                        resultMessage = message.text.cleanRatingTag().ifBlank { null }
                     )
                 )
             }

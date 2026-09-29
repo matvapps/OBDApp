@@ -3,6 +3,7 @@ package com.matvappstudio.brrrum.presentation.features.presale.multianalysis
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.obd.KmpObdReader
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.evaluator.DiagnosticEvaluators
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PidSample
 import kotlinx.coroutines.delay
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 class MultiAnalysisViewModel(
     private val obdReader: KmpObdReader,
@@ -44,7 +46,7 @@ class MultiAnalysisViewModel(
             // 1. Anti Scam
             runAnalysis(AnalysisType.ANTI_SCAM)
             val antiScamResult = performAntiScamCheck()
-            completeAnalysis(AnalysisType.ANTI_SCAM, antiScamResult.status, antiScamResult.message, antiScamResult.rawData)
+            completeAnalysis(AnalysisType.ANTI_SCAM, antiScamResult)
             delay(800)
 
             // 2. Battery Static
@@ -57,19 +59,19 @@ class MultiAnalysisViewModel(
         viewModelScope.launch {
             runAnalysis(AnalysisType.BATTERY_STATIC)
             val batteryResult = performBatteryCheck()
-            completeAnalysis(AnalysisType.BATTERY_STATIC, batteryResult.status, batteryResult.message, batteryResult.rawData)
+            completeAnalysis(AnalysisType.BATTERY_STATIC, batteryResult)
             delay(800)
 
             // 3. Atmospheric Correlation
             runAnalysis(AnalysisType.ATMOSPHERIC_CORRELATION)
             val atmosphericResult = performAtmosphericCheck()
-            completeAnalysis(AnalysisType.ATMOSPHERIC_CORRELATION, atmosphericResult.status, atmosphericResult.message, atmosphericResult.rawData)
+            completeAnalysis(AnalysisType.ATMOSPHERIC_CORRELATION, atmosphericResult)
             delay(800)
 
             // 4. CAN Topology
             runAnalysis(AnalysisType.CAN_TOPOLOGY)
             val canResult = performCanCheck()
-            completeAnalysis(AnalysisType.CAN_TOPOLOGY, canResult.status, canResult.message, canResult.rawData)
+            completeAnalysis(AnalysisType.CAN_TOPOLOGY, canResult)
 
             _isAnyRunning.value = false
             _isAllComplete.value = true
@@ -77,10 +79,10 @@ class MultiAnalysisViewModel(
         }
     }
 
-    private suspend fun performAntiScamCheck(): DiagnosticResult {
+    private suspend fun performAntiScamCheck(): AnalysisResultData {
         obdReader.setExtraPids(listOf("0131"))
 
-        val distance = withTimeoutOrNull(3000) {
+        val distance = withTimeoutOrNull(3000.milliseconds) {
             obdReader.data
                 .filter { it is KmpObdReader.ObdData.PidValue && it.pid == "0131" }
                 .map { (it as KmpObdReader.ObdData.PidValue).value.replace(Regex("[^0-9.]"), "").toFloatOrNull() }
@@ -94,16 +96,11 @@ class MultiAnalysisViewModel(
             mapOf("samples" to AnalysisResultData.encodeSamples(samples), "distanceKm" to distance.toString())
         } else emptyMap()
 
-        return when {
-            distance == null -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Перевірку скидання помилок пропущено (PID 0131 не підтримується).", rawData)
-            distance == 0f -> DiagnosticResult(AnalysisStatus.COMPLETED_ERROR, "Помилки DTC було скинуто прямо зараз! Історія прихована продавцем.", rawData)
-            distance < 100f -> DiagnosticResult(AnalysisStatus.COMPLETED_WARNING, "Помилки DTC скидалися нещодавно (${distance.toInt()} км тому).", rawData)
-            else -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Скидання DTC за останній час не зафіксовано (${distance.toInt()} км тому).", rawData)
-        }
+        return DiagnosticEvaluators.evaluateAntiScam(distance, rawData)
     }
 
-    private suspend fun performBatteryCheck(): DiagnosticResult {
-        val voltage = withTimeoutOrNull(3000) {
+    private suspend fun performBatteryCheck(): AnalysisResultData {
+        val voltage = withTimeoutOrNull(3000.milliseconds) {
             obdReader.data
                 .filter { it is KmpObdReader.ObdData.Voltage }
                 .map { (it as KmpObdReader.ObdData.Voltage).voltage }
@@ -115,21 +112,16 @@ class MultiAnalysisViewModel(
             mapOf("samples" to AnalysisResultData.encodeSamples(samples), "voltageV" to voltage.toString())
         } else emptyMap()
 
-        return when {
-            voltage == null -> DiagnosticResult(AnalysisStatus.COMPLETED_WARNING, "Таймаут зчитування напруги АКБ.", rawData)
-            voltage > 12.45f -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "АКБ у відмінному стані (${voltage}V).", rawData)
-            voltage > 12.0f -> DiagnosticResult(AnalysisStatus.COMPLETED_WARNING, "Низький заряд АКБ (${voltage}V). Потрібна підзарядка.", rawData)
-            else -> DiagnosticResult(AnalysisStatus.COMPLETED_ERROR, "Критичний розряд АКБ (${voltage}V)! Можливий відмов запуску.", rawData)
-        }
+        return DiagnosticEvaluators.evaluateBattery(voltage, rawData)
     }
 
-    private suspend fun performAtmosphericCheck(): DiagnosticResult {
+    private suspend fun performAtmosphericCheck(): AnalysisResultData {
         obdReader.setExtraPids(listOf("010B", "0133"))
 
         var mapVal: Float? = null
         var baroVal: Float? = null
 
-        withTimeoutOrNull(5000) {
+        withTimeoutOrNull(5000.milliseconds) {
             obdReader.data.filter { data ->
                 if (data is KmpObdReader.ObdData.PidValue) {
                     if (data.pid == "010B") mapVal = data.value.replace(Regex("[^0-9.]"), "").toFloatOrNull()
@@ -140,31 +132,21 @@ class MultiAnalysisViewModel(
         }
         obdReader.setExtraPids(emptyList())
 
-        if (mapVal == null || baroVal == null) {
-            return DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Перевірку тиску пропущено (необхідні PIDs відсутні).")
-        }
+        val rawData = if (mapVal != null && baroVal != null) {
+            val samples = listOf(
+                PidSample(0, "010B", mapVal!!),
+                PidSample(0, "0133", baroVal!!)
+            )
+            mapOf("samples" to AnalysisResultData.encodeSamples(samples), "diffPressure" to abs(mapVal!! - baroVal!!).toString())
+        } else emptyMap()
 
-        val diff = abs(mapVal!! - baroVal!!)
-        val samples = listOf(
-            PidSample(0, "010B", mapVal!!),
-            PidSample(0, "0133", baroVal!!)
-        )
-        val rawData = mapOf("samples" to AnalysisResultData.encodeSamples(samples), "diffPressure" to diff.toString())
-
-        return when {
-            diff < 5 -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Датчики тиску MAP та BARO вирівняні (різниця: ${diff.toInt()} kPa).", rawData)
-            diff < 10 -> DiagnosticResult(AnalysisStatus.COMPLETED_WARNING, "Невелике розходження датчиків тиску (різниця: ${diff.toInt()} kPa).", rawData)
-            else -> DiagnosticResult(AnalysisStatus.COMPLETED_ERROR, "Помилка кореляції датчиків тиску! (різниця: ${diff.toInt()} kPa).", rawData)
-        }
+        return DiagnosticEvaluators.evaluateAtmospheric(mapVal, baroVal, rawData)
     }
 
-    private suspend fun performCanCheck(): DiagnosticResult {
-        delay(1000)
+    private suspend fun performCanCheck(): AnalysisResultData {
+        delay(1000.milliseconds)
         val supportedCount = obdReader.getSupportedPidCommands().size
-        return when {
-            supportedCount > 15 -> DiagnosticResult(AnalysisStatus.COMPLETED_SUCCESS, "Шина CAN працює стабільно. $supportedCount PIDs/модулів відповідають.")
-            else -> DiagnosticResult(AnalysisStatus.COMPLETED_WARNING, "Шина CAN відповідає, але підтримується обмежена кількість PIDs ($supportedCount).")
-        }
+        return DiagnosticEvaluators.evaluateCan(supportedCount)
     }
 
     private fun runAnalysis(type: AnalysisType) {
@@ -173,12 +155,9 @@ class MultiAnalysisViewModel(
 
     private fun completeAnalysis(
         type: AnalysisType,
-        status: AnalysisStatus,
-        message: String? = null,
-        rawData: Map<String, String> = emptyMap()
+        resultData: AnalysisResultData
     ) {
-        val resultData = AnalysisResultData(status, message, rawData)
-        updateItem(type) { it.copy(status = status, resultMessage = message) }
+        updateItem(type) { it.copy(status = resultData.status, resultMessage = null) }
         onAnalysisComplete(type, resultData)
     }
 
@@ -190,10 +169,4 @@ class MultiAnalysisViewModel(
             current.map { if (it.type == type) transform(it) else it }
         }
     }
-
-    private data class DiagnosticResult(
-        val status: AnalysisStatus,
-        val message: String? = null,
-        val rawData: Map<String, String> = emptyMap()
-    )
 }
