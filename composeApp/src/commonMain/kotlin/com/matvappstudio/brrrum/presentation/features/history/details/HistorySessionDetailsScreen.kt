@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
@@ -99,14 +97,15 @@ fun HistorySessionDetailsScreen(
         actions = {
             if (uiState.isSelectionMode) {
                 ActionIconButton(painter = painterResource(Res.drawable.ic_cancel_action)) {
-                    viewModel.toggleSelectionMode()
+                    viewModel.clearSelectionMode()
                 }
             } else {
                 ActionIconButton(painter = painterResource(Res.drawable.ic_ai_agent_action)) {
-                    viewModel.toggleSelectionMode()
+                    viewModel.toggleSelectionMode(SelectionModeType.AI)
                 }
                 ActionIconButton(painter = painterResource(Res.drawable.ic_chart_action)) {
-                    viewModel.toggleSelectionMode()
+                    isFaultsExpanded = false
+                    viewModel.toggleSelectionMode(SelectionModeType.CHART)
                 }
             }
         }
@@ -147,13 +146,17 @@ fun HistorySessionDetailsScreen(
                                 ) {
                                     uiState.faults.forEachIndexed { index, fault ->
                                         val sessionFault = uiState.sessionFaults.getOrNull(index)
+                                        val isFaultSelected = uiState.selectedFaultCodes.contains(fault.code)
+                                        val isAiSelectionMode = uiState.isSelectionMode && uiState.selectionModeType == SelectionModeType.AI
 
                                         FaultItem(
                                             fault = fault,
-                                            isSelected = false,
-                                            isMultiSelectMode = false,
+                                            isSelected = isFaultSelected,
+                                            isMultiSelectMode = isAiSelectionMode,
                                             onClick = {
-                                                if (fault.hasStoredDescription()) {
+                                                if (uiState.isSelectionMode && isAiSelectionMode) {
+                                                    viewModel.toggleFaultSelection(fault.code)
+                                                } else if (fault.hasStoredDescription()) {
                                                     onOpenFaultDetail(fault.code)
                                                 } else {
                                                     faultWithoutDescription = fault
@@ -253,7 +256,11 @@ fun HistorySessionDetailsScreen(
                 }
             }
 
-            if (uiState.isSelectionMode && uiState.selectedPids.isNotEmpty()) {
+            val hasSelectedFaults = uiState.selectedFaultCodes.isNotEmpty()
+            val hasSelectedPids = uiState.selectedPids.isNotEmpty()
+            val isAiMode = uiState.selectionModeType == SelectionModeType.AI
+
+            if (uiState.isSelectionMode && (hasSelectedFaults || hasSelectedPids)) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -267,20 +274,47 @@ fun HistorySessionDetailsScreen(
                         .padding(horizontal = 24.dp, vertical = 32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    if (isAiMode) {
+                        if (hasSelectedFaults && !hasSelectedPids) {
+                            AppOrangeButton(
+                                text = "${stringResource(Res.string.btn_ai_analyze)} (${uiState.selectedFaultCodes.size})",
+                                onClick = {
+                                    onAnalyzeAi(uiState.selectedFaultCodes.toList())
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else if (hasSelectedFaults && hasSelectedPids) {
+                            AppOrangeButton(
+                                text = "${stringResource(Res.string.btn_ai_analyze)} (${uiState.selectedFaultCodes.size + uiState.selectedPids.size})",
+                                onClick = {
+                                    onAnalyzeAi(uiState.selectedFaultCodes.toList() + uiState.selectedPids.toList())
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                AppTealButton(
+                                    text = "${stringResource(Res.string.btn_show_as_chart)} (${uiState.selectedPids.size})",
+                                    onClick = { onShowChart(uiState.selectedPids.toList()) },
+                                    modifier = Modifier.weight(1.5f),
+                                    enabled = uiState.selectedPids.size <= 3
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                AppOrangeButton(
+                                    text = "${stringResource(Res.string.btn_ai_analyze)} (${uiState.selectedPids.size})",
+                                    onClick = { onAnalyzeAi(uiState.selectedPids.toList()) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    } else {
                         AppTealButton(
                             text = "${stringResource(Res.string.btn_show_as_chart)} (${uiState.selectedPids.size})",
                             onClick = { onShowChart(uiState.selectedPids.toList()) },
-                            modifier = Modifier.weight(1.5f),
-                            enabled = uiState.selectedPids.size <= 3
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        AppOrangeButton(
-                            text = stringResource(Res.string.btn_ai_analyze),
-                            onClick = { onAnalyzeAi(uiState.selectedPids.toList()) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = uiState.selectedPids.size in 1..3
                         )
                     }
                 }

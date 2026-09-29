@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class SelectionModeType {
+    AI, CHART
+}
+
 data class HistorySessionDetailsUiState(
     val pidCounts: List<PidCountInfo> = emptyList(),
     val faults: List<Fault> = emptyList(),
@@ -23,7 +27,9 @@ data class HistorySessionDetailsUiState(
     val selfTests: List<SelfTestResultEntity> = emptyList(),
     val isLoading: Boolean = true,
     val isSelectionMode: Boolean = false,
-    val selectedPids: Set<String> = emptySet()
+    val selectionModeType: SelectionModeType = SelectionModeType.AI,
+    val selectedPids: Set<String> = emptySet(),
+    val selectedFaultCodes: Set<String> = emptySet()
 )
 
 data class PidCountInfo(
@@ -110,11 +116,37 @@ class HistorySessionDetailsViewModel(
         val fourth: D
     )
 
-    fun toggleSelectionMode() {
+    fun toggleSelectionMode(type: SelectionModeType = SelectionModeType.AI) {
+        if (_uiState.value.isSelectionMode && _uiState.value.selectionModeType == type) {
+            clearSelectionMode()
+        } else {
+            _uiState.update { it.copy(
+                isSelectionMode = true,
+                selectionModeType = type,
+                selectedPids = emptySet(),
+                selectedFaultCodes = emptySet()
+            ) }
+        }
+    }
+
+    fun clearSelectionMode() {
         _uiState.update { it.copy(
-            isSelectionMode = !uiState.value.isSelectionMode,
-            selectedPids = emptySet()
+            isSelectionMode = false,
+            selectedPids = emptySet(),
+            selectedFaultCodes = emptySet()
         ) }
+    }
+
+    fun toggleFaultSelection(code: String) {
+        _uiState.update { state ->
+            val current = state.selectedFaultCodes
+            val next = if (current.contains(code)) {
+                current - code
+            } else {
+                current + code
+            }
+            state.copy(selectedFaultCodes = next)
+        }
     }
 
     fun togglePidSelection(pid: String) {
