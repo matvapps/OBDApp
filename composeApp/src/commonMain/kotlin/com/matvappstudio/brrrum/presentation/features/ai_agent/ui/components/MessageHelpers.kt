@@ -36,6 +36,9 @@ fun isAnalysisStartMessage(message: ChatMessage?): Boolean {
 
 fun isAnalysisEndMessage(message: ChatMessage?): Boolean {
     if (message == null) return false
+    if (message.stepId == ChatStepId.ASK_ADD_DTC || message.stepId == ChatStepId.DTC_SELECTION) {
+        return false
+    }
     return message.analysisType != null && message.stepId == null
 }
 

@@ -711,4 +711,8 @@
     <string name="presale_test_skipped_dpf_short">Test skipped: DPF particulate filter is not supported on this car.</string>
     <string name="presale_test_skipped_user">Test skipped by user.</string>
     <string name="eval_battery_timeout">Battery voltage read timeout.</string>
+
+    <string name="all_sensors">All sensors</string>
+    <string name="any_sensors">Any sensors</string>
+    <string name="dtc_errors">DTC errors</string>
 </resources>

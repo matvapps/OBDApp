@@ -524,8 +524,9 @@ class AiAgentViewModel(
                                 sender = MessageSender.AGENT,
                                 text = noneText,
                                 resId = Res.string.ai_agent_dtc_none_found_short,
-                                analysisType = currentWorkflow,
-                                status = MessageStatus.SENT
+                                analysisType = null,
+                                stepId = ChatStepId.DTC_FETCHING,
+                                status = MessageStatus.COMPLETED
                             )
                         )
                         selectedDtcs = emptyList()
@@ -584,14 +585,35 @@ class AiAgentViewModel(
         }
     }
 
+    private var hasHandledArguments = false
+
     fun handleArguments(workflowName: String?, selectedIds: List<String>?, autoStart: Boolean, goToSummary: Boolean = false, sessionId: Long? = null) {
+        if (hasHandledArguments) return
+        hasHandledArguments = true
         viewModelScope.launch {
             Napier.d("AiAgentViewModel: handleArguments: workflow=$workflowName, autoStart=$autoStart, goToSummary=$goToSummary, sessionId=$sessionId")
             if (sessionId != null) {
                 _isHistoryMode.value = true
                 currentAnalysisFilter = { !it.isLocalAnalysis() }
                 selectedSessionId = sessionId
-                // Fetch PIDs for this session to know what's supported
+
+                val session = historyRepository.getSession(sessionId)
+                val lang = prefsRepo.language
+                val dateStr = session?.let { "${DateTimeUtils.formatDate(it.startTime, lang)} ${DateTimeUtils.formatTime(it.startTime, false, lang)}" } ?: ""
+                val carName = resolveCarName() ?: "Car"
+
+                insertMessage(ChatMessage(
+                    sender = MessageSender.USER,
+                    text = getString(Res.string.label_chosen_car, carName),
+                    stepId = ChatStepId.CAR_SELECTION
+                ))
+
+                insertMessage(ChatMessage(
+                    sender = MessageSender.USER,
+                    text = getString(Res.string.label_at_date, dateStr),
+                    stepId = ChatStepId.SESSION_SELECTION
+                ))
+
                 historyRepository.getPidCountsForSession(sessionId).first().let { counts ->
                     sessionHistoryPids = counts.map { it.pid }.toSet()
                     sessionSupportedPids = sessionHistoryPids.toMutableList()
@@ -611,9 +633,55 @@ class AiAgentViewModel(
                         selectedPids = selectedIds ?: emptyList()
                     }
 
-                    if (autoStart) {
+                    if (sessionId != null) {
+                        val workflowTitle = getString(workflow.titleRes)
+                        insertMessage(ChatMessage(
+                            sender = MessageSender.USER,
+                            text = getString(Res.string.label_start_analysis, workflowTitle),
+                            stepId = ChatStepId.LIST_ANALYSIS
+                        ))
+
+                        if (selectedIds != null && selectedIds.isNotEmpty()) {
+                            val stepId = if (workflow.requiresDtc) ChatStepId.DTC_SELECTION else ChatStepId.INPUT_DATA_SELECTION
+                            val displayIds = if (workflow.requiresDtc) {
+                                selectedIds.joinToString(", ")
+                            } else {
+                                AiAgentSummaryFormatter.formatPidNames(selectedIds, pidsRepo)
+                            }
+                            val selectionText = if (workflow.requiresDtc) {
+                                getString(Res.string.label_with_dtc, displayIds)
+                            } else {
+                                getString(Res.string.label_for_pids, displayIds)
+                            }
+
+                            insertMessage(ChatMessage(
+                                sender = MessageSender.USER,
+                                text = selectionText,
+                                selectedIds = selectedIds,
+                                stepId = stepId
+                            ))
+                        }
+
+                        updateAnalysisSummary()
+                        val summaryText = _analysisSummary.value
+                        if (summaryText.isNotBlank()) {
+                            insertMessage(
+                                ChatMessage(
+                                    sender = MessageSender.AGENT,
+                                    text = summaryText,
+                                    resId = null,
+                                    stepId = ChatStepId.CONFIRM_ANALYSIS,
+                                    analysisType = currentWorkflow
+                                )
+                            )
+                        }
+
+                        startAnalysis(workflow, selectedIds, sessionId = sessionId)
+                        moveToStep(ChatStepId.LIST_ANALYSIS, addPrompt = false)
+                        _isLoading.value = false
+                    } else if (autoStart) {
                         startAnalysis(workflow, selectedIds)
-                                moveToStep(ChatStepId.LIST_ANALYSIS, addPrompt = false)
+                        moveToStep(ChatStepId.LIST_ANALYSIS, addPrompt = false)
                     } else if (goToSummary) {
                         if (selectedIds != null) {
                             val stepId = if (workflow.requiresDtc) ChatStepId.DTC_SELECTION else ChatStepId.INPUT_DATA_SELECTION

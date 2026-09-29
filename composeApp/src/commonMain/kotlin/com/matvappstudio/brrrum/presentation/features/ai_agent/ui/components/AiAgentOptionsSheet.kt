@@ -60,11 +60,14 @@ import brrrum.composeapp.generated.resources.ai_agent_select_pids
 import brrrum.composeapp.generated.resources.ai_agent_whats_next
 import brrrum.composeapp.generated.resources.ai_analysis
 import brrrum.composeapp.generated.resources.ai_tests
+import brrrum.composeapp.generated.resources.all_sensors
+import brrrum.composeapp.generated.resources.any_sensors
 import brrrum.composeapp.generated.resources.btn_analyze_history_data
 import brrrum.composeapp.generated.resources.btn_confirm
 import brrrum.composeapp.generated.resources.btn_connect
 import brrrum.composeapp.generated.resources.btn_continue_analysis
 import brrrum.composeapp.generated.resources.btn_start_over
+import brrrum.composeapp.generated.resources.dtc_errors
 import brrrum.composeapp.generated.resources.history_no_data
 import brrrum.composeapp.generated.resources.ic_ai_agent
 import brrrum.composeapp.generated.resources.ic_dd_search
@@ -480,6 +483,9 @@ fun AnalysisWorkflowCard(
 ) {
     val typography = getAppTypography()
     val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
+    val allSensorsText = stringResource(Res.string.all_sensors)
+    val dtcErrorsText = stringResource(Res.string.dtc_errors)
+    val anySensorsText = stringResource(Res.string.any_sensors)
     val pidsRepo: PidsRepository = koinInject()
 
     val titleText = option.textRes?.let { stringResource(it) } ?: option.text
@@ -487,8 +493,9 @@ fun AnalysisWorkflowCard(
     val pidsTextState = produceState(initialValue = "", key1 = workflow) {
         if (workflow != null) {
             value = when (workflow) {
-                AnalysisWorkflow.FULL -> "All sensors"
-                AnalysisWorkflow.DTC -> "DTC codes"
+                AnalysisWorkflow.FULL -> allSensorsText
+                AnalysisWorkflow.DTC -> dtcErrorsText
+                AnalysisWorkflow.INPUT_DATA -> anySensorsText
                 else -> {
                     if (workflow.requiredPids.isNotEmpty()) {
                         AiAgentSummaryFormatter.formatPidNames(workflow.requiredPids, pidsRepo)

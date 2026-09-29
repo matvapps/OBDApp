@@ -270,11 +270,13 @@ fun AppNavGraph(
                             Screen.ChartsDetail.route + "?pids=${encodeRouteValue(pidsStr)}&sessionId=$sessionId"
                         )
                     },
-                    onAnalyzeAi = { pids ->
-                        val pidsStr = pids.joinToString(",")
+                    onAnalyzeAi = { ids ->
+                        val idsStr = ids.joinToString(",")
+                        val hasDtc = ids.any { it.matches(Regex("^[PBCU][0-9A-Fa-f]{4}$", RegexOption.IGNORE_CASE)) || !it.all { c -> c.isDigit() } }
+                        val workflow = if (hasDtc) "DTC" else "INPUT_DATA"
                         navController.navigate(
                             Screen.AiAgent.route +
-                                "?workflow=INPUT_DATA&selectedIds=${encodeRouteValue(pidsStr)}&goToSummary=true&sessionId=$sessionId"
+                                "?workflow=$workflow&selectedIds=${encodeRouteValue(idsStr)}&autoStart=true&sessionId=$sessionId"
                         )
                     },
                     onOpenFaultDetail = { code ->

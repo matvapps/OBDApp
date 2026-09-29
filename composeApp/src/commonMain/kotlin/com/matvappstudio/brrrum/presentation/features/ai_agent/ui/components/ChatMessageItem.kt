@@ -127,6 +127,7 @@ fun ChatMessageItem(
 
     val nodeFillColor = when {
         message.analysisType == AnalysisWorkflow.PRE_SALE -> if (isPreSaleCompletedCurrent) colorCurrent else Color.Transparent
+        message.stepId == ChatStepId.ASK_ADD_DTC || message.stepId == ChatStepId.DTC_SELECTION -> Color.Transparent
         message.status == MessageStatus.COMPLETED && message.analysisType != null -> colorCurrent
         isSessionCompleted && isOrangeNode -> getMessageRating(message).getColor()
         isSessionCompleted -> AppTeal

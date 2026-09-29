@@ -28,6 +28,9 @@ interface HistoryDao {
     @Insert
     suspend fun insertPoint(point: ObdDataPointEntity)
 
+    @Query("SELECT * FROM obd_sessions WHERE id = :sessionId LIMIT 1")
+    suspend fun getSession(sessionId: Long): ObdSessionEntity?
+
     @Query("""
         SELECT * FROM obd_sessions 
         WHERE carId = :carId 

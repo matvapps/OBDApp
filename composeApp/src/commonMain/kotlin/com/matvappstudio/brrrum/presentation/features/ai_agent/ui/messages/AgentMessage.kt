@@ -448,6 +448,7 @@ fun AgentMessage(
                         }
 
                         if (message.stepId == ChatStepId.ASK_ADD_DTC || message.stepId == ChatStepId.ASK_ADD_FREEZE_FRAME) {
+                            var clicked by remember(message.id) { mutableStateOf(false) }
                             Spacer(modifier = Modifier.height(10.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -455,14 +456,20 @@ fun AgentMessage(
                             ) {
                                 AppTealButton(
                                     text = stringResource(Res.string.btn_yes),
-                                    enabled = enabled,
-                                    onClick = { onOptionClick(ChatOption("btn_yes")) },
+                                    enabled = enabled && !clicked,
+                                    onClick = { 
+                                        clicked = true
+                                        onOptionClick(ChatOption("btn_yes")) 
+                                    },
                                     modifier = Modifier.weight(1f).height(38.dp)
                                 )
                                 AppOrangeButton(
                                     text = stringResource(Res.string.btn_no),
-                                    enabled = enabled,
-                                    onClick = { onOptionClick(ChatOption("btn_no")) },
+                                    enabled = enabled && !clicked,
+                                    onClick = { 
+                                        clicked = true
+                                        onOptionClick(ChatOption("btn_no")) 
+                                    },
                                     modifier = Modifier.weight(1f).height(38.dp)
                                 )
                             }

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.ChatMessage
+import com.matvappstudio.brrrum.domain.model.ChatStepId
 import com.matvappstudio.brrrum.domain.model.MessageSender
 import com.matvappstudio.brrrum.domain.model.MessageStatus
 import com.matvappstudio.brrrum.presentation.theme.AppGreen
@@ -57,6 +58,10 @@ fun getMessageNodeColor(message: ChatMessage, isSessionCompleted: Boolean, isPre
         } else {
             AppYellow
         }
+    }
+
+    if (message.stepId == ChatStepId.ASK_ADD_DTC || message.stepId == ChatStepId.DTC_SELECTION) {
+        return AppTeal
     }
 
     val isOrangeNode =

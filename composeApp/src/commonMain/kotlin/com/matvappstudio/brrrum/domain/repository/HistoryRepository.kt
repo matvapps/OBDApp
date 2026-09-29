@@ -83,6 +83,10 @@ class HistoryRepository(
         }
     }
 
+    suspend fun getSession(sessionId: Long): ObdSessionEntity? {
+        return historyDao.getSession(sessionId)
+    }
+
     fun getSessionsForCar(carId: Long): Flow<List<ObdSessionEntity>> {
         return historyDao.getSessionsForCar(carId)
     }
