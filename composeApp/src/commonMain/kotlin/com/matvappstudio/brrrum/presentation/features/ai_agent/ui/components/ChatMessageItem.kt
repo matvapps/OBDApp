@@ -1,6 +1,7 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -34,11 +35,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
+import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.ChatMessage
 import com.matvappstudio.brrrum.domain.model.ChatOption
 import com.matvappstudio.brrrum.domain.model.ChatStepId
 import com.matvappstudio.brrrum.domain.model.MessageSender
 import com.matvappstudio.brrrum.domain.model.MessageStatus
+import org.koin.compose.koinInject
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.cards.ConfirmAnalysisCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.cards.PrepareToDriveCard
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.cards.StartEngineCard
@@ -53,6 +57,7 @@ import com.matvappstudio.brrrum.presentation.theme.AppTeal
 fun ChatMessageItem(
     message: ChatMessage,
     isNewestMessage: Boolean,
+    animationDurationMillis: Int = 600,
     msgAbove: ChatMessage? = null,
     msgBelow: ChatMessage? = null,
     messages: List<ChatMessage> = emptyList(),
@@ -120,14 +125,29 @@ fun ChatMessageItem(
         !isEndMessage && shouldConnectMessages(message, msgBelow, messages)
     }
 
-    val colorCurrent = remember(message, isSessionCompleted) {
-        getMessageNodeColor(message, isSessionCompleted)
+    val prefs: PrefsRepo = koinInject()
+    val preSaleSessionAbove = remember(msgAbove?.analysisSessionId, prefs) {
+        msgAbove?.let { if (it.analysisType == AnalysisWorkflow.PRE_SALE) prefs.getPresaleSession(it.analysisSessionId) else null }
     }
-    val colorAbove = remember(msgAbove, isSessionCompleted) {
-        msgAbove?.let { getMessageNodeColor(it, isSessionCompleted) } ?: colorCurrent
+    val preSaleSessionBelow = remember(msgBelow?.analysisSessionId, prefs) {
+        msgBelow?.let { if (it.analysisType == AnalysisWorkflow.PRE_SALE) prefs.getPresaleSession(it.analysisSessionId) else null }
     }
-    val colorBelow = remember(msgBelow, isSessionCompleted) {
-        msgBelow?.let { getMessageNodeColor(it, isSessionCompleted) } ?: colorCurrent
+    val preSaleSessionCurrent = remember(message.analysisSessionId, prefs) {
+        if (message.analysisType == AnalysisWorkflow.PRE_SALE) prefs.getPresaleSession(message.analysisSessionId) else null
+    }
+
+    val isPreSaleCompletedCurrent = preSaleSessionCurrent != null && preSaleSessionCurrent.stepIndex >= 12
+    val isPreSaleCompletedAbove = preSaleSessionAbove != null && preSaleSessionAbove.stepIndex >= 12
+    val isPreSaleCompletedBelow = preSaleSessionBelow != null && preSaleSessionBelow.stepIndex >= 12
+
+    val colorCurrent = remember(message, isSessionCompleted, isPreSaleCompletedCurrent) {
+        getMessageNodeColor(message, isSessionCompleted, isPreSaleCompletedCurrent)
+    }
+    val colorAbove = remember(msgAbove, isSessionCompleted, isPreSaleCompletedAbove) {
+        msgAbove?.let { getMessageNodeColor(it, isSessionCompleted, isPreSaleCompletedAbove) } ?: colorCurrent
+    }
+    val colorBelow = remember(msgBelow, isSessionCompleted, isPreSaleCompletedBelow) {
+        msgBelow?.let { getMessageNodeColor(it, isSessionCompleted, isPreSaleCompletedBelow) } ?: colorCurrent
     }
 
     val nodeFillColor = when {
@@ -141,11 +161,11 @@ fun ChatMessageItem(
 
     val animatedFillColor by animateColorAsState(
         targetValue = nodeFillColor,
-        animationSpec = tween(400)
+        animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
     )
     val animatedBorderColor by animateColorAsState(
         targetValue = nodeBorderColor,
-        animationSpec = tween(400)
+        animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
     )
 
     Row(
@@ -174,11 +194,11 @@ fun ChatMessageItem(
 
             val lineAlphaAbove by animateFloatAsState(
                 targetValue = if (hasLineAbove) 1f else 0f,
-                animationSpec = tween(350)
+                animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
             )
             val lineAlphaBelow by animateFloatAsState(
                 targetValue = if (hasLineBelow) 1f else 0f,
-                animationSpec = tween(350)
+                animationSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing)
             )
 
             var nodeScale by remember { mutableStateOf(0f) }
@@ -188,8 +208,8 @@ fun ChatMessageItem(
             val animatedNodeScale by animateFloatAsState(
                 targetValue = nodeScale,
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessLow
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessVeryLow
                 )
             )
 

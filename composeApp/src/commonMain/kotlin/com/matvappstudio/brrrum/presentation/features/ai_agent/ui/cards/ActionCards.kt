@@ -74,12 +74,13 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun StartEngineCard(
     isEngineRunning: Boolean = false,
-    isCompleted: Boolean = false
+    isCompleted: Boolean = false,
+    isCancelled: Boolean = false
 ) {
     val running = isEngineRunning || isCompleted
     val infiniteTransition = rememberInfiniteTransition()
     val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
+        initialValue = if (isCancelled) 1f else 0.3f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(800, easing = LinearEasing),
@@ -121,13 +122,20 @@ fun StartEngineCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = if (running) stringResource(Res.string.presale_engine_started)
-                    else stringResource(Res.string.presale_waiting_for_engine_start),
-                    color = if (running) AppGreen else AppOrange,
+                    text = when {
+                        isCancelled -> "Скасовано"
+                        running -> stringResource(Res.string.presale_engine_started)
+                        else -> stringResource(Res.string.presale_waiting_for_engine_start)
+                    },
+                    color = when {
+                        isCancelled -> AppGray
+                        running -> AppGreen
+                        else -> AppOrange
+                    },
                     fontSize = 13.sp,
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.alpha(if (running) 1f else alpha)
+                    modifier = Modifier.alpha(if (running || isCancelled) 1f else alpha)
                 )
             }
         }
@@ -138,11 +146,12 @@ fun StartEngineCard(
 fun WaitForTempCard(
     currentTemp: Float? = null,
     targetTemp: Float = 70f,
-    isCompleted: Boolean = false
+    isCompleted: Boolean = false,
+    isCancelled: Boolean = false
 ) {
-    val tempVal = if (isCompleted) targetTemp else (currentTemp ?: 0f)
+    val tempVal = if (isCompleted || isCancelled) targetTemp else (currentTemp ?: 0f)
     val isWarmedUp = isCompleted || tempVal >= targetTemp
-    val progressFraction = if (isCompleted) 1f else ((currentTemp ?: 0f) / targetTemp).coerceIn(0f, 1f)
+    val progressFraction = if (isCompleted || isCancelled) 1f else ((currentTemp ?: 0f) / targetTemp).coerceIn(0f, 1f)
 
     Column(
         modifier = Modifier
@@ -166,12 +175,12 @@ fun WaitForTempCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 val currentTempStr =
-                    if (isCompleted || currentTemp == null || currentTemp <= 0f) "--" else currentTemp.toInt().toString()
+                    if (isCompleted || isCancelled || currentTemp == null || currentTemp <= 0f) "--" else currentTemp.toInt().toString()
                 val targetTempStr = targetTemp.toInt().toString()
 
                 Text(
                     text = stringResource(Res.string.presale_current_temp_format, currentTempStr),
-                    color = if (isWarmedUp) AppGreen else Color.White,
+                    color = if (isWarmedUp || isCancelled) AppGreen else Color.White,
                     fontSize = 16.sp,
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold
@@ -180,9 +189,16 @@ fun WaitForTempCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = if (isWarmedUp) stringResource(Res.string.presale_engine_warmed_up)
-                    else stringResource(Res.string.presale_engine_warming_up_format, targetTempStr),
-                    color = if (isWarmedUp) AppTeal else AppOrange,
+                    text = when {
+                        isCancelled -> "Скасовано"
+                        isWarmedUp -> stringResource(Res.string.presale_engine_warmed_up)
+                        else -> stringResource(Res.string.presale_engine_warming_up_format, targetTempStr)
+                    },
+                    color = when {
+                        isCancelled -> AppGray
+                        isWarmedUp -> AppTeal
+                        else -> AppOrange
+                    },
                     fontSize = 13.sp,
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium

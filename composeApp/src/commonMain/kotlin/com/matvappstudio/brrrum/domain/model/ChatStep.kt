@@ -33,7 +33,8 @@ data class ChatOption(
     val nextStepId: ChatStepId? = null,
     val action: ChatAction = ChatAction.None,
     val isSupported: Boolean = true,
-    val style: ChatOptionStyle = ChatOptionStyle.Primary
+    val style: ChatOptionStyle = ChatOptionStyle.Primary,
+    val car: CarEntity? = null
 )
 
 data class ChatStep(

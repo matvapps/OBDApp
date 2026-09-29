@@ -167,31 +167,37 @@ class AiAgentViewModel(
     val openPreSaleEvent = _openPreSaleEvent.asSharedFlow()
 
     fun startPreSaleAnalysis() {
+        if (_isSubmitting.value) return
+        _isSubmitting.value = true
         viewModelScope.launch {
-            val sessionId = PlatformUtils.currentTimeMillis()
-            val initialReport = PreSaleReportData(sessionId = sessionId)
-            prefsRepo.savePresaleSession(
-                PreSaleSessionData(
-                    sessionId = sessionId,
-                    reportData = initialReport,
-                    stepIndex = 0,
-                    maxStepIndexReached = 0,
-                    updatedAt = PlatformUtils.currentTimeMillis()
+            try {
+                val sessionId = PlatformUtils.currentTimeMillis()
+                val initialReport = PreSaleReportData(sessionId = sessionId)
+                prefsRepo.savePresaleSession(
+                    PreSaleSessionData(
+                        sessionId = sessionId,
+                        reportData = initialReport,
+                        stepIndex = 0,
+                        maxStepIndexReached = 0,
+                        updatedAt = PlatformUtils.currentTimeMillis()
+                    )
                 )
-            )
 
-            insertMessage(
-                ChatMessage(
-                    sender = MessageSender.AGENT,
-                    status = MessageStatus.ANALYZING,
-                    analysisType = AnalysisWorkflow.PRE_SALE,
-                    analysisSessionId = sessionId,
-                    title = "Pre-Sale Analysis",
-                    progress = 0
+                insertMessage(
+                    ChatMessage(
+                        sender = MessageSender.AGENT,
+                        status = MessageStatus.ANALYZING,
+                        analysisType = AnalysisWorkflow.PRE_SALE,
+                        analysisSessionId = sessionId,
+                        title = "Pre-Sale Analysis",
+                        progress = 0
+                    )
                 )
-            )
 
-            _openPreSaleEvent.tryEmit(sessionId)
+                _openPreSaleEvent.tryEmit(sessionId)
+            } finally {
+                _isSubmitting.value = false
+            }
         }
     }
 
@@ -330,18 +336,20 @@ class AiAgentViewModel(
                         val rawPid = data.pid.uppercase()
                         val pidCode = if (rawPid.length == 2) "01$rawPid" else rawPid
 
+                        val activeWorkflow = currentWorkflow
+
                         if (pidCode == "010C") {
                             _liveRpm.value = numVal
-                            Napier.d("AiAgentViewModel: OBD RPM received: $numVal, currentStep = $currentStepId")
-                            if (currentStepId == ChatStepId.START_ENGINE && numVal > 450f && !isEngineStartHandled) {
+                            Napier.d("AiAgentViewModel: OBD RPM received: $numVal, currentStep = $currentStepId, activeWorkflow = $activeWorkflow")
+                            if (currentStepId == ChatStepId.START_ENGINE && activeWorkflow != null && numVal > 450f && !isEngineStartHandled) {
                                 isEngineStartHandled = true
                                 Napier.i("AiAgentViewModel: Engine start detected ($numVal RPM)! Moving to next step.")
                                 viewModelScope.launch { moveToNextStep() }
                             }
                         } else if (pidCode == "0105") {
                             _liveCoolantTemp.value = numVal
-                            Napier.d("AiAgentViewModel: OBD Temp received: $numVal, currentStep = $currentStepId")
-                            if (currentStepId == ChatStepId.WAIT_FOR_TEMP && numVal >= 70f && !isTempWarmupHandled) {
+                            Napier.d("AiAgentViewModel: OBD Temp received: $numVal, currentStep = $currentStepId, activeWorkflow = $activeWorkflow")
+                            if (currentStepId == ChatStepId.WAIT_FOR_TEMP && activeWorkflow != null && numVal >= 70f && !isTempWarmupHandled) {
                                 isTempWarmupHandled = true
                                 Napier.i("AiAgentViewModel: Engine warmed up ($numVal°C)! Moving to next step.")
                                 viewModelScope.launch { moveToNextStep() }
@@ -355,38 +363,87 @@ class AiAgentViewModel(
 
         viewModelScope.launch {
             obdReader.events.collect { event ->
-                if (event is KmpObdReader.ObdEvent.ScanningState && !event.isScanning) {
-                    val current = _currentStep.value
-                    if (current?.id == ChatStepId.DTC_FETCHING) {
-                        showDtcSelection()
+                when (event) {
+                    is KmpObdReader.ObdEvent.Disconnected -> {
+                        val activeMsgs = chatMessages.value.filter { it.status == MessageStatus.ANALYZING }
+                        for (msg in activeMsgs) {
+                            stopAnalysis(msg.id)
+                        }
+                        resetWorkflow()
+                        moveToStep(ChatStepId.LIST_ANALYSIS)
                     }
+                    is KmpObdReader.ObdEvent.ScanningState -> {
+                        if (!event.isScanning) {
+                            val current = _currentStep.value
+                            if (current?.id == ChatStepId.DTC_FETCHING) {
+                                showDtcSelection()
+                            }
+                        }
+                    }
+                    else -> {}
                 }
             }
         }
     }
 
     private suspend fun showCarSelection() {
+        moveToStep(ChatStepId.CAR_SELECTION)
         try {
             carsRepo.getAllCars().first().let { cars ->
-            val options = mutableListOf<ChatOption>()
-//            // Always add Test Car
-//            options.add(ChatOption(id = "test_car", text = "Test Car", style = ChatOptionStyle.Card))
-            
-            // Add Default Car
-            val defaultCar = prefsRepo.defaultCar ?: CarEntity.DEFAULT
-            options.add(ChatOption(
-                id = defaultCar.id.toString(), 
-                text = defaultCar.name, 
-                textRes = if (defaultCar.isBaseCar()) Res.string.car_label_default else null,
-                style = ChatOptionStyle.Card
-            ))
+                val defaultCar = prefsRepo.defaultCar ?: CarEntity.DEFAULT
+                val otherCars = cars.filter { it.id != defaultCar.id }
 
-            options.addAll(cars.map { car ->
-                ChatOption(id = car.id.toString(), text = car.name, style = ChatOptionStyle.Card)
-            })
+                // 1. Show all cars instantly with isSupported = true so step opens without delay
+                val initialOptions = mutableListOf<ChatOption>()
+                initialOptions.add(ChatOption(
+                    id = defaultCar.id.toString(), 
+                    text = defaultCar.name, 
+                    textRes = if (defaultCar.isBaseCar()) Res.string.car_label_default else null,
+                    style = ChatOptionStyle.Card,
+                    car = defaultCar,
+                    isSupported = true
+                ))
+
+                for (car in otherCars) {
+                    initialOptions.add(ChatOption(
+                        id = car.id.toString(), 
+                        text = car.name, 
+                        style = ChatOptionStyle.Card,
+                        car = car,
+                        isSupported = true
+                    ))
+                }
             
-            moveToStep(ChatStepId.CAR_SELECTION)
-                _currentStep.value = _currentStep.value?.copy(options = options)
+                _currentStep.value = _currentStep.value?.copy(options = initialOptions)
+
+                // 2. Check history in background and update support status smoothly
+                viewModelScope.launch {
+                    val updatedOptions = mutableListOf<ChatOption>()
+                    val defaultHasHistory = historyRepository.getSessionsForCar(defaultCar.id).first().isNotEmpty()
+                    updatedOptions.add(ChatOption(
+                        id = defaultCar.id.toString(), 
+                        text = defaultCar.name, 
+                        textRes = if (defaultCar.isBaseCar()) Res.string.car_label_default else null,
+                        style = ChatOptionStyle.Card,
+                        car = defaultCar,
+                        isSupported = defaultHasHistory
+                    ))
+
+                    for (car in otherCars) {
+                        val carHasHistory = historyRepository.getSessionsForCar(car.id).first().isNotEmpty()
+                        updatedOptions.add(ChatOption(
+                            id = car.id.toString(), 
+                            text = car.name, 
+                            style = ChatOptionStyle.Card,
+                            car = car,
+                            isSupported = carHasHistory
+                        ))
+                    }
+
+                    if (_currentStep.value?.id == ChatStepId.CAR_SELECTION) {
+                        _currentStep.value = _currentStep.value?.copy(options = updatedOptions)
+                    }
+                }
             }
         } catch (e: Exception) {
             Napier.e("AiAgentViewModel: Failed to load car selection", e)
@@ -920,7 +977,7 @@ class AiAgentViewModel(
                 if (isAnalysisStarted || _currentStep.value?.id == ChatStepId.CONFIRM_ANALYSIS || currentWorkflow == AnalysisWorkflow.VIN) return
                 val workflow = currentWorkflow
                 Napier.d("AiAgentViewModel: workflow = $workflow, isLocal = ${workflow?.isLocalAnalysis()}")
-                moveToStep(ChatStepId.CONFIRM_ANALYSIS)
+                startConfirmedAnalysis(fromInternal = true)
             }
         } finally {
             isTransitioningStep = false
@@ -1002,6 +1059,7 @@ class AiAgentViewModel(
         
         _isBackVisible.value = stepStack.isNotEmpty() || _isHistoryMode.value
         _currentStep.value = step
+        _isSubmitting.value = false
 
         val skipPromptSteps = setOf(
             ChatStepId.LIST_ANALYSIS,
@@ -1132,9 +1190,9 @@ class AiAgentViewModel(
     fun startOver() {
         if (_isSubmitting.value) return
         viewModelScope.launch {
-            val activeMsg = chatMessages.value.find { it.status == MessageStatus.ANALYZING }
-            if (activeMsg != null) {
-                stopAnalysis(activeMsg.id)
+            val activeMsgs = chatMessages.value.filter { it.status == MessageStatus.ANALYZING }
+            for (msg in activeMsgs) {
+                stopAnalysis(msg.id)
             }
             currentAnalysisSessionId = PlatformUtils.currentTimeMillis()
             insertMessage(
@@ -1168,7 +1226,7 @@ class AiAgentViewModel(
 
     fun startConfirmedAnalysis(fromInternal: Boolean = false) {
         if (!fromInternal && _isSubmitting.value) return
-        if (isAnalysisStarted) return
+        if (!fromInternal && isAnalysisStarted) return
         if (!_isHistoryMode.value && !_isConnected.value) {
             viewModelScope.launch {
                 ToastManager.show(getString(Res.string.ai_agent_connection_lost), ToastType.ERROR)

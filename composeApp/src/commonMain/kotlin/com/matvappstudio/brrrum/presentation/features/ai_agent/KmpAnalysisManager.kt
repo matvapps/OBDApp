@@ -77,10 +77,15 @@ class KmpAnalysisManager(
         val job = scope.launch {
             try {
                 if (workflow.isLocalAnalysis()) {
-                    val localResult = localAnalysisRunner.runLocalAnalysis(workflow)
-                    val resultMsg = localResult.message ?: getString(Res.string.analysis_completed_success)
-                    chatDao.updateMessage(messageId, resultMsg, null, MessageStatus.COMPLETED)
-                    chatDao.updateAnalysisProgress(messageId, 100, 0)
+                    try {
+                        val localResult = localAnalysisRunner.runLocalAnalysis(workflow)
+                        val resultMsg = localResult.message ?: getString(Res.string.analysis_completed_success)
+                        chatDao.updateMessage(messageId, resultMsg, null, MessageStatus.COMPLETED)
+                        chatDao.updateAnalysisProgress(messageId, 100, 0)
+                    } finally {
+                        obdReader.setExtraPids(emptyList())
+                        obdReader.setDynamicPids(emptyList())
+                    }
                     return@launch
                 }
 

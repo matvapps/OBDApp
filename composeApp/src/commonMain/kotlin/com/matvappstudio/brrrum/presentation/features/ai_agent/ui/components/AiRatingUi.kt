@@ -71,12 +71,12 @@ fun getMessageRating(message: ChatMessage): AiRating {
     return if (message.status == MessageStatus.COMPLETED) AiRating.GOOD else AiRating.PERFECT
 }
 
-fun getMessageNodeColor(message: ChatMessage, isSessionCompleted: Boolean): Color {
+fun getMessageNodeColor(message: ChatMessage, isSessionCompleted: Boolean, isPreSaleCompleted: Boolean = false): Color {
     if (message.analysisType == AnalysisWorkflow.PRE_SALE) {
-        return if (message.status == MessageStatus.ANALYZING) {
-            AppYellow
-        } else {
+        return if (isPreSaleCompleted) {
             AppGreen
+        } else {
+            AppYellow
         }
     }
 

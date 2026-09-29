@@ -1,5 +1,6 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
@@ -24,6 +25,7 @@ fun MessagesLazyColumn(
     messages: List<ChatMessage>,
     listState: LazyListState,
     bottomPadding: Dp,
+    animationDurationMillis: Int = 600,
     isEngineRunning: Boolean = false,
     liveCoolantTemp: Float = 0f,
     isSubmitting: Boolean = false,
@@ -56,17 +58,18 @@ fun MessagesLazyColumn(
 
             Box(
                 modifier = Modifier.animateItem(
-                    fadeInSpec = tween(400),
+                    fadeInSpec = tween(animationDurationMillis, easing = FastOutSlowInEasing),
                     placementSpec = spring(
-                        stiffness = Spring.StiffnessMediumLow,
+                        stiffness = Spring.StiffnessLow,
                         visibilityThreshold = IntOffset.VisibilityThreshold
                     ),
-                    fadeOutSpec = tween(300)
+                    fadeOutSpec = tween(animationDurationMillis / 2)
                 )
             ) {
                 ChatMessageItem(
                     message = message,
                     isNewestMessage = isNewestMessage,
+                    animationDurationMillis = animationDurationMillis,
                     msgAbove = msgAbove,
                     msgBelow = msgBelow,
                     messages = messages,

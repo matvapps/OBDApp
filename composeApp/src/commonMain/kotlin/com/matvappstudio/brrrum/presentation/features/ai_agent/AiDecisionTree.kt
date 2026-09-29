@@ -137,6 +137,7 @@ class AiDecisionTree {
         id = ChatStepId.LIST_ANALYSIS,
         messageRes = null,
         options = AnalysisWorkflow.entries
+            .filter { workflow -> workflow != AnalysisWorkflow.PRE_SALE }
             .filter { workflow -> analysisFilter?.invoke(workflow) ?: true }
             .map { workflow ->
                 ChatOption(

@@ -122,7 +122,7 @@ fun AgentMessage(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(end = 32.dp, bottom = 12.dp),
+            .padding(end = 0.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.Start
     ) {
         if (message.status == MessageStatus.ANALYZING) {
@@ -130,12 +130,12 @@ fun AgentMessage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, AppOrange.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .border(1.dp, AppOrange.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(AppOrange.copy(alpha = 0.75f))
+                        .background(AppOrange.copy(alpha = 0.55f))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -194,13 +194,13 @@ fun AgentMessage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, ratingColor.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .border(1.dp, ratingColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
             ) {
                 // Header banner matching Analyzing style
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(ratingColor.copy(alpha = 0.75f))
+                        .background(ratingColor.copy(alpha = 0.55f))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically

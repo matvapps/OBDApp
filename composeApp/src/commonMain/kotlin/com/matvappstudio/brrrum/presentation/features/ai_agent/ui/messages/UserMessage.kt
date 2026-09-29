@@ -46,9 +46,19 @@ fun UserMessage(message: ChatMessage) {
     val timeText = remember(message.timestamp) { formatTimestamp(message.timestamp) }
     var isExpanded by remember { mutableStateOf(false) }
     val typography = MaterialTheme.typography
-    val questionTitle =
-        getQuestionTitleForStep(message.stepId) ?: message.title ?: "Option Selection"
     val answerText = getOptionText(message)
+
+    val parts = remember(answerText) {
+        if (answerText.contains(":")) {
+            val split = answerText.split(":", limit = 2)
+            if (split.size == 2 && split[0].isNotBlank() && split[1].isNotBlank()) {
+                split[0].trim() to split[1].trim()
+            } else null
+        } else null
+    }
+
+    val questionTitle =
+        getQuestionTitleForStep(message.stepId) ?: message.title ?: parts?.first ?: "Option Selection"
 
     Column(
         modifier = Modifier
@@ -60,13 +70,13 @@ fun UserMessage(message: ChatMessage) {
             modifier = Modifier
                 .widthIn(min = 160.dp, max = 320.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .border(1.dp, AppTeal.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                .border(1.dp, AppTeal.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
         ) {
             // Top banner: Question in regular/medium font (not super bold)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(AppTeal.copy(alpha = 0.75f))
+                    .background(AppTeal.copy(alpha = 0.55f))
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -97,11 +107,29 @@ fun UserMessage(message: ChatMessage) {
                     .clickable(enabled = message.selectedIds != null) { isExpanded = !isExpanded }
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                Text(
-                    text = answerText,
-                    style = typography.body1.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
-                    color = Color.White
-                )
+                if (parts != null) {
+                    val (label, value) = parts
+                    Text(
+                        text = label,
+                        style = typography.body1.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = value,
+                        style = typography.body2.copy(fontWeight = FontWeight.Normal, fontSize = 13.sp),
+                        color = Color.White.copy(alpha = 0.5f),
+                        maxLines = if (isExpanded || message.selectedIds == null) Int.MAX_VALUE else 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else {
+                    Text(
+                        text = answerText,
+                        style = typography.body1.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
+                        color = Color.White
+                    )
+                }
+
                 if (message.text.isNotBlank() && message.text != answerText) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(

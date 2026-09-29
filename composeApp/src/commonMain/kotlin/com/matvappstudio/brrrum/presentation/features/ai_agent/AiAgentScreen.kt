@@ -1,6 +1,9 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -8,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,8 +47,6 @@ import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ic_scroll_to_bottom
 import brrrum.composeapp.generated.resources.title_ai_agent
 import com.matvappstudio.brrrum.domain.model.ChatOption
-import com.matvappstudio.brrrum.domain.model.ChatStepId
-import com.matvappstudio.brrrum.domain.model.ChatUiType
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.AiAgentOptionsSheet
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.MessagesLazyColumn
@@ -52,6 +54,7 @@ import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.Analy
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.VinReportData
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeScreen
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeViewModel
+import com.matvappstudio.brrrum.presentation.theme.AppDisabled
 import com.matvappstudio.brrrum.presentation.theme.AppGrayDark
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.utils.KmpBackHandler
@@ -145,56 +148,15 @@ fun AiAgentScreen(
     }
 
     val density = LocalDensity.current
-    val sheetPeekHeight by remember {
-        derivedStateOf {
-            if (sheetContentHeightPx > 0) {
-                with(density) { sheetContentHeightPx.toDp() }.coerceAtMost(250.dp)
-            } else {
-                80.dp
-            }
-        }
-    }
+    var targetSheetHeight by remember { mutableStateOf(130.dp) }
+    val animatedSheetHeight by animateDpAsState(
+        targetValue = targetSheetHeight,
+        animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing)
+    )
+    val sheetPeekHeight = animatedSheetHeight
     val visibleSheetHeightDp by remember {
         derivedStateOf {
             with(density) { visibleSheetHeightPx.toDp() }
-        }
-    }
-
-    // Control bottom sheet expanded/collapsed state based on current step
-    LaunchedEffect(currentStep) {
-        val step = currentStep
-        if (step == null ||
-            step.id == ChatStepId.CONFIRM_ANALYSIS ||
-            step.id == ChatStepId.START_ENGINE ||
-            step.id == ChatStepId.WAIT_FOR_TEMP ||
-            step.id == ChatStepId.PREPARE_TO_DRIVE ||
-            step.id == ChatStepId.VIN_SCAN_PROMPT ||
-            step.id == ChatStepId.DTC_FETCHING ||
-            step.id == ChatStepId.ASK_ADD_DTC ||
-            step.id == ChatStepId.ASK_ADD_FREEZE_FRAME ||
-            step.id == ChatStepId.LIST_ANALYSIS
-        ) {
-            try {
-                scaffoldState.bottomSheetState.collapse()
-            } catch (_: Exception) {
-            }
-        } else {
-            val isBigStep = step.uiType != ChatUiType.Buttons ||
-                    step.options.size > 3 ||
-                    step.id == ChatStepId.CAR_SELECTION ||
-                    step.id == ChatStepId.SESSION_SELECTION ||
-                    step.id == ChatStepId.INPUT_DATA_SELECTION ||
-                    step.id == ChatStepId.DTC_SELECTION
-            try {
-                if (isBigStep) {
-                    if (scaffoldState.bottomSheetState.isCollapsed) {
-                        scaffoldState.bottomSheetState.expand()
-                    }
-                } else {
-                    scaffoldState.bottomSheetState.collapse()
-                }
-            } catch (_: Exception) {
-            }
         }
     }
 
@@ -242,13 +204,21 @@ fun AiAgentScreen(
                             scope = scope,
                             onConnectClick = onConnectClick,
                             onPreSalePhoto = onPreSalePhoto,
-                            onContentHeightChanged = { sheetContentHeightPx = it }
+                            onContentHeightChanged = { heightPx ->
+                                sheetContentHeightPx = heightPx
+                                val heightDp = with(density) { heightPx.toDp() }.coerceAtMost(350.dp)
+                                if (heightDp < targetSheetHeight) {
+                                    targetSheetHeight = heightDp
+                                } else if (heightDp > targetSheetHeight && targetSheetHeight <= 130.dp) {
+                                    targetSheetHeight = heightDp
+                                }
+                            }
                         )
                     }
                 },
                 sheetPeekHeight = sheetPeekHeight,
                 sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                sheetBackgroundColor = AppGrayDark,
+                sheetBackgroundColor = AppDisabled,
                 backgroundColor = Color.Transparent,
                 modifier = Modifier.fillMaxSize()
             ) { _ ->

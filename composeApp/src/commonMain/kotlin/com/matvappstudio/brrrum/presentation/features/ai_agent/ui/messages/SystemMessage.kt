@@ -34,7 +34,7 @@ fun SystemMessage(message: ChatMessage) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(bottom = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

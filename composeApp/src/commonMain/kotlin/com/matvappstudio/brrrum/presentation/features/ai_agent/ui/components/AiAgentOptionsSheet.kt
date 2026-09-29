@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,22 +33,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ai_agent_ask_add_dtc
 import brrrum.composeapp.generated.resources.ai_agent_fetching_dtcs
@@ -79,6 +79,7 @@ import brrrum.composeapp.generated.resources.presale_saved_diagnosis_title
 import brrrum.composeapp.generated.resources.search_hint
 import brrrum.composeapp.generated.resources.waiting_status
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
+import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.ChatOption
 import com.matvappstudio.brrrum.domain.model.ChatStep
 import com.matvappstudio.brrrum.domain.model.ChatStepId
@@ -90,6 +91,7 @@ import com.matvappstudio.brrrum.domain.model.ChatStepId.DTC_SELECTION
 import com.matvappstudio.brrrum.domain.model.ChatStepId.INPUT_DATA_SELECTION
 import com.matvappstudio.brrrum.domain.model.ChatStepId.LIST_ANALYSIS
 import com.matvappstudio.brrrum.domain.model.ChatUiType
+import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
@@ -97,6 +99,9 @@ import com.matvappstudio.brrrum.presentation.components.AppTextField
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AiAgentViewModel
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ChatOptionButton
 import com.matvappstudio.brrrum.presentation.features.ai_agent.SelectionItemRow
+import com.matvappstudio.brrrum.presentation.features.ai_agent.helpers.AiAgentSummaryFormatter
+import com.matvappstudio.brrrum.presentation.theme.AppCardBg
+import com.matvappstudio.brrrum.presentation.theme.AppDisabled
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.AppGreen
 import com.matvappstudio.brrrum.presentation.theme.AppOrange
@@ -141,126 +146,20 @@ fun AiAgentOptionsSheet(
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = 500.dp)
             .onGloballyPositioned { onContentHeightChanged(it.size.height) }
     ) {
-        // Draggable/Clickable Header for the Sheet
-        val onHeaderClick = remember(scaffoldState, scope) {
-            {
-                scope.launch {
-                    if (scaffoldState.bottomSheetState.isCollapsed) {
-                        scaffoldState.bottomSheetState.expand()
-                    } else {
-                        scaffoldState.bottomSheetState.collapse()
-                    }
-                }
-            }
-        }
-
+        // 1. Scrollable content behind the header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { onHeaderClick() }
-                .padding(top = 12.dp, bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 20.dp)
         ) {
-            // Handle
-            Box(
-                modifier = Modifier
-                    .size(40.dp, 4.dp)
-                    .clip(CircleShape.copy(CornerSize(6.dp)))
-                    .background(AppTealBrush)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Header Title & Back
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val titleText = when {
-                    currentStep == null -> stringResource(Res.string.waiting_status)
-                    else -> when (currentStep.id) {
-                        LIST_ANALYSIS -> if (showAnalysisList) stringResource(Res.string.ai_agent_select_action) else stringResource(Res.string.ai_agent_whats_next)
-                        CONFIRM_ANALYSIS -> stringResource(Res.string.label_analysis_summary)
-                        ANALYSIS_DURATION -> stringResource(Res.string.ai_agent_select_duration)
-                        INPUT_DATA_SELECTION -> stringResource(Res.string.ai_agent_select_pids)
-                        DTC_SELECTION -> stringResource(Res.string.ai_agent_select_dtcs)
-                        DTC_FETCHING -> stringResource(Res.string.ai_agent_fetching_dtcs)
-                        ASK_ADD_DTC -> stringResource(Res.string.ai_agent_ask_add_dtc)
-                        else -> stringResource(Res.string.ai_agent_select_action)
-                    }
-                }
-
-                Text(
-                    text = titleText,
-                    modifier = Modifier.weight(1f),
-                    style = typography.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                val isStartingSelectionScreen = currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList
-
-                if (!isConnected && isStartingSelectionScreen) {
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .border(1.dp, AppRed, RoundedCornerShape(6.dp))
-                            .clickable(enabled = actionsEnabled) { onConnectClick() }
-                            .padding(horizontal = 14.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.btn_connect),
-                            style = typography.caption.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            ),
-                            color = AppRed,
-                            maxLines = 1
-                        )
-                    }
-                } else if (currentStep?.id != ChatStepId.LIST_ANALYSIS || showAnalysisList) {
-                    Text(
-                        text = stringResource(Res.string.btn_start_over),
-                        style = typography.caption.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = AppTeal,
-                        modifier = Modifier
-                            .padding(start = 12.dp)
-                            .clickable(enabled = actionsEnabled) {
-                                if (showAnalysisList) {
-                                    showAnalysisList = false
-                                } else {
-                                    viewModel.startOver()
-                                }
-                            }
-                            .padding(4.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             if (currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList) {
+                Spacer(modifier = Modifier.height(72.dp))
                 val noConnectionText = stringResource(Res.string.ai_agent_no_connection)
 
                 Column(
@@ -382,7 +281,128 @@ fun AiAgentOptionsSheet(
 
                 Spacer(modifier = Modifier.height(24.dp))
             } else if (currentStep != null) {
-                OptionsContent(currentStep, viewModel, actionsEnabled)
+                OptionsContent(currentStep, viewModel, actionsEnabled, topPadding = 72.dp)
+            }
+        }
+
+        // 2. Floating Header on top with gradient fade
+        val onHeaderClick = remember(scaffoldState, scope) {
+            {
+                scope.launch {
+                    if (scaffoldState.bottomSheetState.isCollapsed) {
+                        scaffoldState.bottomSheetState.expand()
+                    } else {
+                        scaffoldState.bottomSheetState.collapse()
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.verticalGradient(
+                        listOf(AppDisabled, AppDisabled, AppDisabled.copy(alpha = 0.92f), Color.Transparent)
+                    )
+                )
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) { onHeaderClick() }
+                .padding(top = 12.dp, bottom = 16.dp)
+                .zIndex(10f),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Handle
+            Box(
+                modifier = Modifier
+                    .size(40.dp, 4.dp)
+                    .clip(CircleShape.copy(CornerSize(6.dp)))
+                    .background(AppTealBrush)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Header Title & Back
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val titleText = when {
+                    currentStep == null -> stringResource(Res.string.waiting_status)
+                    currentStep.id == LIST_ANALYSIS -> {
+                        if (showAnalysisList) stringResource(Res.string.ai_agent_select_action)
+                        else stringResource(Res.string.ai_agent_whats_next)
+                    }
+                    currentStep.messageRes != null -> stringResource(currentStep.messageRes)
+                    currentStep.message.isNotBlank() -> currentStep.message
+                    else -> when (currentStep.id) {
+                        CONFIRM_ANALYSIS -> stringResource(Res.string.label_analysis_summary)
+                        ANALYSIS_DURATION -> stringResource(Res.string.ai_agent_select_duration)
+                        INPUT_DATA_SELECTION -> stringResource(Res.string.ai_agent_select_pids)
+                        DTC_SELECTION -> stringResource(Res.string.ai_agent_select_dtcs)
+                        DTC_FETCHING -> stringResource(Res.string.ai_agent_fetching_dtcs)
+                        ASK_ADD_DTC -> stringResource(Res.string.ai_agent_ask_add_dtc)
+                        else -> stringResource(Res.string.ai_agent_select_action)
+                    }
+                }
+
+                Text(
+                    text = titleText,
+                    modifier = Modifier.weight(1f),
+                    style = typography.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                val isStartingSelectionScreen = currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList
+
+                if (!isConnected && isStartingSelectionScreen) {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .border(1.dp, AppRed, RoundedCornerShape(6.dp))
+                            .clickable(enabled = actionsEnabled) { onConnectClick() }
+                            .padding(horizontal = 14.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.btn_connect),
+                            style = typography.caption.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            ),
+                            color = AppRed,
+                            maxLines = 1
+                        )
+                    }
+                } else if (currentStep?.id != ChatStepId.LIST_ANALYSIS || showAnalysisList) {
+                    Text(
+                        text = stringResource(Res.string.btn_start_over),
+                        style = typography.caption.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ),
+                        color = AppTeal,
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .clickable(enabled = actionsEnabled) {
+                                if (showAnalysisList) {
+                                    showAnalysisList = false
+                                } else {
+                                    viewModel.startOver()
+                                }
+                            }
+                            .padding(4.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip
+                    )
+                }
             }
         }
     }
@@ -440,10 +460,84 @@ fun AnalysisCardItem(
 }
 
 @Composable
+fun AnalysisWorkflowCard(
+    option: ChatOption,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val typography = getAppTypography()
+    val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
+    val pidsRepo: PidsRepository = koinInject()
+
+    val titleText = option.textRes?.let { stringResource(it) } ?: option.text
+
+    val pidsTextState = produceState(initialValue = "") {
+        if (workflow != null) {
+            value = when (workflow) {
+                AnalysisWorkflow.FULL -> "All sensors"
+                AnalysisWorkflow.DTC -> "DTC codes"
+                else -> {
+                    if (workflow.requiredPids.isNotEmpty()) {
+                        AiAgentSummaryFormatter.formatPidNames(workflow.requiredPids, pidsRepo)
+                    } else ""
+                }
+            }
+        }
+    }
+
+    val alpha = if (enabled) 1f else 0.4f
+    val shape = RoundedCornerShape(12.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(85.dp)
+            .clip(shape)
+            .graphicsLayer { this.alpha = alpha }
+            .background(AppCardBg.copy(alpha = 0.8f))
+            .border(2.dp, AppTeal.copy(alpha = 0.5f), shape)
+            .clickable(enabled = enabled) { onClick() }
+            .padding(10.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = titleText,
+                style = typography.body2.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                ),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            val pidsText = pidsTextState.value
+            if (pidsText.isNotBlank()) {
+                Text(
+                    text = pidsText,
+                    style = typography.caption.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal
+                    ),
+                    color = Color.White.copy(alpha = 0.5f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun ColumnScope.OptionsContent(
     step: ChatStep,
     viewModel: AiAgentViewModel,
-    actionsEnabled: Boolean
+    actionsEnabled: Boolean,
+    topPadding: Dp = 0.dp
 ) {
     if (step.id == ChatStepId.START_ENGINE ||
         step.id == ChatStepId.WAIT_FOR_TEMP ||
@@ -462,48 +556,72 @@ fun ColumnScope.OptionsContent(
     val onSelectionConfirmed =
         remember(viewModel) { { selected: List<String> -> viewModel.onSelectionConfirmed(selected) } }
 
-    val createScrollConnection = @Composable { state: LazyListState ->
-        remember(state) {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    val delta = available.y
-                    if (delta > 0f && state.canScrollBackward) {
-                        val rem = state.dispatchRawDelta(-delta)
-                        return Offset(0f, delta + rem)
-                    }
-                    return Offset.Zero
-                }
-            }
-        }
-    }
-
     when (step.uiType) {
         ChatUiType.Buttons -> {
             val buttonsListState = rememberLazyListState()
-            LazyColumn(
-                state = buttonsListState,
-                contentPadding = PaddingValues(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-            ) {
-                items(step.options) { option ->
-                    val text = when {
-                        option.textRes != null -> stringResource(option.textRes)
-                        option.text.isNotBlank() -> option.text
-                        else -> ResourceMapper.fromKey(option.id)?.let { stringResource(it) } ?: ""
+            val isListAnalysis = step.id == ChatStepId.LIST_ANALYSIS
+
+            if (isListAnalysis) {
+                val rows = remember(step.options) { step.options.chunked(2) }
+                LazyColumn(
+                    state = buttonsListState,
+                    contentPadding = PaddingValues(top = topPadding, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                ) {
+                    items(rows) { rowOptions ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            for (option in rowOptions) {
+                                val onClick = remember(option, onOptionClick) { { onOptionClick(option) } }
+                                Box(modifier = Modifier.weight(1f)) {
+                                    AnalysisWorkflowCard(
+                                        option = option,
+                                        enabled = option.isSupported && actionsEnabled,
+                                        onClick = onClick
+                                    )
+                                }
+                            }
+                            if (rowOptions.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
-                    val onClick = remember(option, onOptionClick) { { onOptionClick(option) } }
-                    ChatOptionButton(
-                        text = text,
-                        enabled = option.isSupported && actionsEnabled,
-                        style = option.style,
-                        onClick = onClick
-                    )
+                    item {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                 }
-                item {
-                    Spacer(modifier = Modifier.height(12.dp))
+            } else {
+                LazyColumn(
+                    state = buttonsListState,
+                    contentPadding = PaddingValues(top = topPadding, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                ) {
+                    items(step.options) { option ->
+                        val text = when {
+                            option.textRes != null -> stringResource(option.textRes)
+                            option.text.isNotBlank() -> option.text
+                            else -> ResourceMapper.fromKey(option.id)?.let { stringResource(it) } ?: ""
+                        }
+                        val onClick = remember(option, onOptionClick) { { onOptionClick(option) } }
+                        ChatOptionButton(
+                            text = text,
+                            enabled = option.isSupported && actionsEnabled,
+                            style = option.style,
+                            car = option.car,
+                            onClick = onClick
+                        )
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                 }
             }
         }
@@ -515,21 +633,6 @@ fun ColumnScope.OptionsContent(
                     addAll(viewModel.selectedIdsForStep(step.id))
                 }
             }
-
-            AppTextField(
-                value = searchQuery,
-                onValueChange = { if (actionsEnabled) searchQuery = it },
-                label = stringResource(Res.string.search_hint),
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_dd_search),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = AppGray
-                    )
-                },
-                modifier = Modifier.height(50.dp)
-            )
 
             val filteredItems = remember(searchQuery, step.selectionItems) {
                 step.selectionItems.filter {
@@ -549,50 +652,90 @@ fun ColumnScope.OptionsContent(
 
             val dtcsWithFreeze by viewModel.selectedDtcsWithFreeze.collectAsState()
 
-            val multiSelectListState = rememberLazyListState()
-            LazyColumn(
-                state = multiSelectListState,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .heightIn(max = 300.dp)
-                    .nestedScroll(createScrollConnection(multiSelectListState)),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
+                    .heightIn(max = 420.dp)
             ) {
-                items(
-                    items = filteredItems,
-                    key = { it.id }
-                ) { item ->
-                    val isSelected = selectedIds.contains(item.id)
-                    val onClick = remember(item.id, onToggleSelection, actionsEnabled) {
-                        { if (actionsEnabled) onToggleSelection(item.id) }
+                val multiSelectListState = rememberLazyListState()
+                LazyColumn(
+                    state = multiSelectListState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(top = topPadding, bottom = 96.dp)
+                ) {
+                    item(key = "search_bar") {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        AppTextField(
+                            value = searchQuery,
+                            onValueChange = { if (actionsEnabled) searchQuery = it },
+                            label = stringResource(Res.string.search_hint),
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_dd_search),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = AppGray
+                                )
+                            },
+                            modifier = Modifier.height(50.dp).fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
-                    val hasFreeze = dtcsWithFreeze.contains(item.id.uppercase())
-                    SelectionItemRow(
-                        item = item,
-                        isSelected = isSelected,
-                        onClick = onClick,
-                        hasFreezeFrame = hasFreeze
-                    )
+
+                    items(
+                        items = filteredItems,
+                        key = { it.id }
+                    ) { item ->
+                        val isSelected = selectedIds.contains(item.id)
+                        val onClick = remember(item.id, onToggleSelection, actionsEnabled) {
+                            { if (actionsEnabled) onToggleSelection(item.id) }
+                        }
+                        val hasFreeze = dtcsWithFreeze.contains(item.id.uppercase())
+                        SelectionItemRow(
+                            item = item,
+                            isSelected = isSelected,
+                            onClick = onClick,
+                            hasFreezeFrame = hasFreeze
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf<Color>(Color.Transparent, AppDisabled.copy(alpha = 0.95f), AppDisabled)
+                            )
+                        )
+                        .padding(horizontal = 0.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        AppTealButton(
+                            text = stringResource(Res.string.btn_confirm),
+                            enabled = selectedIds.isNotEmpty() && actionsEnabled,
+                            onClick = { onSelectionConfirmed(selectedIds.toList()) },
+                            modifier = Modifier.fillMaxWidth().height(44.dp)
+                        )
+                        if (selectedIds.isEmpty()) {
+                            Text(
+                                text = stringResource(Res.string.nothing_selected),
+                                style = getAppTypography().caption,
+                                color = AppGray,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
+                    }
                 }
             }
-
-            AppTealButton(
-                text = stringResource(Res.string.btn_confirm),
-                enabled = selectedIds.isNotEmpty() && actionsEnabled,
-                onClick = { onSelectionConfirmed(selectedIds.toList()) },
-                modifier = Modifier.fillMaxWidth().height(44.dp)
-            )
-            if (selectedIds.isEmpty()) {
-                Text(
-                    text = stringResource(Res.string.nothing_selected),
-                    style = getAppTypography().caption,
-                    color = AppGray,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
