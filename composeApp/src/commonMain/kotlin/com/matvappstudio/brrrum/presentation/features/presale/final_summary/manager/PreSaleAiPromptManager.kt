@@ -90,23 +90,23 @@ object PreSaleAiPromptManager {
 
         sb.append("\n[PHASE 2: STATIC OBD & COLD ENGINE TESTS]\n")
         data.multiAnalysis.forEach { (type, res) ->
-            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${res.message.orEmpty()}\n")
+            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${getAnalysisMessage(res)}\n")
             appendRawDataSamples(sb, res.rawData)
         }
         data.dynamicCold.forEach { (type, res) ->
-            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${res.message.orEmpty()}\n")
+            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${getAnalysisMessage(res)}\n")
             appendRawDataSamples(sb, res.rawData)
         }
 
         sb.append("\n[PHASE 3: HOT STATIONARY ENGINE TESTS]\n")
         data.dynamicHotStationary.forEach { (type, res) ->
-            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${res.message.orEmpty()}\n")
+            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${getAnalysisMessage(res)}\n")
             appendRawDataSamples(sb, res.rawData)
         }
 
         sb.append("\n[PHASE 4: DYNAMIC DRIVING TESTS]\n")
         data.dynamicHotMotion.forEach { (type, res) ->
-            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${res.message.orEmpty()}\n")
+            sb.append("Test Key: ${type.name} | Title: ${getAnalysisTitleName(type)} | Status: ${res.status} | Message: ${getAnalysisMessage(res)}\n")
             appendRawDataSamples(sb, res.rawData)
         }
 
@@ -177,6 +177,70 @@ Now generate the complete, authoritative, highly detailed HTML report in $langua
             is StationaryHotAnalysisType -> type.name
             is MotionAnalysisType -> type.name
             else -> type.toString()
+        }
+    }
+
+    private fun getAnalysisMessage(res: AnalysisResultData): String {
+        if (!res.message.isNullOrBlank()) return res.message
+        val arg0 = res.formatArgs.getOrNull(0) ?: ""
+        val arg1 = res.formatArgs.getOrNull(1) ?: ""
+        return when (res.messageKey) {
+            "eval_anti_scam_skipped" -> "Error reset check skipped (PID 0131 not supported)"
+            "eval_anti_scam_reset_now" -> "DTC errors were reset right now! History hidden by seller."
+            "eval_anti_scam_recent_reset" -> "DTC errors were reset recently ($arg0 km ago)."
+            "eval_anti_scam_no_recent_reset" -> "No recent DTC resets recorded ($arg0 km ago)."
+            "eval_battery_excellent" -> "Battery in excellent condition (${arg0}V)."
+            "eval_battery_low" -> "Low battery charge (${arg0}V). Recharge needed."
+            "eval_battery_critical" -> "Critical battery discharge (${arg0}V)! Start failure possible."
+            "eval_battery_timeout" -> "Battery voltage read timeout."
+            "eval_atmospheric_skipped" -> "Pressure check skipped (required PIDs missing)."
+            "eval_atmospheric_aligned" -> "MAP and BARO pressure sensors aligned (diff: $arg0 kPa)."
+            "eval_atmospheric_small_diff" -> "Small pressure sensor discrepancy (diff: $arg0 kPa)."
+            "eval_atmospheric_error" -> "Pressure sensor correlation error! (diff: $arg0 kPa)."
+            "eval_can_stable" -> "CAN bus working stably ($arg0 PIDs responding)."
+            "eval_can_limited" -> "CAN bus responding, limited PIDs supported ($arg0)."
+            "eval_secondary_air_skipped" -> "Secondary air pump check skipped."
+            "eval_secondary_air_inactive" -> "Secondary air pump inactive."
+            "eval_secondary_air_error" -> "Secondary Air system malfunction detected!"
+            "eval_secondary_air_ok" -> "Secondary Air system active and working properly."
+            "eval_throttle_ok" -> "Test completed (no synchronization issues detected)."
+            "eval_throttle_critical" -> "Critical pedal and throttle discrepancy! Max diff: $arg0%."
+            "eval_throttle_moderate" -> "Moderate pedal and throttle discrepancy (Avg: $arg0%)."
+            "eval_throttle_perfect" -> "Ideal pedal and throttle synchronization (Max diff: $arg0%)."
+            "eval_generator_critical" -> "Critical voltage drop under load (${arg0}V)."
+            "eval_generator_significant" -> "Significant voltage drop under load (initial: ${arg0}V, under load: ${arg1}V)."
+            "eval_generator_ok" -> "Generator maintains voltage well under load (${arg0}V)."
+            "eval_idle_ok" -> "Idle analysis completed. RPM readings normal."
+            "eval_idle_critical_high" -> "Critically high idle RPM (avg $arg0 RPM)."
+            "eval_idle_high" -> "High idle RPM for warm engine (avg $arg0 RPM)."
+            "eval_idle_low" -> "Too low idle RPM (avg $arg0 RPM)."
+            "eval_idle_unstable" -> "Unstable idle RPM! Large fluctuations (avg $arg0 RPM, ±$arg1 RPM)."
+            "eval_idle_small_fluctuation" -> "Small idle fluctuations (avg $arg0 RPM, ±$arg1 RPM)."
+            "eval_idle_stable" -> "Idle stable (avg $arg0 RPM, ±$arg1 RPM)."
+            "eval_catalyst_skipped" -> "Catalyst check completed (O2 B1S2 sensor missing/not active)."
+            "eval_catalyst_success" -> "Catalyst efficient (O2S2 signal stable)."
+            "eval_catalyst_warning" -> "Moderate catalyst efficiency reduction."
+            "eval_catalyst_error" -> "Low catalyst efficiency (O2S2 signal unstable)."
+            "eval_knock_skipped" -> "Analysis completed without revving. Knock not tested."
+            "eval_knock_ok" -> "RPM raised. No ignition timing retards detected."
+            "eval_knock_detected" -> "Ignition timing retards detected under load ($arg0°)."
+            "eval_knock_none" -> "No knock detected. Ignition timing normal (avg $arg0°)."
+            "eval_step_load_failed" -> "Test completed: RPMs not held in target range."
+            "eval_step_load_success" -> "Fuel trim under load ideal (correction $arg0%)."
+            "eval_step_load_warning" -> "Moderate fuel trim deviation (correction $arg0%)."
+            "eval_step_load_error" -> "Significant fuel trim deviation ($arg0%)."
+            "eval_dpf_skipped" -> "DPF analysis completed. No critical backpressure detected."
+            "eval_dpf_success" -> "DPF in excellent condition (backpressure $arg0 kPa)."
+            "eval_dpf_warning" -> "Moderate DPF soot accumulation (backpressure $arg0 kPa)."
+            "eval_dpf_error" -> "High DPF backpressure ($arg0 kPa)! Regeneration or cleaning required."
+            "eval_motion_skipped" -> "Motion test skipped: driving conditions not met."
+            "eval_motion_transmission_ok" -> "Transmission operating stably. No slip detected."
+            "eval_motion_boost_ok" -> "Turbo boost pressure normal (max: $arg0 kPa)."
+            "eval_motion_trims_ok" -> "Dynamic fuel trims normal ($arg0%)."
+            "eval_motion_trims_warning" -> "Moderate fuel trim deviation in motion ($arg0%)."
+            "eval_motion_misfire_ok" -> "No ignition misfires detected under load."
+            "eval_motion_success" -> "Motion analysis completed successfully."
+            else -> res.status.name
         }
     }
 

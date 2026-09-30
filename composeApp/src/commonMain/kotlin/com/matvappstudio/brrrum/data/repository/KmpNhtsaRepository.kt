@@ -7,12 +7,16 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class KmpNhtsaRepository : NhtsaRepository {
+
+    private var cachedMakes: List<String>? = null
+    private val cachedModels = mutableMapOf<String, List<String>>()
 
     private val client = HttpClient {
         install(ContentNegotiation) {
@@ -24,13 +28,37 @@ class KmpNhtsaRepository : NhtsaRepository {
     }
 
     override suspend fun getMakes(): List<String> {
-        val response: NhtsaMakesResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetAllMakes?format=json").body()
-        return response.Results.mapNotNull { it.Make_Name }
+        cachedMakes?.let { return it }
+        return try {
+            withTimeoutOrNull(3000L) {
+                val response: NhtsaMakesResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetAllMakes?format=json").body()
+                val list = response.Results.mapNotNull { it.Make_Name }.filter { it.isNotBlank() }
+                if (list.isNotEmpty()) {
+                    cachedMakes = list
+                }
+                list
+            } ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     override suspend fun getModels(make: String): List<String> {
-        val response: NhtsaModelsResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/$make?format=json").body()
-        return response.Results.mapNotNull { it.Model_Name }
+        val trimmed = make.trim()
+        if (trimmed.isBlank()) return emptyList()
+        cachedModels[trimmed.lowercase()]?.let { return it }
+        return try {
+            withTimeoutOrNull(3000L) {
+                val response: NhtsaModelsResponse = client.get("https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/$trimmed?format=json").body()
+                val list = response.Results.mapNotNull { it.Model_Name }.filter { it.isNotBlank() }
+                if (list.isNotEmpty()) {
+                    cachedModels[trimmed.lowercase()] = list
+                }
+                list
+            } ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     override suspend fun decodeVin(vin: String): VinDecodeResult? {

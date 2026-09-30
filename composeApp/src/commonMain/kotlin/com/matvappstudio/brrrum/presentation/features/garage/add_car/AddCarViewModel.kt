@@ -9,6 +9,7 @@ import com.matvappstudio.brrrum.domain.repository.NhtsaRepository
 import com.matvappstudio.brrrum.presentation.Contract
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -161,27 +162,35 @@ class AddCarViewModel(
         _uiState.update { it.copy(selectedCsvFiles = files) }
     }
 
+    private var fetchModelsJob: Job? = null
+
     private fun fetchMakes() {
-        _uiState.update { it.copy(isLoadingMakes = true) }
+        _uiState.update { it.copy(makes = popularMakes, isLoadingMakes = false) }
         viewModelScope.launch {
             try {
-                val apiMakes = nhtsaRepository.getMakes().sorted()
-                val combinedMakes = popularMakes + (apiMakes - popularMakes.toSet())
-                _uiState.update { it.copy(makes = combinedMakes, isLoadingMakes = false) }
+                val apiMakes = nhtsaRepository.getMakes()
+                if (apiMakes.isNotEmpty()) {
+                    val combinedMakes = (popularMakes + (apiMakes - popularMakes.toSet())).sorted()
+                    _uiState.update { it.copy(makes = combinedMakes) }
+                }
             } catch (e: Exception) {
-                _uiState.update { it.copy(makes = popularMakes.sorted(), isLoadingMakes = false) }
+                // Keep popularMakes
             }
         }
     }
 
     private fun fetchModels(make: String) {
+        fetchModelsJob?.cancel()
+        val trimmedMake = make.trim()
+        if (trimmedMake.length < 2) return
+
         _uiState.update { it.copy(isLoadingModels = true) }
-        viewModelScope.launch {
+        fetchModelsJob = viewModelScope.launch {
             try {
-                val models = nhtsaRepository.getModels(make).sorted()
+                val models = nhtsaRepository.getModels(trimmedMake).sorted()
                 _uiState.update { it.copy(models = models, isLoadingModels = false) }
 
-                val brandCsv = _uiState.value.allCsvFiles.find { it.equals("$make.csv", ignoreCase = true) }
+                val brandCsv = _uiState.value.allCsvFiles.find { it.equals("$trimmedMake.csv", ignoreCase = true) }
                 if (brandCsv != null && !_uiState.value.selectedCsvFiles.contains(brandCsv)) {
                     _uiState.update { it.copy(selectedCsvFiles = it.selectedCsvFiles + brandCsv) }
                 }

@@ -147,9 +147,10 @@ class DynamicColdViewModel(
             throttleSyncJob?.cancel()
             viewModelScope.launch {
                 delay(1000)
-                val result = analyzeThrottleSync()
+                val eval = analyzeThrottleSync()
                 val samplesJson = AnalysisResultData.encodeSamples(throttlePidSamples)
-                completeAnalysis(ColdAnalysisType.THROTTLE_SYNC, result.status, result.message, mapOf("samples" to samplesJson))
+                val combinedRawData = eval.rawData + mapOf("samples" to samplesJson)
+                completeAnalysis(ColdAnalysisType.THROTTLE_SYNC, eval.copy(rawData = combinedRawData))
                 startGeneratorStep()
             }
         }
@@ -214,10 +215,9 @@ class DynamicColdViewModel(
         }
     }
 
-    private fun analyzeThrottleSync(): DiagnosticResult {
+    private fun analyzeThrottleSync(): AnalysisResultData {
         val diffs = pedalDataPoints.map { abs(it.first - it.second) }
-        val eval = DiagnosticEvaluators.evaluateThrottleSync(diffs)
-        return DiagnosticResult(eval.status, eval.message, eval.rawData)
+        return DiagnosticEvaluators.evaluateThrottleSync(diffs)
     }
 
     fun startSequence() {
@@ -231,8 +231,8 @@ class DynamicColdViewModel(
             runAnalysis(ColdAnalysisType.SECONDARY_AIR)
             obdReader.setDynamicPids(ColdAnalysisType.SECONDARY_AIR.targetPids)
 
-            val result = analyzeSecondaryAir()
-            completeAnalysis(ColdAnalysisType.SECONDARY_AIR, result.status, result.message, result.rawData)
+            val eval = analyzeSecondaryAir()
+            completeAnalysis(ColdAnalysisType.SECONDARY_AIR, eval)
             delay(1000.milliseconds)
 
             // 2. Throttle Sync
@@ -246,7 +246,7 @@ class DynamicColdViewModel(
         }
     }
 
-    private suspend fun analyzeSecondaryAir(): DiagnosticResult {
+    private suspend fun analyzeSecondaryAir(): AnalysisResultData {
         val status = withTimeoutOrNull(5000.milliseconds) {
             obdReader.data
                 .filter { it is KmpObdReader.ObdData.PidValue && it.pid == "0112" }
@@ -262,8 +262,7 @@ class DynamicColdViewModel(
             }
         }
         val rawData = mapOf("samples" to AnalysisResultData.encodeSamples(samples))
-        val eval = DiagnosticEvaluators.evaluateSecondaryAir(status, rawData)
-        return DiagnosticResult(eval.status, eval.message, eval.rawData)
+        return DiagnosticEvaluators.evaluateSecondaryAir(status, rawData)
     }
 
     private fun startGeneratorStep() {
@@ -312,9 +311,8 @@ class DynamicColdViewModel(
             val rawData = mapOf("samples" to samplesJson)
 
             val eval = DiagnosticEvaluators.evaluateGeneratorLoad(vInitial, vLoaded, rawData)
-            val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
-            completeAnalysis(ColdAnalysisType.GENERATOR_LOAD, result.status, result.message, result.rawData)
+            completeAnalysis(ColdAnalysisType.GENERATOR_LOAD, eval)
             _isAnyRunning.value = false
             _isAllComplete.value = true
             obdReader.setDynamicPids(emptyList())
@@ -327,13 +325,19 @@ class DynamicColdViewModel(
 
     private fun completeAnalysis(
         type: ColdAnalysisType,
+        resultData: AnalysisResultData
+    ) {
+        updateItem(type) { it.copy(status = resultData.status, isExpanded = false, resultMessage = resultData.message) }
+        onAnalysisComplete(type, resultData)
+    }
+
+    private fun completeAnalysis(
+        type: ColdAnalysisType,
         status: AnalysisStatus,
         message: String? = null,
         rawData: Map<String, String> = emptyMap()
     ) {
-        val resultData = AnalysisResultData(status, message, rawData)
-        updateItem(type) { it.copy(status = status, isExpanded = false, resultMessage = message) }
-        onAnalysisComplete(type, resultData)
+        completeAnalysis(type, AnalysisResultData(status, message, rawData))
     }
 
     private fun updateItem(
@@ -344,10 +348,4 @@ class DynamicColdViewModel(
             current.map { if (it.type == type) transform(it) else it }
         }
     }
-
-    private data class DiagnosticResult(
-        val status: AnalysisStatus,
-        val message: String? = null,
-        val rawData: Map<String, String> = emptyMap()
-    )
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,8 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
@@ -74,6 +77,7 @@ import brrrum.composeapp.generated.resources.ic_plus
 import brrrum.composeapp.generated.resources.init_string_label
 import brrrum.composeapp.generated.resources.label_pro_mode
 import brrrum.composeapp.generated.resources.lpg
+import brrrum.composeapp.generated.resources.pro_mode_locked_hint
 import brrrum.composeapp.generated.resources.reset_to_default
 import brrrum.composeapp.generated.resources.save
 import brrrum.composeapp.generated.resources.select_init_string
@@ -105,6 +109,7 @@ import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppYellow
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 import com.matvappstudio.brrrum.utils.KmpBackHandler
+import com.matvappstudio.brrrum.utils.PlatformUtils
 import com.matvappstudio.brrrum.utils.SelectionType
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -241,6 +246,7 @@ fun AddCarContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(scrollState)
             .padding(top = FullToolbarHeight + 16.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -373,22 +379,32 @@ fun AddCarContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        val isBlurSupported = remember { PlatformUtils.isBlurSupported() }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .blur(if (uiState.isProfessionalMode) 0.dp else 10.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-//                    .padding(16.dp)
+                    .then(
+                        if (!uiState.isProfessionalMode) {
+                            if (isBlurSupported) {
+                                Modifier.blur(10.dp).graphicsLayer { alpha = 0.5f }
+                            } else {
+                                Modifier.graphicsLayer { alpha = 0.2f }
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 AppTextField(
                     value = uiState.initString,
                     onValueChange = viewModel::updateInitString,
                     label = stringResource(Res.string.init_string_label),
-//                    height = 80.dp,
                     isHorizontalScroll = true,
                     trailingIcon = {
                         IconButton(onClick = {
@@ -443,9 +459,49 @@ fun AddCarContent(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .background(Color.Transparent)
-                        .clickable(enabled = true, onClick = {})
-                )
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.Black.copy(alpha = if (isBlurSupported) 0.35f else 0.7f))
+                        .clickable { viewModel.updateProfMode(true) }
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(AppOrangeBrush),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_arrow_dropdown),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .graphicsLayer { rotationZ = -90f }
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(Res.string.label_pro_mode),
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(Res.string.pro_mode_locked_hint),
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+                }
             }
         }
 

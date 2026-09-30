@@ -283,6 +283,7 @@
     <string name="label_freeze_frame">freeze frame</string>
     <string name="label_analysis">анализ</string>
     <string name="label_pro_mode">Профессиональный РЕЖИМ</string>
+    <string name="pro_mode_locked_hint">Нажмите, чтобы включить PRO режим для настройки AT-команд и PID-файлов</string>
     <string name="btn_add">Добавить</string>
     <string name="label_via">Через</string>
     <string name="label_active">Активно</string>

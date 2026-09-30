@@ -283,6 +283,7 @@
     <string name="label_freeze_frame">freeze frame</string>
     <string name="label_analysis">analyse</string>
     <string name="label_pro_mode">MODE Professionnel</string>
+    <string name="pro_mode_locked_hint">Appuyez pour activer le mode PRO pour les commandes AT et fichiers PID</string>
     <string name="btn_add">Ajouter</string>
     <string name="label_via">Via</string>
     <string name="label_active">Actif</string>

@@ -140,9 +140,8 @@ class StationaryHotViewModel(
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
         val rawData = mapOf("samples" to samplesJson)
         val eval = DiagnosticEvaluators.evaluateIdleStability(rpmSamples, rawData)
-        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
-        completeAnalysis(type, result.status, result.message, result.rawData)
+        completeAnalysis(type, eval)
     }
 
     private suspend fun runCatalystEfficiencyAnalysis() {
@@ -170,9 +169,8 @@ class StationaryHotViewModel(
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
         val rawData = mapOf("samples" to samplesJson)
         val eval = DiagnosticEvaluators.evaluateCatalystEfficiency(o2Sensor2Values, rawData)
-        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
-        completeAnalysis(type, result.status, result.message, result.rawData)
+        completeAnalysis(type, eval)
     }
 
     private suspend fun runKnockSensorAnalysis() {
@@ -222,9 +220,8 @@ class StationaryHotViewModel(
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
         val rawData = mapOf("samples" to samplesJson)
         val eval = DiagnosticEvaluators.evaluateKnockControl(revsDetected, timingValues, rawData)
-        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
-        completeAnalysis(type, result.status, result.message, result.rawData)
+        completeAnalysis(type, eval)
     }
 
     private suspend fun runStepLoadAnalysis() {
@@ -272,9 +269,8 @@ class StationaryHotViewModel(
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
         val rawData = mapOf("samples" to samplesJson)
         val eval = DiagnosticEvaluators.evaluateStepLoad(secondsLeft, stftSamples, ltftSamples, rawData)
-        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
-        completeAnalysis(type, result.status, result.message, result.rawData)
+        completeAnalysis(type, eval)
     }
 
     private suspend fun runDpfDifferentialAnalysis() {
@@ -347,9 +343,8 @@ class StationaryHotViewModel(
         val samplesJson = AnalysisResultData.encodeSamples(pidSamples)
         val rawData = mapOf("samples" to samplesJson)
         val eval = DiagnosticEvaluators.evaluateDpf(dpfPressures, rawData)
-        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
-        completeAnalysis(type, result.status, result.message, result.rawData)
+        completeAnalysis(type, eval)
     }
 
     fun retryAnalysis(type: StationaryHotAnalysisType) {
@@ -378,13 +373,19 @@ class StationaryHotViewModel(
 
     private fun completeAnalysis(
         type: StationaryHotAnalysisType,
+        resultData: AnalysisResultData
+    ) {
+        updateItem(type) { it.copy(status = resultData.status, isExpanded = false, resultMessage = resultData.message) }
+        onAnalysisComplete(type, resultData)
+    }
+
+    private fun completeAnalysis(
+        type: StationaryHotAnalysisType,
         status: AnalysisStatus,
         message: String? = null,
         rawData: Map<String, String> = emptyMap()
     ) {
-        val resultData = AnalysisResultData(status, message, rawData)
-        updateItem(type) { it.copy(status = status, isExpanded = false, resultMessage = message) }
-        onAnalysisComplete(type, resultData)
+        completeAnalysis(type, AnalysisResultData(status, message, rawData))
     }
 
     private fun updateItem(
@@ -401,10 +402,4 @@ class StationaryHotViewModel(
         activeAnalysisJob?.cancel()
         obdReader.setDynamicPids(emptyList())
     }
-
-    private data class DiagnosticResult(
-        val status: AnalysisStatus,
-        val message: String? = null,
-        val rawData: Map<String, String> = emptyMap()
-    )
 }

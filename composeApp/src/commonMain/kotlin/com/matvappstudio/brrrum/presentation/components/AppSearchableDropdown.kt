@@ -1,15 +1,19 @@
 package com.matvappstudio.brrrum.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -17,14 +21,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun AppSearchableDropdown(
     label: String,
@@ -35,11 +38,12 @@ fun AppSearchableDropdown(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+
     val filteredSuggestions = remember(value, suggestions) {
         if (value.isEmpty()) suggestions else suggestions.filter { it.contains(value, ignoreCase = true) }
     }
 
-    Box(modifier = modifier.clickable { expanded = true }) {
+    Column(modifier = modifier) {
         AppTextField(
             value = value,
             onValueChange = {
@@ -47,37 +51,51 @@ fun AppSearchableDropdown(
                 expanded = true
             },
             label = label,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focusState ->
+                    if (focusState.isFocused && value.isNotEmpty()) {
+                        expanded = true
+                    }
+                }
         )
 
-        if (expanded && filteredSuggestions.isNotEmpty()) {
-            Popup(
-                onDismissRequest = { expanded = false },
-                properties = PopupProperties(focusable = false)
+        AnimatedVisibility(
+            visible = expanded && filteredSuggestions.isNotEmpty(),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .heightIn(max = 180.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFF2C3735),
+                elevation = 6.dp
             ) {
-                Surface(
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth(0.9f)
-                        .padding(top = 60.dp)
-                        .heightIn(max = 250.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFF2C3735),
-                    elevation = 8.dp
+                        .fillMaxWidth()
+                        .heightIn(max = 180.dp)
+                        .verticalScroll(rememberScrollState())
                 ) {
-                    LazyColumn {
-                        items(filteredSuggestions) { suggestion ->
-                            DropdownMenuItem(
-                                onClick = {
+                    filteredSuggestions.forEach { suggestion ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
                                     onItemSelected(suggestion)
                                     expanded = false
                                 }
-                            ) {
-                                Text(
-                                    text = suggestion,
-                                    color = Color.White,
-                                    style = getAppTypography().body1
-                                )
-                            }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = suggestion,
+                                color = Color.White,
+                                style = getAppTypography().body1
+                            )
                         }
                     }
                 }

@@ -216,7 +216,7 @@ fun CarProfileSection(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(top = 4.dp)
         ) {
-            val carName = selectedCar?.name ?: stringResource(Res.string.car_label_default)
+            val carName = selectedCar?.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.car_label_default)
             Text(
                 text = stringResource(Res.string.home_car_profile_titile, carName),
                 color = AppWhite,

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -90,8 +91,7 @@ import com.matvappstudio.brrrum.presentation.features.presale.start_engine.Start
 import com.matvappstudio.brrrum.presentation.features.presale.start_engine.StartEngineViewModel
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeScreen
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeViewModel
-import androidx.compose.ui.graphics.Brush
-import com.matvappstudio.brrrum.presentation.theme.AppBackground
+import com.matvappstudio.brrrum.presentation.theme.AppBackgroundTop
 import com.matvappstudio.brrrum.presentation.theme.AppGreen
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
@@ -322,8 +322,34 @@ fun PreSaleScreen(
                     }
                 }
 
-                // 2. Header Layer
-                Column(modifier = Modifier.fillMaxWidth()) {
+                // 2. Header Layer (Unified blur / background for Toolbar + ProgressBar)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (PlatformUtils.isBlurSupported()) {
+                                Modifier.hazeBlur(
+                                    input = HazeInput.Sources(
+                                        state = hazeState,
+                                        selection = HazeSourceSelection.All
+                                    ),
+                                    style = HazeBlurStyle { blurRadius(12.dp) }
+                                )
+                            } else {
+                                Modifier.background(
+                                    brush = Brush.verticalGradient(
+                                        listOf(
+                                            AppBackgroundTop,AppBackgroundTop,AppBackgroundTop,
+                                            AppBackgroundTop.copy(alpha = 0.95f),
+                                            AppBackgroundTop.copy(alpha = 0.5f),
+                                            AppBackgroundTop.copy(alpha = 0.25f),
+                                            AppBackgroundTop.copy(alpha = 0.15f),
+                                            )
+                                    )
+                                )
+                            }
+                        )
+                ) {
                     AppToolbar(
                         title = stringResource(currentStep.phase.titleRes),
                         onNavigationClick = {
@@ -355,33 +381,12 @@ fun PreSaleScreen(
                                 onExit()
                             }
                         },
-                        hazeState = hazeState
+                        hazeState = null
                     )
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(
-                                if (PlatformUtils.isBlurSupported()) {
-                                    Modifier.hazeBlur(
-                                        input = HazeInput.Sources(
-                                            state = hazeState,
-                                            selection = HazeSourceSelection.All
-                                        ),
-                                        style = HazeBlurStyle { blurRadius(15.dp) }
-                                    )
-                                } else {
-                                    Modifier.background(
-                                        brush = Brush.verticalGradient(
-                                            listOf(
-                                                AppBackground,
-                                                AppBackground.copy(alpha = 0.95f),
-                                                Color.Transparent
-                                            )
-                                        )
-                                    )
-                                }
-                            )
                             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 4.dp)
                     ) {
                         PreSalePhaseProgressBar(

@@ -168,8 +168,8 @@ fun ChatMessageItem(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(CircleShape)
+                    .border(BorderStroke(2.dp, nodeBorderColor.copy(alpha = 0.5f)), CircleShape)
                     .background(nodeFillColor.copy(alpha = 0.7f))
-                    .border(BorderStroke(2.dp, nodeBorderColor.copy(alpha = 0.7f)), CircleShape)
             )
         }
 

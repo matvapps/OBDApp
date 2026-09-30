@@ -11,7 +11,7 @@
     <string name="add_car">Add car profile</string>
     <string name="fuel_type">Fuel Type</string>
     <string name="electric_fuel">Electric</string>
-    <string name="hint_engine_capacity">Engine capacity (L)</string>
+    <string name="hint_engine_capacity">Vol. (L)</string>
     <string name="hint_power">Power (kW)</string>
     <string name="hint_engine_capacity_power">Engine capacity / Power</string>
     <string name="hint_vin">VIN (Optional)</string>
@@ -309,6 +309,7 @@
     <string name="label_freeze_frame">freeze frame</string>
     <string name="label_analysis">analysis</string>
     <string name="label_pro_mode">Professional MODE</string>
+    <string name="pro_mode_locked_hint">Tap to enable PRO mode for custom init strings and PID sets</string>
     <string name="btn_add">Add</string>
     <string name="label_via">Via</string>
     <string name="label_active">Active</string>
@@ -590,7 +591,7 @@
     <string name="presale_manual_vin_verification">Manual VIN Verification</string>
     <string name="presale_obd_vin_match_verification">OBD ECU VIN Match Verification</string>
     <string name="vin_mismatch_title">VIN mismatch</string>
-    <string name="vin_mismatch_subtitle">The vehicle\'s VIN code does not match the one you entered. This may indicate a typo or that the donor part with this VIN does not belong to this car!</string>
+    <string name="vin_mismatch_subtitle">The vehicle's VIN code does not match the one you entered. This may indicate a typo or that the donor part with this VIN does not belong to this car!</string>
     <string name="vin_correct_overlay">VIN is correct</string>
     <string name="btn_scan_again">Scan again</string>
     <string name="manual_vin_error_btn">Data is incorrect</string>

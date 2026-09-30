@@ -198,20 +198,19 @@ class MotionAnalysisViewModel(
             secondsLeft = secondsLeft,
             rawData = rawData
         )
-        val result = DiagnosticResult(eval.status, eval.message, eval.rawData)
 
-        audioNotifier.speakAnalysisComplete(getString(type.titleRes), result.status == AnalysisStatus.COMPLETED_SUCCESS)
-        completeAnalysis(type, result.status, result.message, result.rawData)
+        audioNotifier.speakAnalysisComplete(getString(type.titleRes), eval.status == AnalysisStatus.COMPLETED_SUCCESS)
+        completeAnalysis(type, eval)
     }
 
     fun skipAnalysis(type: MotionAnalysisType) {
         audioNotifier.speakActionPrompt("Тест пропущено")
         viewModelScope.launch {
-            val result = DiagnosticResult(
+            val resultData = AnalysisResultData(
                 AnalysisStatus.COMPLETED_SUCCESS,
                 getString(Res.string.presale_test_skipped_user)
             )
-            completeAnalysis(type, result.status, result.message, result.rawData)
+            completeAnalysis(type, resultData)
         }
     }
 
@@ -221,13 +220,19 @@ class MotionAnalysisViewModel(
 
     private fun completeAnalysis(
         type: MotionAnalysisType,
+        resultData: AnalysisResultData
+    ) {
+        updateItem(type) { it.copy(status = resultData.status, isExpanded = false, resultMessage = resultData.message) }
+        onAnalysisComplete(type, resultData)
+    }
+
+    private fun completeAnalysis(
+        type: MotionAnalysisType,
         status: AnalysisStatus,
         message: String? = null,
         rawData: Map<String, String> = emptyMap()
     ) {
-        val resultData = AnalysisResultData(status, message, rawData)
-        updateItem(type) { it.copy(status = status, isExpanded = false, resultMessage = message) }
-        onAnalysisComplete(type, resultData)
+        completeAnalysis(type, AnalysisResultData(status, message, rawData))
     }
 
     private fun updateItem(
@@ -245,10 +250,4 @@ class MotionAnalysisViewModel(
         currentTestJob?.cancel()
         obdReader.setDynamicPids(emptyList())
     }
-
-    private data class DiagnosticResult(
-        val status: AnalysisStatus,
-        val message: String? = null,
-        val rawData: Map<String, String> = emptyMap()
-    )
 }
