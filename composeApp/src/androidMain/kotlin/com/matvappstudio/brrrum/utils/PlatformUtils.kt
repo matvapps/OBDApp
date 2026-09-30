@@ -1,5 +1,7 @@
 package com.matvappstudio.brrrum.utils
 
+import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import java.util.Locale
@@ -34,5 +36,10 @@ actual object PlatformUtils {
 
     actual fun openEmailClient(recipient: String, subject: String, body: String) {
         onOpenEmail?.invoke(recipient, subject, body)
+    }
+
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
+    actual fun isBlurSupported(): Boolean {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     }
 }

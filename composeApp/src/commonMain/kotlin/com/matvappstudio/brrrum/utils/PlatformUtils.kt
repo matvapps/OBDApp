@@ -8,6 +8,8 @@ expect object PlatformUtils {
     fun getSystemLanguage(): String
 
     fun openEmailClient(recipient: String, subject: String = "", body: String = "")
+
+    fun isBlurSupported(): Boolean
 }
 
 enum class ScreenOrientation {

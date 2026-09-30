@@ -29,4 +29,6 @@ actual object PlatformUtils {
     actual fun openEmailClient(recipient: String, subject: String, body: String) {
         // iOS implementation for later
     }
+
+    actual fun isBlurSupported(): Boolean = true
 }

@@ -1,5 +1,6 @@
 package com.matvappstudio.brrrum.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,6 +19,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -28,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ic_btn_back
 import com.matvappstudio.brrrum.presentation.Contract
+import com.matvappstudio.brrrum.presentation.theme.AppBackgroundTop
+import com.matvappstudio.brrrum.utils.PlatformUtils
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
@@ -66,21 +70,37 @@ fun AppToolbar(
             .height(FullToolbarHeight)
     ) {
 
-        // Фоновий шар з блюром
+        // Фоновий шар (блюр або градієнт якщо блюр не підтримується)
         if (hazeState != null && !isPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeBlur(
-                        input = HazeInput.Sources(
-                            state = hazeState,
-                            selection = HazeSourceSelection.All
-                        ),
-                        style = HazeBlurStyle {
-                            blurRadius(8.dp)
-                        }
-                    )
-            )
+            if (PlatformUtils.isBlurSupported()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .hazeBlur(
+                            input = HazeInput.Sources(
+                                state = hazeState,
+                                selection = HazeSourceSelection.All
+                            ),
+                            style = HazeBlurStyle {
+                                blurRadius(8.dp)
+                            }
+                        )
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    AppBackgroundTop,
+                                    AppBackgroundTop.copy(alpha = 0.95f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
         }
 
         // Шар з контентом (зміщений під статус-бар)

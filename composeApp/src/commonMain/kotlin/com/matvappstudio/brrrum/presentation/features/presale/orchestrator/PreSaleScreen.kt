@@ -90,6 +90,8 @@ import com.matvappstudio.brrrum.presentation.features.presale.start_engine.Start
 import com.matvappstudio.brrrum.presentation.features.presale.start_engine.StartEngineViewModel
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeScreen
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeViewModel
+import androidx.compose.ui.graphics.Brush
+import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppGreen
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
@@ -359,12 +361,26 @@ fun PreSaleScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .hazeBlur(
-                                input = HazeInput.Sources(
-                                    state = hazeState,
-                                    selection = HazeSourceSelection.All
-                                ),
-                                style = HazeBlurStyle { blurRadius(15.dp) }
+                            .then(
+                                if (PlatformUtils.isBlurSupported()) {
+                                    Modifier.hazeBlur(
+                                        input = HazeInput.Sources(
+                                            state = hazeState,
+                                            selection = HazeSourceSelection.All
+                                        ),
+                                        style = HazeBlurStyle { blurRadius(15.dp) }
+                                    )
+                                } else {
+                                    Modifier.background(
+                                        brush = Brush.verticalGradient(
+                                            listOf(
+                                                AppBackground,
+                                                AppBackground.copy(alpha = 0.95f),
+                                                Color.Transparent
+                                            )
+                                        )
+                                    )
+                                }
                             )
                             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 4.dp)
                     ) {

@@ -19,6 +19,7 @@ val AppPurple = Color(0xFFBA8FFF)
 val AppYellow = Color(0xFFFFEB3B)
 val AppBlue = Color(0xFF2196F3)
 val AppBackground = Color(0xFF121212)
+val AppBackgroundTop = Color(0xFF161D1C)
 val AppCardBg = Color(0xff1d2724)
 
 val BlurBg = Color(0x400C0C0C)
