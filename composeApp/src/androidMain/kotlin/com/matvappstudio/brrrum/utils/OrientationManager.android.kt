@@ -11,23 +11,35 @@ import com.matvappstudio.brrrum.presentation.features.presale.models.RequiredOri
 
 @Composable
 actual fun rememberDeviceOrientation(): State<RequiredOrientation> {
+    val state = rememberDeviceOrientationState()
+    val requiredState = remember(state.value) {
+        mutableStateOf(
+            if (state.value == DeviceOrientationState.PORTRAIT) RequiredOrientation.PORTRAIT
+            else RequiredOrientation.LANDSCAPE
+        )
+    }
+    requiredState.value = if (state.value == DeviceOrientationState.PORTRAIT) RequiredOrientation.PORTRAIT else RequiredOrientation.LANDSCAPE
+    return requiredState
+}
+
+@Composable
+actual fun rememberDeviceOrientationState(): State<DeviceOrientationState> {
     val context = LocalContext.current
-    val orientationState = remember { mutableStateOf(RequiredOrientation.PORTRAIT) }
+    val orientationState = remember { mutableStateOf(DeviceOrientationState.PORTRAIT) }
 
     DisposableEffect(context) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
                 if (orientation == ORIENTATION_UNKNOWN) return
                 
-                // Detect landscape (left or right) and portrait
-                val newOrientation = when (orientation) {
-                    in 45..135 -> RequiredOrientation.LANDSCAPE // Landscape Right
-                    in 225..315 -> RequiredOrientation.LANDSCAPE // Landscape Left
-                    else -> RequiredOrientation.PORTRAIT
+                val newState = when (orientation) {
+                    in 45..135 -> DeviceOrientationState.LANDSCAPE_RIGHT
+                    in 225..315 -> DeviceOrientationState.LANDSCAPE_LEFT
+                    else -> DeviceOrientationState.PORTRAIT
                 }
                 
-                if (orientationState.value != newOrientation) {
-                    orientationState.value = newOrientation
+                if (orientationState.value != newState) {
+                    orientationState.value = newState
                 }
             }
         }

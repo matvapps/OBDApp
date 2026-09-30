@@ -8,6 +8,10 @@ import com.matvappstudio.brrrum.presentation.features.presale.models.RequiredOri
 
 @Composable
 actual fun rememberDeviceOrientation(): State<RequiredOrientation> {
-    // Basic implementation for iOS, can be improved with UIDevice orientation if needed
     return remember { mutableStateOf(RequiredOrientation.PORTRAIT) }
+}
+
+@Composable
+actual fun rememberDeviceOrientationState(): State<DeviceOrientationState> {
+    return remember { mutableStateOf(DeviceOrientationState.PORTRAIT) }
 }
