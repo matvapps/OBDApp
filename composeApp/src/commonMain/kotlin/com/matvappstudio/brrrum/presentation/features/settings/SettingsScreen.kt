@@ -321,18 +321,18 @@ fun SettingsScreenContent(
                     showNextIcon = true,
                     onClick = onPidSetsClick
                 )
-                SettingsRow(
-                    iconRes = Res.drawable.ic_units,
-                    title = "Pre-Sale Діагностика",
-                    showNextIcon = true,
-                    onClick = {
-                        if (prefs.hasPresaleSession) {
-                            showPresaleChoiceDialog = true
-                        } else {
-                            onPreSalePhoto()
-                        }
-                    }
-                )
+//                SettingsRow(
+//                    iconRes = Res.drawable.ic_units,
+//                    title = "Pre-Sale Діагностика",
+//                    showNextIcon = true,
+//                    onClick = {
+//                        if (prefs.hasPresaleSession) {
+//                            showPresaleChoiceDialog = true
+//                        } else {
+//                            onPreSalePhoto()
+//                        }
+//                    }
+//                )
 //                SettingsRow(
 //                    iconRes = Res.drawable.ic_dd_diagnostics,
 //                    title = stringResource(Res.string.settings_self_tests),
