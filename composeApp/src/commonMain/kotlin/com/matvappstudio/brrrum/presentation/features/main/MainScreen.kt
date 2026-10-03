@@ -49,6 +49,7 @@ import brrrum.composeapp.generated.resources.btn_save
 import brrrum.composeapp.generated.resources.dialog_title_vin_detected
 import brrrum.composeapp.generated.resources.ic_adapter_connected
 import brrrum.composeapp.generated.resources.ic_adapter_disconnected
+import brrrum.composeapp.generated.resources.ic_profile
 import brrrum.composeapp.generated.resources.ic_btn_delete
 import brrrum.composeapp.generated.resources.ic_plus
 import brrrum.composeapp.generated.resources.self_tests_device_title
@@ -264,7 +265,8 @@ fun MainScreen(
 
     BaseScreen(
         title = isConnected ?: "",
-        onBackClick = null,
+        onBackClick = { navController.navigate(Screen.Profile.route) },
+        navigationIcon = painterResource(Res.drawable.ic_profile),
         useTopPadding = false,
         actions = {
             ActionIconButton(

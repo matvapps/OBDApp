@@ -716,4 +716,10 @@
     <string name="all_sensors">All sensors</string>
     <string name="any_sensors">Any sensors</string>
     <string name="dtc_errors">DTC errors</string>
+
+    <string name="token_cost_badge">%1$d 🪙</string>
+    <string name="tokens_not_enough">Not enough tokens (required %d)</string>
+    <string name="tokens_purchase_info_title">Tokens purchase info</string>
+    <string name="tokens_purchase_info_subtitle">Tokens will be deducted only after the analysis is successfully completed, ensuring you are guaranteed to get the result. If the analysis is canceled or interrupted in the process, tokens will not be deducted.</string>
+    <string name="dont_show_again">Don't show again</string>
 </resources>

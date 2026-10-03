@@ -71,6 +71,7 @@ import brrrum.composeapp.generated.resources.ic_zaglush
 import brrrum.composeapp.generated.resources.label_click_to_see_freezeframe
 import brrrum.composeapp.generated.resources.label_no_errors_found
 import brrrum.composeapp.generated.resources.title_faults
+import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.obd.models.Fault
 import com.matvappstudio.brrrum.obd.models.FaultStatus
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
@@ -83,6 +84,7 @@ import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.components.SelectionDialog
 import com.matvappstudio.brrrum.presentation.components.SelectionItem
+import com.matvappstudio.brrrum.presentation.components.TokenBadgeButton
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.FaultActionDialog
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.hasStoredDescription
 import com.matvappstudio.brrrum.presentation.theme.AppBackground
@@ -330,23 +332,24 @@ fun FaultListContent(
                                 stringResource(Res.string.btn_unselect_all)
                             else stringResource(Res.string.btn_select_all),
                             onClick = onSelectAllClick,
-                            modifier = Modifier.weight(3f)
+                            modifier = Modifier.weight(3f).padding(top = 8.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        AppOrangeButton(
+                        TokenBadgeButton(
                             text = stringResource(Res.string.btn_ai_analyze),
+                            tokenCost = AnalysisWorkflow.DTC.tokenCost,
                             onClick = onAnalyzeAiClick,
                             modifier = Modifier.weight(2f),
                             enabled = selectedFaults.isNotEmpty()
                         )
                     }
                 } else {
-                    Row(modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         AppOrangeButton(
                             text = stringResource(Res.string.btn_clear_faults),
                             onClick = onClearClick,
                             modifier = Modifier.weight(1f),
-                            enabled = !isLoading
+                            enabled = !isLoading && faults.isNotEmpty()
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         AppTealButton(

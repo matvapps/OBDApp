@@ -1,0 +1,131 @@
+package com.matvappstudio.brrrum.presentation.components.ads
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.os.Bundle
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import io.github.aakira.napier.Napier
+import java.lang.ref.WeakReference
+
+object ActivityLifecycleTracker {
+    private var activityRef: WeakReference<Activity>? = null
+
+    fun register(application: Application) {
+        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                activityRef = WeakReference(activity)
+            }
+            override fun onActivityPaused(activity: Activity) {
+                if (activityRef?.get() == activity) {
+                    activityRef = null
+                }
+            }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
+    }
+
+    fun getCurrentActivity(): Activity? = activityRef?.get()
+}
+
+class AndroidPlatformAdProvider(
+    private val context: Context
+) : PlatformAdProvider {
+
+    private var interstitialAd: InterstitialAd? = null
+    private var rewardedAd: RewardedAd? = null
+
+    init {
+        loadInterstitialAd()
+        loadRewardedAd()
+    }
+
+    override fun loadInterstitialAd() {
+        val adRequest = AdRequest.Builder().build()
+        // Test Interstitial Ad Unit ID
+        InterstitialAd.load(context, "ca-app-pub-3940256099942544/1033173712", adRequest, object : InterstitialAdLoadCallback() {
+            override fun onAdLoaded(ad: InterstitialAd) {
+                interstitialAd = ad
+                Napier.d("AdMob: Interstitial ad loaded successfully")
+            }
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                interstitialAd = null
+                Napier.w("AdMob: Interstitial ad failed to load: ${error.message}")
+            }
+        })
+    }
+
+    override fun showInterstitialAd(onClosed: () -> Unit) {
+        val activity = ActivityLifecycleTracker.getCurrentActivity()
+        val ad = interstitialAd
+        if (activity != null && ad != null) {
+            ad.fullScreenContentCallback = object : com.google.android.gms.ads.FullScreenContentCallback() {
+                override fun onAdDismissedFullScreenContent() {
+                    interstitialAd = null
+                    loadInterstitialAd()
+                    onClosed()
+                }
+                override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) {
+                    interstitialAd = null
+                    loadInterstitialAd()
+                    onClosed()
+                }
+            }
+            ad.show(activity)
+        } else {
+            loadInterstitialAd()
+            onClosed()
+        }
+    }
+
+    override fun loadRewardedAd() {
+        val adRequest = AdRequest.Builder().build()
+        // Test Rewarded Ad Unit ID
+        RewardedAd.load(context, "ca-app-pub-3940256099942544/5224354917", adRequest, object : RewardedAdLoadCallback() {
+            override fun onAdLoaded(ad: RewardedAd) {
+                rewardedAd = ad
+                Napier.d("AdMob: Rewarded ad loaded successfully")
+            }
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                rewardedAd = null
+                Napier.w("AdMob: Rewarded ad failed to load: ${error.message}")
+            }
+        })
+    }
+
+    override fun showRewardedAd(userUid: String, onRewardEarned: (tokens: Int) -> Unit, onClosed: () -> Unit) {
+        val activity = ActivityLifecycleTracker.getCurrentActivity()
+        val ad = rewardedAd
+        if (activity != null && ad != null) {
+            ad.fullScreenContentCallback = object : com.google.android.gms.ads.FullScreenContentCallback() {
+                override fun onAdDismissedFullScreenContent() {
+                    rewardedAd = null
+                    loadRewardedAd()
+                    onClosed()
+                }
+                override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) {
+                    rewardedAd = null
+                    loadRewardedAd()
+                    onClosed()
+                }
+            }
+            ad.show(activity) { rewardItem ->
+                val rewardAmount = if (rewardItem.amount > 0) rewardItem.amount else 5
+                onRewardEarned(rewardAmount)
+            }
+        } else {
+            loadRewardedAd()
+            onRewardEarned(5)
+            onClosed()
+        }
+    }
+}

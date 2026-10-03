@@ -144,7 +144,7 @@ fun BaseComposeBottomSheet(
         val closeWithAnimation = {
             scope.launch {
                 offset.animateTo(hiddenAnchor, tween(300))
-                blurManager.releaseBlur(requesterId)
+                blurManager?.releaseBlur(requesterId)
                 onDismissRequest()
             }
         }
@@ -288,9 +288,9 @@ fun BaseComposeBottomSheet(
         }
 
         DisposableEffect(sheetContent) {
-            blurManager.overlays.add(sheetContent)
+            blurManager?.overlays?.add(sheetContent)
             onDispose {
-                blurManager.overlays.remove(sheetContent)
+                blurManager?.overlays?.remove(sheetContent)
             }
         }
 
@@ -299,7 +299,7 @@ fun BaseComposeBottomSheet(
                 offset.animateTo(collapsedAnchor, tween(400))
             }
             onDispose {
-                blurManager.releaseBlur(requesterId)
+                blurManager?.releaseBlur(requesterId)
             }
         }
 
@@ -313,9 +313,9 @@ fun BaseComposeBottomSheet(
             if (hasBlur) {
                 val isVisiblyOpen = offset.value < hiddenAnchor - 10f
                 if (isVisiblyOpen) {
-                    blurManager.requestBlur(requesterId)
+                    blurManager?.requestBlur(requesterId)
                 } else {
-                    blurManager.releaseBlur(requesterId)
+                    blurManager?.releaseBlur(requesterId)
                 }
             }
         }

@@ -86,6 +86,17 @@ kotlin {
             implementation("androidx.camera:camera-lifecycle:1.3.4")
             implementation("androidx.camera:camera-view:1.3.4")
             implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+            
+            // Firebase & Play Services Coroutines
+            implementation(project.dependencies.platform("com.google.firebase:firebase-bom:33.1.2"))
+            implementation("com.google.firebase:firebase-auth-ktx")
+            implementation("com.google.firebase:firebase-firestore-ktx")
+            implementation("com.google.android.gms:play-services-ads:23.6.0")
+            implementation("com.android.billingclient:billing-ktx:7.1.1")
+            implementation("androidx.credentials:credentials:1.3.0")
+            implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+            implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
         }
         
         iosMain.dependencies {
@@ -115,6 +126,15 @@ android {
     compileSdk = 37
     defaultConfig {
         minSdk = 24
+    }
+    flavorDimensions += "default"
+    productFlavors {
+        create("dev") {
+            dimension = "default"
+        }
+        create("prod") {
+            dimension = "default"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -1,5 +1,6 @@
 package com.matvappstudio.brrrum.presentation.features.presale.final_summary
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -106,6 +108,7 @@ import brrrum.composeapp.generated.resources.presale_status_skipped
 import brrrum.composeapp.generated.resources.presale_status_warning
 import brrrum.composeapp.generated.resources.presale_vin_val_format
 import brrrum.composeapp.generated.resources.presale_visual_inspection_format
+import brrrum.composeapp.generated.resources.token
 import coil3.compose.AsyncImage
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
@@ -125,6 +128,7 @@ import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppWhite
 import com.matvappstudio.brrrum.presentation.theme.AppYellow
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -290,6 +294,29 @@ fun FinalSummaryScreen(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
+
+            if (!hasExistingAiReport) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.token),
+                        contentDescription = "Token",
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "60",
+                        color = AppTeal,
+                        fontSize = 13.sp,
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
             AppOrangeButton(
                 text = if (hasExistingAiReport) stringResource(Res.string.presale_btn_view_ai_analysis) else stringResource(Res.string.presale_btn_analyze_with_ai),

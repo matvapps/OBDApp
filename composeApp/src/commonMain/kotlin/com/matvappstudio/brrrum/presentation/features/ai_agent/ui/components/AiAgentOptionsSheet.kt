@@ -1,8 +1,10 @@
 package com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +84,7 @@ import brrrum.composeapp.generated.resources.presale_new_analysis
 import brrrum.composeapp.generated.resources.presale_saved_diagnosis_subtitle
 import brrrum.composeapp.generated.resources.presale_saved_diagnosis_title
 import brrrum.composeapp.generated.resources.search_hint
+import brrrum.composeapp.generated.resources.token
 import brrrum.composeapp.generated.resources.waiting_status
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
@@ -94,6 +99,7 @@ import com.matvappstudio.brrrum.domain.model.ChatStepId.DTC_SELECTION
 import com.matvappstudio.brrrum.domain.model.ChatStepId.INPUT_DATA_SELECTION
 import com.matvappstudio.brrrum.domain.model.ChatStepId.LIST_ANALYSIS
 import com.matvappstudio.brrrum.domain.model.ChatUiType
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
@@ -318,7 +324,12 @@ fun AiAgentOptionsSheet(
                 .fillMaxWidth()
                 .background(
                     brush = Brush.verticalGradient(
-                        listOf(AppDisabled, AppDisabled, AppDisabled.copy(alpha = 0.92f), Color.Transparent)
+                        listOf(
+                            AppDisabled,
+                            AppDisabled,
+                            AppDisabled.copy(alpha = 0.92f),
+                            Color.Transparent
+                        )
                     )
                 )
                 .clickable(
@@ -352,6 +363,7 @@ fun AiAgentOptionsSheet(
                         if (showAnalysisList) stringResource(Res.string.ai_agent_select_action)
                         else stringResource(Res.string.ai_agent_whats_next)
                     }
+
                     currentStep.messageRes != null -> stringResource(currentStep.messageRes)
                     currentStep.message.isNotBlank() -> currentStep.message
                     else -> when (currentStep.id) {
@@ -374,7 +386,8 @@ fun AiAgentOptionsSheet(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                val isStartingSelectionScreen = currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList
+                val isStartingSelectionScreen =
+                    currentStep?.id == ChatStepId.LIST_ANALYSIS && !isHistoryMode && !showAnalysisList
 
                 if (!isConnected && isStartingSelectionScreen) {
                     Box(
@@ -433,19 +446,28 @@ fun AnalysisCardItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val alpha = if (enabled) 1f else 0.35f
+    val monetizationRepository: MonetizationRepository = koinInject()
+    val profile by monetizationRepository.userProfile.collectAsState()
+    val preSaleTitle = stringResource(Res.string.pre_sale_analysis)
+    val isPreSale = title == preSaleTitle
+    val canAfford = if (isPreSale) profile.tokenBalance >= 60 else true
+    val isItemEnabled = enabled && canAfford
+    val badgeColor = if (canAfford) AppTeal else AppRed
+
+    val alpha = if (isItemEnabled) 1f else 0.35f
+
     Box(
         modifier = modifier
             .graphicsLayer { this.alpha = alpha }
             .clip(RoundedCornerShape(12.dp))
             .background(color.copy(alpha = 0.3f))
-            .border(1.dp, color, RoundedCornerShape(12.dp))
-            .clickable(enabled = actionsEnabled) {
-                if (enabled) {
+            .border(1.dp, if (isPreSale) badgeColor.copy(alpha = 0.7f) else color, RoundedCornerShape(12.dp))
+            .clickable(enabled = actionsEnabled && isItemEnabled) {
+                if (isItemEnabled) {
                     onClick()
                 }
             }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(start = 12.dp, end = 1.dp, top = 2.dp, bottom = 2.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Row(
@@ -457,19 +479,48 @@ fun AnalysisCardItem(
                 painter = painterResource(icon),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(28.dp)
             )
             Text(
                 text = title,
                 style = getAppTypography().caption.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
+                    fontSize = 12.sp
                 ),
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        if (isPreSale) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .align(Alignment.TopEnd)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(badgeColor.copy(alpha = 0.2f))
+                    .border(1.dp, badgeColor.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Image(
+                    painter = painterResource(Res.drawable.token),
+                    contentDescription = "Token",
+                    modifier = Modifier.size(12.dp)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = "60-100", // TODO: replace with real cost
+                    style = getAppTypography().caption.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
+                    ),
+                    color = badgeColor
+                )
+            }
         }
     }
 }
@@ -487,8 +538,15 @@ fun AnalysisWorkflowCard(
     val dtcErrorsText = stringResource(Res.string.dtc_errors)
     val anySensorsText = stringResource(Res.string.any_sensors)
     val pidsRepo: PidsRepository = koinInject()
+    val monetizationRepository: MonetizationRepository = koinInject()
+    val profile by monetizationRepository.userProfile.collectAsState()
 
     val titleText = option.textRes?.let { stringResource(it) } ?: option.text
+    val tokenCost = workflow?.tokenCost ?: 25
+    val minCost = if (workflow == AnalysisWorkflow.PRE_SALE) 60 else tokenCost
+    val canAfford = profile.tokenBalance >= minCost
+    val isCardEnabled = enabled && canAfford
+    val badgeColor = if (canAfford) AppTeal else AppRed
 
     val pidsTextState = produceState(initialValue = "", key1 = workflow) {
         if (workflow != null) {
@@ -505,7 +563,7 @@ fun AnalysisWorkflowCard(
         }
     }
 
-    val alpha = if (enabled) 1f else 0.4f
+    val alpha = if (isCardEnabled) 1f else 0.4f
     val shape = RoundedCornerShape(12.dp)
 
     Box(
@@ -515,24 +573,62 @@ fun AnalysisWorkflowCard(
             .clip(shape)
             .graphicsLayer { this.alpha = alpha }
             .background(AppCardBg.copy(alpha = 0.8f))
-            .border(2.dp, AppTeal.copy(alpha = 0.5f), shape)
-            .clickable(enabled = enabled) { onClick() }
+            .border(2.dp, badgeColor.copy(alpha = 0.5f), shape)
+            .pointerInput(isCardEnabled) {
+                if (isCardEnabled) {
+                    detectTapGestures(onTap = { onClick() })
+                }
+            }
             .padding(10.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = titleText,
-                style = typography.body2.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                ),
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = titleText,
+                    style = typography.body2.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    ),
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                // Token Cost Badge
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(badgeColor.copy(alpha = 0.15f))
+                        .border(1.dp, badgeColor.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.token),
+                        contentDescription = "Token",
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (workflow == AnalysisWorkflow.PRE_SALE) "60-100" else "$tokenCost",
+                        style = typography.caption.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        ),
+                        color = badgeColor
+                    )
+                }
+            }
 
             val pidsText = pidsTextState.value
             if (pidsText.isNotBlank()) {
@@ -543,7 +639,7 @@ fun AnalysisWorkflowCard(
                         fontWeight = FontWeight.Normal
                     ),
                     color = Color.White.copy(alpha = 0.5f),
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -607,7 +703,8 @@ fun ColumnScope.OptionsContent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             for (option in rowOptions) {
-                                val onClick = remember(option, onOptionClick) { { onOptionClick(option) } }
+                                val onClick =
+                                    remember(option, onOptionClick) { { onOptionClick(option) } }
                                 Box(modifier = Modifier.weight(1f)) {
                                     AnalysisWorkflowCard(
                                         option = option,
@@ -638,7 +735,8 @@ fun ColumnScope.OptionsContent(
                         val text = when {
                             option.textRes != null -> stringResource(option.textRes)
                             option.text.isNotBlank() -> option.text
-                            else -> ResourceMapper.fromKey(option.id)?.let { stringResource(it) } ?: ""
+                            else -> ResourceMapper.fromKey(option.id)?.let { stringResource(it) }
+                                ?: ""
                         }
                         val onClick = remember(option, onOptionClick) { { onOptionClick(option) } }
                         ChatOptionButton(
@@ -739,7 +837,11 @@ fun ColumnScope.OptionsContent(
                         .fillMaxWidth()
                         .background(
                             brush = Brush.verticalGradient(
-                                listOf<Color>(Color.Transparent, AppDisabled.copy(alpha = 0.95f), AppDisabled)
+                                listOf<Color>(
+                                    Color.Transparent,
+                                    AppDisabled.copy(alpha = 0.95f),
+                                    AppDisabled
+                                )
                             )
                         )
                         .padding(horizontal = 0.dp, vertical = 16.dp),

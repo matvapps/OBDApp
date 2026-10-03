@@ -8,11 +8,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.BottomSheetScaffold
@@ -24,6 +30,7 @@ import androidx.compose.material.FloatingActionButtonDefaults
 import androidx.compose.material.Icon
 import androidx.compose.material.rememberBottomSheetScaffoldState
 import androidx.compose.material.rememberBottomSheetState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,30 +43,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ic_scroll_to_bottom
 import brrrum.composeapp.generated.resources.title_ai_agent
+import brrrum.composeapp.generated.resources.token
 import com.matvappstudio.brrrum.domain.model.ChatOption
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.AiAgentOptionsSheet
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.MessagesLazyColumn
+import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.TokenInfoDialog
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.VinReportData
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeScreen
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeViewModel
+import com.matvappstudio.brrrum.presentation.theme.AppCardBg
 import com.matvappstudio.brrrum.presentation.theme.AppDisabled
 import com.matvappstudio.brrrum.presentation.theme.AppGrayDark
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
+import com.matvappstudio.brrrum.presentation.theme.AppWhite
+import com.matvappstudio.brrrum.presentation.theme.Montserrat
 import com.matvappstudio.brrrum.utils.KmpBackHandler
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.abs
@@ -110,6 +127,18 @@ fun AiAgentScreen(
             onContinue = { showVinScanScreen = false }
         )
         return
+    }
+
+    val showTokenInfoDialog by viewModel.showTokenInfoDialog.collectAsState()
+    if (showTokenInfoDialog) {
+        TokenInfoDialog(
+            onConfirm = { dontShowAgain ->
+                viewModel.confirmTokenInfoDialog(dontShowAgain)
+            },
+            onCancel = {
+                viewModel.cancelTokenInfoDialog()
+            }
+        )
     }
 
     LaunchedEffect(Unit) {
@@ -173,10 +202,38 @@ fun AiAgentScreen(
         }
     }
 
+    val monetizationRepository: MonetizationRepository = koinInject()
+    val profile by monetizationRepository.userProfile.collectAsState()
+
     BaseScreen(
         title = stringResource(Res.string.title_ai_agent),
         onBackClick = onBack,
-        useTopPadding = false
+        useTopPadding = false,
+        actions = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(AppCardBg)
+                    .border(1.dp, AppTeal.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "${profile.tokenBalance}",
+                    color = AppWhite,
+                    fontSize = 13.sp,
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Image(
+                    painter = painterResource(Res.drawable.token),
+                    contentDescription = "Token",
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     ) {
         Box(
             modifier = Modifier

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import com.matvappstudio.brrrum.presentation.components.AppCheckbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -297,10 +298,9 @@ fun DynamicColdAnalysisCard(
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Checkbox(
+                                AppCheckbox(
                                     checked = item.selectedLoadActions.contains(actionRes),
-                                    onCheckedChange = { onToggleLoad(actionRes) },
-                                    colors = CheckboxDefaults.colors(checkedColor = AppTeal)
+                                    onCheckedChange = { onToggleLoad(actionRes) }
                                 )
                                 Text(text = stringResource(actionRes), color = AppWhite, fontFamily = Montserrat, fontSize = 14.sp)
                             }

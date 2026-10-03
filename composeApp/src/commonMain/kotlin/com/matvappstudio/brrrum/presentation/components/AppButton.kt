@@ -1,5 +1,6 @@
 package com.matvappstudio.brrrum.presentation.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +19,8 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,12 +32,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.token
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
+import com.matvappstudio.brrrum.presentation.theme.AppCardBg
 import com.matvappstudio.brrrum.presentation.theme.AppDisabledBrush
 import com.matvappstudio.brrrum.presentation.theme.AppGrayDark
 import com.matvappstudio.brrrum.presentation.theme.AppOrangeBrush
+import com.matvappstudio.brrrum.presentation.theme.AppRed
+import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.presentation.theme.AppTealBrush
 import com.matvappstudio.brrrum.presentation.theme.AppTheme
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
+import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.koinInject
 
 @Composable
 fun AppButton(
@@ -182,4 +194,66 @@ fun AppStrokeButton(
         rippleColor = Color.White,
         onClick = onClick
     )
+}
+
+@Composable
+fun TokenBadgeButton(
+    text: String,
+    tokenCost: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isTeal: Boolean = false
+) {
+    val monetizationRepository: MonetizationRepository = koinInject()
+    val profile by monetizationRepository.userProfile.collectAsState()
+    val canAfford = profile.tokenBalance >= tokenCost
+    val isButtonEnabled = enabled && canAfford
+
+    Box(modifier = modifier) {
+        if (isTeal) {
+            AppTealButton(
+                text = text,
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                enabled = isButtonEnabled
+            )
+        } else {
+            AppOrangeButton(
+                text = text,
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                enabled = isButtonEnabled
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(end = 8.dp)
+                .align(Alignment.TopEnd)
+                .clip(RoundedCornerShape(6.dp))
+                .background(AppCardBg)
+                .border(
+                    1.dp,
+                    if (canAfford) AppTeal.copy(alpha = 0.5f) else AppRed.copy(alpha = 0.7f),
+                    RoundedCornerShape(6.dp)
+                )
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.token),
+                contentDescription = "Token",
+                modifier = Modifier.size(12.dp)
+            )
+            Spacer(modifier = Modifier.width(3.dp))
+            Text(
+                text = "$tokenCost",
+                color = if (canAfford) AppTeal else AppRed,
+                fontSize = 11.sp,
+                fontFamily = Montserrat,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
 }

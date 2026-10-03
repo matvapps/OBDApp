@@ -7,6 +7,7 @@ sealed class Screen(val route: String) {
     data object Connect : Screen("connect")
 
     data object Settings: Screen("settings")
+    data object Profile: Screen("profile")
     data object Garage: Screen("garage")
     data object Statistics: Screen("statistics")
     data object Diagnostics: Screen("diagnostics")

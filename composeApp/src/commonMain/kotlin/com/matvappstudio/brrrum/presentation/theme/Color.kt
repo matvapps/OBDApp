@@ -42,3 +42,24 @@ val AppTealBrush = Brush.linearGradient(AppTealGradient)
 val AppGrayBrush = Brush.linearGradient(AppGrayGradient)
 val AppGrayBrush2 = Brush.linearGradient(AppGrayGradient2)
 val AppDisabledBrush = Brush.linearGradient(listOf(AppDisabled, AppDisabled))
+
+val SteelGradient = Brush.linearGradient(
+    colors = listOf(
+        Color(0xFF1E1E1E), // темно-графітовий
+        Color(0xFF2A2A2A)  // трохи світліший графіт
+    )
+)
+
+val SilverGradient = Brush.linearGradient(
+    colors = listOf(
+        Color(0xFFC0C0C0), // світло-сірий
+        Color(0xFF7A7A7A)  // темніший сірий
+    )
+)
+
+val GoldGradient = Brush.linearGradient(
+    colors = listOf(
+        Color(0xFFFF4D00), // AppOrange
+        Color(0xFFFFEB3B)  // AppYellow
+    )
+)

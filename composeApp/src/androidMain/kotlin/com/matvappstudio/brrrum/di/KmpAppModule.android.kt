@@ -10,12 +10,18 @@ import brrrum.composeapp.generated.resources.Res
 import com.matvappstudio.brrrum.data.local.db.AppDatabase
 import com.matvappstudio.brrrum.data.local.db.ObdDatabase
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
+import com.matvappstudio.brrrum.data.remote.firestore.FirestoreDataSource
+import com.matvappstudio.brrrum.data.remote.firestore.RemoteTokenDataSource
+import com.matvappstudio.brrrum.data.repository.FirebaseAuthRepository
+import com.matvappstudio.brrrum.domain.repository.AuthRepository
 import com.matvappstudio.brrrum.obd.AndroidDeviceScanner
 import com.matvappstudio.brrrum.obd.AndroidObdTransport
 import com.matvappstudio.brrrum.obd.DeviceScanner
 import com.matvappstudio.brrrum.obd.ObdTransport
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisProgressReporter
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AndroidAnalysisProgressReporter
+import com.matvappstudio.brrrum.presentation.components.ads.AndroidPlatformAdProvider
+import com.matvappstudio.brrrum.presentation.components.ads.PlatformAdProvider
 import com.matvappstudio.brrrum.utils.FileUtils
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
@@ -25,6 +31,9 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 actual fun platformModule(): Module = module {
+    single<AuthRepository> { FirebaseAuthRepository() }
+    single<RemoteTokenDataSource> { FirestoreDataSource() }
+    single<PlatformAdProvider> { AndroidPlatformAdProvider(get()) }
     single<DeviceScanner> { AndroidDeviceScanner(get()) }
     single<ObdTransport> { AndroidObdTransport(get()) }
     single<AnalysisProgressReporter> { AndroidAnalysisProgressReporter(get(), get()) }

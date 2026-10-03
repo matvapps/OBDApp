@@ -41,6 +41,8 @@ import com.matvappstudio.brrrum.presentation.features.history.pid_data.HistoryPi
 import com.matvappstudio.brrrum.presentation.features.history.sessions.HistorySessionsScreen
 import com.matvappstudio.brrrum.presentation.features.main.MainScreen
 import com.matvappstudio.brrrum.presentation.features.main.MainViewModel
+import com.matvappstudio.brrrum.presentation.features.profile.ProfileScreen
+import com.matvappstudio.brrrum.presentation.features.profile.ProfileViewModel
 import com.matvappstudio.brrrum.presentation.features.settings.SettingsScreen
 import com.matvappstudio.brrrum.presentation.features.settings.SettingsViewModel
 import com.matvappstudio.brrrum.presentation.features.settings.pid_sets.PidSetsScreen
@@ -142,6 +144,10 @@ fun AppNavGraph(
 
             composable(Screen.Main.route) {
                 MainScreen(viewModel = koinViewModel<MainViewModel>())
+            }
+
+            composable(Screen.Profile.route) {
+                ProfileScreen(viewModel = koinViewModel<ProfileViewModel>())
             }
 
             composable(Screen.Diagnostics.route) {

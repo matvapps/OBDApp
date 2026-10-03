@@ -12,12 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.app_bg_2
 import com.matvappstudio.brrrum.presentation.components.AppToastHost
 import com.matvappstudio.brrrum.presentation.components.AppToolbar
+import com.matvappstudio.brrrum.presentation.components.TokenAnimationOverlay
 import com.matvappstudio.brrrum.presentation.components.BlurryScene
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.navigation.LocalNavController
@@ -32,6 +34,7 @@ import org.jetbrains.compose.resources.painterResource
 fun BaseScreen(
     title: String = "",
     onBackClick: (() -> Unit)? = null,
+    navigationIcon: Painter? = null,
     actions: @Composable RowScope.() -> Unit = {},
     useTopPadding: Boolean = true,
     showBackBtn: Boolean = true,
@@ -91,11 +94,13 @@ fun BaseScreen(
                     title = title,
                     onNavigationClick = debouncedBack,
                     showBackBtn = showBackBtn,
+                    navigationIcon = navigationIcon,
                     actions = actions,
                     hazeState = hazeState
                 )
 
                 AppToastHost()
+                TokenAnimationOverlay()
             }
         }
     }

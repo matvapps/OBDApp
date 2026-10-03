@@ -36,9 +36,11 @@ import brrrum.composeapp.generated.resources.ic_done
 import brrrum.composeapp.generated.resources.ic_launcher_monochrome
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.presentation.theme.AppGrayDark
+import com.matvappstudio.brrrum.presentation.theme.AppGreen
 import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
+import com.matvappstudio.brrrum.presentation.theme.AppWhite
 import com.matvappstudio.brrrum.utils.ToastEvent
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
@@ -107,15 +109,25 @@ private fun ToastContent(toast: ToastEvent) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = if (toast.type == ToastType.ERROR) AppRed else Color.White,
+            tint = when (toast.type) {
+                ToastType.INFO -> AppWhite
+                ToastType.SUCCESS -> AppGreen
+                ToastType.ERROR -> AppRed
+                ToastType.WARNING -> AppOrange
+            },
             modifier = Modifier.size(26.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = if (toast.messageRes != null) stringResource(toast.messageRes) else toast.message,
-            color = if (toast.type == ToastType.ERROR) AppRed else Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Normal
-        )
     }
+    Text(
+        text = if (toast.messageRes != null) stringResource(toast.messageRes) else toast.message,
+        color = when (toast.type) {
+            ToastType.INFO -> AppWhite
+            ToastType.SUCCESS -> AppGreen
+            ToastType.ERROR -> AppRed
+            ToastType.WARNING -> AppOrange
+        },
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Normal
+    )
 }

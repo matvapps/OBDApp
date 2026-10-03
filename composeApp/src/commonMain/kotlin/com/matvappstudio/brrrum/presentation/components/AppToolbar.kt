@@ -1,7 +1,11 @@
 package com.matvappstudio.brrrum.presentation.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -114,10 +118,29 @@ fun AppToolbar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showBackBtn && onNavigationClick != null) {
-                    ActionIconButton(
-                        navIcon
-                    ) {
-                        onNavigationClick()
+                    if (navigationIcon != null) {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(AppTeal.copy(alpha = 0.2f))
+                                .clickable { onNavigationClick() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = navIcon,
+                                contentDescription = "Profile",
+                                tint = AppTeal,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    } else {
+                        ActionIconButton(
+                            navIcon
+                        ) {
+                            onNavigationClick()
+                        }
                     }
                 }
                 if (onForwardClick != null) {

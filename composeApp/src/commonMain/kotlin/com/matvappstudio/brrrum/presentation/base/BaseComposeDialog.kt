@@ -131,25 +131,29 @@ fun BaseComposeDialog(
         }
     }
 
-    DisposableEffect(dialogContent) {
-        blurManager.overlays.add(dialogContent)
-        onDispose {
-            blurManager.overlays.remove(dialogContent)
+    if (blurManager != null) {
+        DisposableEffect(dialogContent) {
+            blurManager.overlays.add(dialogContent)
+            onDispose {
+                blurManager.overlays.remove(dialogContent)
+            }
         }
+    } else {
+        dialogContent()
     }
 
     DisposableEffect(Unit) {
         visible = true
         onDispose {
-            blurManager.releaseBlur(requesterId)
+            blurManager?.releaseBlur(requesterId)
         }
     }
 
     LaunchedEffect(visible, hasBlur) {
         if (visible && hasBlur) {
-            blurManager.requestBlur(requesterId)
+            blurManager?.requestBlur(requesterId)
         } else {
-            blurManager.releaseBlur(requesterId)
+            blurManager?.releaseBlur(requesterId)
         }
     }
 

@@ -55,12 +55,13 @@ import brrrum.composeapp.generated.resources.label_points
 import brrrum.composeapp.generated.resources.label_self_tests
 import brrrum.composeapp.generated.resources.label_sensor_data
 import brrrum.composeapp.generated.resources.title_session_details
+import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.obd.models.Fault
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.components.ActionIconButton
-import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
+import com.matvappstudio.brrrum.presentation.components.TokenBadgeButton
 import com.matvappstudio.brrrum.presentation.features.fault_list.FaultItem
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.FaultActionDialog
 import com.matvappstudio.brrrum.presentation.features.fault_list.detail.hasStoredDescription
@@ -276,16 +277,18 @@ fun HistorySessionDetailsScreen(
                 ) {
                     if (isAiMode) {
                         if (hasSelectedFaults && !hasSelectedPids) {
-                            AppOrangeButton(
+                            TokenBadgeButton(
                                 text = "${stringResource(Res.string.btn_ai_analyze)} (${uiState.selectedFaultCodes.size})",
+                                tokenCost = AnalysisWorkflow.INPUT_DATA.tokenCost,
                                 onClick = {
                                     onAnalyzeAi(uiState.selectedFaultCodes.toList())
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         } else if (hasSelectedFaults && hasSelectedPids) {
-                            AppOrangeButton(
+                            TokenBadgeButton(
                                 text = "${stringResource(Res.string.btn_ai_analyze)} (${uiState.selectedFaultCodes.size + uiState.selectedPids.size})",
+                                tokenCost = AnalysisWorkflow.INPUT_DATA.tokenCost,
                                 onClick = {
                                     onAnalyzeAi(uiState.selectedFaultCodes.toList() + uiState.selectedPids.toList())
                                 },
@@ -302,8 +305,9 @@ fun HistorySessionDetailsScreen(
                                     enabled = uiState.selectedPids.size <= 3
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                AppOrangeButton(
+                                TokenBadgeButton(
                                     text = "${stringResource(Res.string.btn_ai_analyze)} (${uiState.selectedPids.size})",
+                                    tokenCost = 10,
                                     onClick = { onAnalyzeAi(uiState.selectedPids.toList()) },
                                     modifier = Modifier.weight(1f)
                                 )

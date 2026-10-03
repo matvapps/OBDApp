@@ -8,20 +8,25 @@ import com.matvappstudio.brrrum.data.repository.KmpDashboardDeviceRepository
 import com.matvappstudio.brrrum.data.repository.KmpFaultsRepository
 import com.matvappstudio.brrrum.data.repository.KmpNhtsaRepository
 import com.matvappstudio.brrrum.data.repository.KmpPidsRepository
+import com.matvappstudio.brrrum.data.repository.MonetizationRepositoryImpl
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
 import com.matvappstudio.brrrum.domain.repository.ChartsRepository
 import com.matvappstudio.brrrum.domain.repository.DashboardDeviceRepository
 import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.domain.repository.NhtsaRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.domain.repository.TranslationRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.obd.ObdSessionManager
+import com.matvappstudio.brrrum.presentation.components.ads.AdManager
+import com.matvappstudio.brrrum.presentation.components.ads.DefaultPlatformAdProvider
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AiAgentViewModel
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AiDecisionTree
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisLauncher
 import com.matvappstudio.brrrum.presentation.features.ai_agent.KmpAnalysisManager
+import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.runner.LocalAnalysisRunner
 import com.matvappstudio.brrrum.presentation.features.ai_agent.result.AnalysisResultViewModel
 import com.matvappstudio.brrrum.presentation.features.charts.ChartsLiveViewModel
 import com.matvappstudio.brrrum.presentation.features.charts.details.ChartsDetailViewModel
@@ -56,13 +61,13 @@ import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.VinRe
 import com.matvappstudio.brrrum.presentation.features.presale.photo.VisualPhotoViewModel
 import com.matvappstudio.brrrum.presentation.features.presale.start_engine.StartEngineViewModel
 import com.matvappstudio.brrrum.presentation.features.presale.vin.VinCodeViewModel
+import com.matvappstudio.brrrum.presentation.features.profile.ProfileViewModel
 import com.matvappstudio.brrrum.presentation.features.self_tests.SelfTestsViewModel
 import com.matvappstudio.brrrum.presentation.features.settings.SettingsViewModel
 import com.matvappstudio.brrrum.presentation.features.settings.pid_sets.PidSetsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.runner.LocalAnalysisRunner
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -86,10 +91,14 @@ val commonModule = module {
     single<AnalysisLauncher> { KmpAnalysisManager(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(named("appScope"))) }
     single { AiDecisionTree() }
     
+    single<MonetizationRepository> { MonetizationRepositoryImpl(get(), get(), get()) }
+    single { AdManager(get(), DefaultPlatformAdProvider()) }
+
     factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { FaultListViewModel(get(), get()) }
     factory { (code: String) -> FaultDetailViewModel(code, get(), get(), get()) }
     factory { SettingsViewModel(get()) }
+    factory { ProfileViewModel(get(), get(), get()) }
     factory { PidSetsViewModel() }
     factory { SelfTestsViewModel(get()) }
     factory { GarageViewModel(get(), get()) }
@@ -107,7 +116,7 @@ val commonModule = module {
     factory { (onComplete: (MotionAnalysisType, AnalysisResultData) -> Unit) -> MotionAnalysisViewModel(get(), get(), onComplete) }
     factory { CheckTempViewModel(get()) }
     factory { (sessionId: Long?) -> PreSaleViewModel(get(), get(), sessionId) }
-    factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { (messageId: Long) -> AnalysisResultViewModel(get(), messageId) }
     factory { ConnectViewModel(get(), get()) }
     factory { ChartsLiveViewModel(get(), get(), get(), get(), get()) }

@@ -42,10 +42,11 @@ import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.btn_ai_analyze
 import brrrum.composeapp.generated.resources.no_description_str
 import brrrum.composeapp.generated.resources.title_fault_detail
+import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
-import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
+import com.matvappstudio.brrrum.presentation.components.TokenBadgeButton
 import com.matvappstudio.brrrum.presentation.features.connect.choose_device.SectionHeader
 import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppBlue
@@ -304,11 +305,12 @@ fun FaultDetailScreen(
                                 listOf(Color.Transparent, AppBackground.copy(alpha = 0.95f), AppBackground)
                             )
                         )
-                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    AppOrangeButton(
+                    TokenBadgeButton(
                         text = stringResource(Res.string.btn_ai_analyze),
+                        tokenCost = AnalysisWorkflow.DTC.tokenCost,
                         onClick = { onAnalyzeAi(fault.code) },
                         modifier = Modifier.fillMaxWidth()
                     )

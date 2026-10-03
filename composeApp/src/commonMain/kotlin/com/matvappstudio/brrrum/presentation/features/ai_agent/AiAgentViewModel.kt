@@ -27,6 +27,7 @@ import brrrum.composeapp.generated.resources.msg_no_history_found_for_car
 import brrrum.composeapp.generated.resources.msg_test_car_sessions_not_found
 import brrrum.composeapp.generated.resources.no_data_available
 import brrrum.composeapp.generated.resources.nothing_selected
+import brrrum.composeapp.generated.resources.token
 import com.matvappstudio.brrrum.data.local.db.dao.ChatDao
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.AnalysisInterval
@@ -43,6 +44,7 @@ import com.matvappstudio.brrrum.domain.model.SelectionItem
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
 import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
@@ -85,8 +87,57 @@ class AiAgentViewModel(
     private val historyRepository: HistoryRepository,
     private val prefsRepo: PrefsRepo,
     private val analysisLauncher: AnalysisLauncher,
-    private val decisionTree: AiDecisionTree
+    private val decisionTree: AiDecisionTree,
+    private val monetizationRepository: MonetizationRepository
 ) : ViewModel() {
+
+    private val _showTokenInfoDialog = MutableStateFlow(false)
+    val showTokenInfoDialog: StateFlow<Boolean> = _showTokenInfoDialog.asStateFlow()
+
+    private var pendingWorkflow: AnalysisWorkflow? = null
+    private var pendingOption: ChatOption? = null
+    private var pendingArgs: Triple<String?, List<String>?, Boolean>? = null
+    private var pendingSessionId: Long? = null
+    private var isConfirmedAfterTokenDialog = false
+
+    fun confirmTokenInfoDialog(dontShowAgain: Boolean) {
+        if (dontShowAgain) {
+            prefsRepo.dontShowTokenInfo = true
+        }
+        _showTokenInfoDialog.value = false
+
+        pendingArgs?.let { args ->
+            val (wName, sIds, aStart) = args
+            val sId = pendingSessionId
+            pendingArgs = null
+            pendingSessionId = null
+            pendingWorkflow = null
+            hasHandledArguments = false
+            handleArguments(wName, sIds, aStart, false, sId)
+            return
+        }
+
+        pendingOption?.let { option ->
+            val opt = option
+            pendingOption = null
+            pendingWorkflow = null
+            isConfirmedAfterTokenDialog = true
+            onOptionSelected(opt)
+            isConfirmedAfterTokenDialog = false
+        } ?: pendingWorkflow?.let { workflow ->
+            val wf = workflow
+            pendingWorkflow = null
+            executeConfirmedAnalysis(wf)
+        }
+    }
+
+    fun cancelTokenInfoDialog() {
+        _showTokenInfoDialog.value = false
+        pendingOption = null
+        pendingWorkflow = null
+        pendingArgs = null
+        pendingSessionId = null
+    }
 
     private val _currentStep = MutableStateFlow<ChatStep?>(null)
     val currentStep = _currentStep.asStateFlow()
@@ -104,7 +155,7 @@ class AiAgentViewModel(
     private var selectedDtcs: List<String> = emptyList()
     private val _selectedDtcsWithFreeze = MutableStateFlow<Set<String>>(emptySet())
     val selectedDtcsWithFreeze = _selectedDtcsWithFreeze.asStateFlow()
-    
+
     private var addFreezeDataRequested: Boolean = false
     private var currentInterval: AnalysisInterval? = null
 
@@ -128,7 +179,7 @@ class AiAgentViewModel(
 
     private val _analysisSummary = MutableStateFlow("")
     val analysisSummary = _analysisSummary.asStateFlow()
-    
+
     private var currentWorkflow: AnalysisWorkflow? = null
     private val workflowQueue = mutableListOf<ChatStepId>()
     private val stepStack = mutableListOf<ChatStepId>()
@@ -153,7 +204,7 @@ class AiAgentViewModel(
     private val detectedFaults = mutableSetOf<String>()
     private val faultsMutex = Mutex()
     private var lastFetchedFaults: List<SelectionItem> = emptyList()
-    
+
     private var lastMessageTimestamp: Long = 0
     private val _isBackVisible = MutableStateFlow(false)
     val isBackVisible = _isBackVisible.asStateFlow()
@@ -169,6 +220,17 @@ class AiAgentViewModel(
 
     fun startPreSaleAnalysis() {
         if (_isSubmitting.value) return
+        val minPreSaleCost = 60
+        if (!monetizationRepository.canAfford(minPreSaleCost)) {
+            viewModelScope.launch {
+                ToastManager.show(
+                    "Недостатньо токенів (потрібно мінімум $minPreSaleCost)",
+                    ToastType.WARNING,
+                    drawableResource = Res.drawable.token
+                )
+            }
+            return
+        }
         _isSubmitting.value = true
         viewModelScope.launch {
             try {
@@ -263,7 +325,7 @@ class AiAgentViewModel(
                 _isLoading.value = false
                 val messages = chatDao.getAllMessages().first()
                 restoreWorkflowFromMessages(messages)
-                
+
                 // Immediately check for supported PIDs if already connected
                 if (obdReader.isConnected()) {
                     refreshDecisionTree()
@@ -290,7 +352,7 @@ class AiAgentViewModel(
             chatMessages.collect { messages ->
                 val activeAnalysis = messages.firstOrNull {
                     it.sender == MessageSender.AGENT && it.status == MessageStatus.ANALYZING &&
-                        it.analysisType != null
+                            it.analysisType != null
                 }
 
                 if (activeAnalysis != null) {
@@ -301,14 +363,23 @@ class AiAgentViewModel(
                 val completedAnalysis = activeAnalysisId?.let { id ->
                     messages.firstOrNull {
                         it.id == id &&
-                            it.sender == MessageSender.AGENT &&
-                            (it.status == MessageStatus.COMPLETED || it.status == MessageStatus.FAILED)
+                                it.sender == MessageSender.AGENT &&
+                                (it.status == MessageStatus.COMPLETED || it.status == MessageStatus.FAILED)
                     }
                 }
 
                 if (completedAnalysis != null &&
                     _currentStep.value?.id != ChatStepId.CONFIRM_ANALYSIS
                 ) {
+                    if (completedAnalysis.status == MessageStatus.COMPLETED && completedAnalysis.analysisType != null) {
+                        val workflow = completedAnalysis.analysisType
+                        viewModelScope.launch {
+                            monetizationRepository.deductTokens(
+                                workflow.tokenCost,
+                                "Аналіз: ${getString(workflow.titleRes)}"
+                            )
+                        }
+                    }
                     resetWorkflow()
                     moveToStep(ChatStepId.LIST_ANALYSIS, addPrompt = false)
                 }
@@ -328,9 +399,11 @@ class AiAgentViewModel(
                             detectedFaults.addAll(codes)
                         }
                     }
+
                     is KmpObdReader.ObdData.SupportedPids -> {
                         refreshDecisionTree()
                     }
+
                     is KmpObdReader.ObdData.PidValue -> {
                         val currentStepId = _currentStep.value?.id
                         val numVal = data.value.replace(Regex("[^0-9.-]"), "").toFloatOrNull() ?: 0f
@@ -357,6 +430,7 @@ class AiAgentViewModel(
                             }
                         }
                     }
+
                     else -> {}
                 }
             }
@@ -366,13 +440,15 @@ class AiAgentViewModel(
             obdReader.events.collect { event ->
                 when (event) {
                     is KmpObdReader.ObdEvent.Disconnected -> {
-                        val activeMsgs = chatMessages.value.filter { it.status == MessageStatus.ANALYZING }
+                        val activeMsgs =
+                            chatMessages.value.filter { it.status == MessageStatus.ANALYZING }
                         for (msg in activeMsgs) {
                             stopAnalysis(msg.id)
                         }
                         resetWorkflow()
                         moveToStep(ChatStepId.LIST_ANALYSIS)
                     }
+
                     is KmpObdReader.ObdEvent.ScanningState -> {
                         if (!event.isScanning) {
                             val current = _currentStep.value
@@ -381,6 +457,7 @@ class AiAgentViewModel(
                             }
                         }
                     }
+
                     else -> {}
                 }
             }
@@ -396,49 +473,59 @@ class AiAgentViewModel(
 
                 // 1. Show all cars instantly with isSupported = true so step opens without delay
                 val initialOptions = mutableListOf<ChatOption>()
-                initialOptions.add(ChatOption(
-                    id = defaultCar.id.toString(), 
-                    text = defaultCar.name, 
-                    textRes = if (defaultCar.isBaseCar()) Res.string.car_label_default else null,
-                    style = ChatOptionStyle.Card,
-                    car = defaultCar,
-                    isSupported = true
-                ))
+                initialOptions.add(
+                    ChatOption(
+                        id = defaultCar.id.toString(),
+                        text = defaultCar.name,
+                        textRes = if (defaultCar.isBaseCar()) Res.string.car_label_default else null,
+                        style = ChatOptionStyle.Card,
+                        car = defaultCar,
+                        isSupported = true
+                    )
+                )
 
                 for (car in otherCars) {
-                    initialOptions.add(ChatOption(
-                        id = car.id.toString(), 
-                        text = car.name, 
-                        style = ChatOptionStyle.Card,
-                        car = car,
-                        isSupported = true
-                    ))
+                    initialOptions.add(
+                        ChatOption(
+                            id = car.id.toString(),
+                            text = car.name,
+                            style = ChatOptionStyle.Card,
+                            car = car,
+                            isSupported = true
+                        )
+                    )
                 }
-            
+
                 _currentStep.value = _currentStep.value?.copy(options = initialOptions)
 
                 // 2. Check history in background and update support status smoothly
                 viewModelScope.launch {
                     val updatedOptions = mutableListOf<ChatOption>()
-                    val defaultHasHistory = historyRepository.getSessionsForCar(defaultCar.id).first().isNotEmpty()
-                    updatedOptions.add(ChatOption(
-                        id = defaultCar.id.toString(), 
-                        text = defaultCar.name, 
-                        textRes = if (defaultCar.isBaseCar()) Res.string.car_label_default else null,
-                        style = ChatOptionStyle.Card,
-                        car = defaultCar,
-                        isSupported = defaultHasHistory
-                    ))
+                    val defaultHasHistory =
+                        historyRepository.getSessionsForCar(defaultCar.id).first().isNotEmpty()
+                    updatedOptions.add(
+                        ChatOption(
+                            id = defaultCar.id.toString(),
+                            text = defaultCar.name,
+                            textRes = if (defaultCar.isBaseCar()) Res.string.car_label_default else null,
+                            style = ChatOptionStyle.Card,
+                            car = defaultCar,
+                            isSupported = defaultHasHistory
+                        )
+                    )
 
                     for (car in otherCars) {
-                        val carHasHistory = historyRepository.getSessionsForCar(car.id).first().isNotEmpty()
-                        updatedOptions.add(ChatOption(
-                            id = car.id.toString(), 
-                            text = car.name, 
-                            style = ChatOptionStyle.Card,
-                            car = car,
-                            isSupported = carHasHistory
-                        ))
+                        val carHasHistory =
+                            historyRepository.getSessionsForCar(car.id).first().isNotEmpty()
+                        updatedOptions.add(
+                            ChatOption(
+                                id = car.id.toString(),
+                                text = car.name,
+                                style = ChatOptionStyle.Card,
+                                car = car,
+                                isSupported = carHasHistory
+                            )
+                        )
                     }
 
                     if (_currentStep.value?.id == ChatStepId.CAR_SELECTION) {
@@ -459,7 +546,11 @@ class AiAgentViewModel(
             val options = sessions.map { session ->
                 val date = DateTimeUtils.formatDate(session.startTime, lang)
                 val time = DateTimeUtils.formatTime(session.startTime, false, lang)
-                ChatOption(id = session.id.toString(), text = "$date $time", style = ChatOptionStyle.Card)
+                ChatOption(
+                    id = session.id.toString(),
+                    text = "$date $time",
+                    style = ChatOptionStyle.Card
+                )
             }
             moveToStep(ChatStepId.SESSION_SELECTION)
             _currentStep.value = _currentStep.value?.copy(options = options)
@@ -470,73 +561,83 @@ class AiAgentViewModel(
         viewModelScope.launch {
             try {
                 val items = if (_isHistoryMode.value) {
-                val sessionId = selectedSessionId ?: return@launch
-                historyRepository.getFaultsForSession(sessionId).first().map { faultItem ->
-                    val fCode = faultItem.code
-                    val icon = when(fCode.getOrNull(0)?.toString()) {
-                        "P" -> Res.drawable.ic_dvig
-                        "B" -> Res.drawable.ic_kuzov
-                        "C" -> Res.drawable.ic_shasi
-                        "U" -> Res.drawable.ic_electro
-                        else -> Res.drawable.ic_zaglush
-                    }
-                    SelectionItem(id = fCode, text = fCode, isSupported = true, iconDrawable = icon)
-                }
-            } else if (detectedFaults.isNotEmpty()) {
-                faultsMutex.withLock {
-                    val list = detectedFaults.toList().map { dCode ->
-                        val icon = when(dCode.getOrNull(0)?.toString()) {
+                    val sessionId = selectedSessionId ?: return@launch
+                    historyRepository.getFaultsForSession(sessionId).first().map { faultItem ->
+                        val fCode = faultItem.code
+                        val icon = when (fCode.getOrNull(0)?.toString()) {
                             "P" -> Res.drawable.ic_dvig
                             "B" -> Res.drawable.ic_kuzov
                             "C" -> Res.drawable.ic_shasi
                             "U" -> Res.drawable.ic_electro
                             else -> Res.drawable.ic_zaglush
                         }
-                        SelectionItem(id = dCode, text = dCode, isSupported = true, iconDrawable = icon)
-                    }
-                    detectedFaults.clear()
-                    list
-                }
-            } else {
-                emptyList()
-            }
-            
-            lastFetchedFaults = items
-            if (items.isEmpty()) {
-                if (!skipMove) {
-                    val noneText = getString(Res.string.ai_agent_dtc_none_found)
-                    if (currentWorkflow == AnalysisWorkflow.DTC) {
-                        val formattedText = "[RATING: PERFECT] $noneText"
-                        insertMessage(
-                            ChatMessage(
-                                sender = MessageSender.AGENT,
-                                text = formattedText,
-                                resId = Res.string.ai_agent_dtc_none_found,
-                                analysisType = currentWorkflow,
-                                status = MessageStatus.COMPLETED
-                            )
+                        SelectionItem(
+                            id = fCode,
+                            text = fCode,
+                            isSupported = true,
+                            iconDrawable = icon
                         )
-                        resetWorkflow()
-                        moveToStep(ChatStepId.LIST_ANALYSIS)
-                    } else {
-                        insertMessage(
-                            ChatMessage(
-                                sender = MessageSender.AGENT,
-                                text = noneText,
-                                resId = Res.string.ai_agent_dtc_none_found_short,
-                                analysisType = null,
-                                stepId = ChatStepId.DTC_FETCHING,
-                                status = MessageStatus.COMPLETED
-                            )
-                        )
-                        selectedDtcs = emptyList()
-                        moveToNextStep()
                     }
+                } else if (detectedFaults.isNotEmpty()) {
+                    faultsMutex.withLock {
+                        val list = detectedFaults.toList().map { dCode ->
+                            val icon = when (dCode.getOrNull(0)?.toString()) {
+                                "P" -> Res.drawable.ic_dvig
+                                "B" -> Res.drawable.ic_kuzov
+                                "C" -> Res.drawable.ic_shasi
+                                "U" -> Res.drawable.ic_electro
+                                else -> Res.drawable.ic_zaglush
+                            }
+                            SelectionItem(
+                                id = dCode,
+                                text = dCode,
+                                isSupported = true,
+                                iconDrawable = icon
+                            )
+                        }
+                        detectedFaults.clear()
+                        list
+                    }
+                } else {
+                    emptyList()
                 }
-                return@launch
-            }
-            if (!skipMove) moveToStep(ChatStepId.DTC_SELECTION)
-            val current = _currentStep.value
+
+                lastFetchedFaults = items
+                if (items.isEmpty()) {
+                    if (!skipMove) {
+                        val noneText = getString(Res.string.ai_agent_dtc_none_found)
+                        if (currentWorkflow == AnalysisWorkflow.DTC) {
+                            val formattedText = "[RATING: PERFECT] $noneText"
+                            insertMessage(
+                                ChatMessage(
+                                    sender = MessageSender.AGENT,
+                                    text = formattedText,
+                                    resId = Res.string.ai_agent_dtc_none_found,
+                                    analysisType = currentWorkflow,
+                                    status = MessageStatus.COMPLETED
+                                )
+                            )
+                            resetWorkflow()
+                            moveToStep(ChatStepId.LIST_ANALYSIS)
+                        } else {
+                            insertMessage(
+                                ChatMessage(
+                                    sender = MessageSender.AGENT,
+                                    text = noneText,
+                                    resId = Res.string.ai_agent_dtc_none_found_short,
+                                    analysisType = null,
+                                    stepId = ChatStepId.DTC_FETCHING,
+                                    status = MessageStatus.COMPLETED
+                                )
+                            )
+                            selectedDtcs = emptyList()
+                            moveToNextStep()
+                        }
+                    }
+                    return@launch
+                }
+                if (!skipMove) moveToStep(ChatStepId.DTC_SELECTION)
+                val current = _currentStep.value
                 _currentStep.value = current?.copy(selectionItems = items)
             } catch (e: Exception) {
                 Napier.e("AiAgentViewModel: Failed to load DTC selection", e)
@@ -569,10 +670,10 @@ class AiAgentViewModel(
     }
 
 
-
     fun refreshDecisionTree() {
         val current = _currentStep.value ?: return
-        val supportedPids = if (_isHistoryMode.value) sessionSupportedPids else obdReader.getSupportedPidCommands()
+        val supportedPids =
+            if (_isHistoryMode.value) sessionSupportedPids else obdReader.getSupportedPidCommands()
         _currentStep.value = decisionTree.getStep(
             current.id,
             currentWorkflow?.availableIntervals ?: emptyList(),
@@ -587,8 +688,27 @@ class AiAgentViewModel(
 
     private var hasHandledArguments = false
 
-    fun handleArguments(workflowName: String?, selectedIds: List<String>?, autoStart: Boolean, goToSummary: Boolean = false, sessionId: Long? = null) {
+    fun handleArguments(
+        workflowName: String?,
+        selectedIds: List<String>?,
+        autoStart: Boolean,
+        goToSummary: Boolean = false,
+        sessionId: Long? = null
+    ) {
         if (hasHandledArguments) return
+
+        if (!prefsRepo.dontShowTokenInfo && (workflowName != null || sessionId != null)) {
+            val workflow = workflowName?.let {
+                AnalysisWorkflow.fromId(it)
+                    ?: runCatching { AnalysisWorkflow.valueOf(it) }.getOrNull()
+            }
+            pendingWorkflow = workflow ?: AnalysisWorkflow.DTC
+            pendingArgs = Triple(workflowName, selectedIds, autoStart)
+            pendingSessionId = sessionId
+            _showTokenInfoDialog.value = true
+            return
+        }
+
         hasHandledArguments = true
         viewModelScope.launch {
             Napier.d("AiAgentViewModel: handleArguments: workflow=$workflowName, autoStart=$autoStart, goToSummary=$goToSummary, sessionId=$sessionId")
@@ -599,20 +719,31 @@ class AiAgentViewModel(
 
                 val session = historyRepository.getSession(sessionId)
                 val lang = prefsRepo.language
-                val dateStr = session?.let { "${DateTimeUtils.formatDate(it.startTime, lang)} ${DateTimeUtils.formatTime(it.startTime, false, lang)}" } ?: ""
+                val dateStr = session?.let {
+                    "${
+                        DateTimeUtils.formatDate(
+                            it.startTime,
+                            lang
+                        )
+                    } ${DateTimeUtils.formatTime(it.startTime, false, lang)}"
+                } ?: ""
                 val carName = resolveCarName() ?: "Car"
 
-                insertMessage(ChatMessage(
-                    sender = MessageSender.USER,
-                    text = getString(Res.string.label_chosen_car, carName),
-                    stepId = ChatStepId.CAR_SELECTION
-                ))
+                insertMessage(
+                    ChatMessage(
+                        sender = MessageSender.USER,
+                        text = getString(Res.string.label_chosen_car, carName),
+                        stepId = ChatStepId.CAR_SELECTION
+                    )
+                )
 
-                insertMessage(ChatMessage(
-                    sender = MessageSender.USER,
-                    text = getString(Res.string.label_at_date, dateStr),
-                    stepId = ChatStepId.SESSION_SELECTION
-                ))
+                insertMessage(
+                    ChatMessage(
+                        sender = MessageSender.USER,
+                        text = getString(Res.string.label_at_date, dateStr),
+                        stepId = ChatStepId.SESSION_SELECTION
+                    )
+                )
 
                 historyRepository.getPidCountsForSession(sessionId).first().let { counts ->
                     sessionHistoryPids = counts.map { it.pid }.toSet()
@@ -625,7 +756,10 @@ class AiAgentViewModel(
 
             if (workflowName != null) {
                 try {
-                    val workflow = AnalysisWorkflow.fromId(workflowName) ?: AnalysisWorkflow.valueOf(workflowName)
+                    val workflow =
+                        AnalysisWorkflow.fromId(workflowName) ?: AnalysisWorkflow.valueOf(
+                            workflowName
+                        )
                     currentWorkflow = workflow
                     if (workflow.requiresDtc) {
                         selectedDtcs = selectedIds ?: emptyList()
@@ -635,14 +769,17 @@ class AiAgentViewModel(
 
                     if (sessionId != null) {
                         val workflowTitle = getString(workflow.titleRes)
-                        insertMessage(ChatMessage(
-                            sender = MessageSender.USER,
-                            text = getString(Res.string.label_start_analysis, workflowTitle),
-                            stepId = ChatStepId.LIST_ANALYSIS
-                        ))
+                        insertMessage(
+                            ChatMessage(
+                                sender = MessageSender.USER,
+                                text = getString(Res.string.label_start_analysis, workflowTitle),
+                                stepId = ChatStepId.LIST_ANALYSIS
+                            )
+                        )
 
                         if (selectedIds != null && selectedIds.isNotEmpty()) {
-                            val stepId = if (workflow.requiresDtc) ChatStepId.DTC_SELECTION else ChatStepId.INPUT_DATA_SELECTION
+                            val stepId =
+                                if (workflow.requiresDtc) ChatStepId.DTC_SELECTION else ChatStepId.INPUT_DATA_SELECTION
                             val displayIds = if (workflow.requiresDtc) {
                                 selectedIds.joinToString(", ")
                             } else {
@@ -654,12 +791,14 @@ class AiAgentViewModel(
                                 getString(Res.string.label_for_pids, displayIds)
                             }
 
-                            insertMessage(ChatMessage(
-                                sender = MessageSender.USER,
-                                text = selectionText,
-                                selectedIds = selectedIds,
-                                stepId = stepId
-                            ))
+                            insertMessage(
+                                ChatMessage(
+                                    sender = MessageSender.USER,
+                                    text = selectionText,
+                                    selectedIds = selectedIds,
+                                    stepId = stepId
+                                )
+                            )
                         }
 
                         updateAnalysisSummary()
@@ -684,7 +823,8 @@ class AiAgentViewModel(
                         moveToStep(ChatStepId.LIST_ANALYSIS, addPrompt = false)
                     } else if (goToSummary) {
                         if (selectedIds != null) {
-                            val stepId = if (workflow.requiresDtc) ChatStepId.DTC_SELECTION else ChatStepId.INPUT_DATA_SELECTION
+                            val stepId =
+                                if (workflow.requiresDtc) ChatStepId.DTC_SELECTION else ChatStepId.INPUT_DATA_SELECTION
                             val displayIds = if (workflow.requiresDtc) {
                                 selectedIds.joinToString(", ")
                             } else {
@@ -695,13 +835,15 @@ class AiAgentViewModel(
                             } else {
                                 getString(Res.string.label_for_pids, displayIds)
                             }
-                            
-                            insertMessage(ChatMessage(
-                                sender = MessageSender.USER,
-                                text = selectionText,
-                                selectedIds = selectedIds,
-                                stepId = stepId
-                            ))
+
+                            insertMessage(
+                                ChatMessage(
+                                    sender = MessageSender.USER,
+                                    text = selectionText,
+                                    selectedIds = selectedIds,
+                                    stepId = stepId
+                                )
+                            )
                         }
                         updateAnalysisSummary()
                         moveToStep(ChatStepId.CONFIRM_ANALYSIS)
@@ -745,6 +887,28 @@ class AiAgentViewModel(
             startOver()
             return
         }
+
+        val stepId = _currentStep.value?.id
+        if (stepId == ChatStepId.LIST_ANALYSIS && !prefsRepo.dontShowTokenInfo && !isConfirmedAfterTokenDialog) {
+            val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
+            if (workflow != null) {
+                if (!monetizationRepository.canAfford(workflow.tokenCost)) {
+                    viewModelScope.launch {
+                        ToastManager.show(
+                            "Недостатньо токенів (потрібно ${workflow.tokenCost})",
+                            ToastType.WARNING,
+                            drawableResource = Res.drawable.token
+                        )
+                    }
+                    return
+                }
+                pendingOption = option
+                pendingWorkflow = workflow
+                _showTokenInfoDialog.value = true
+                return
+            }
+        }
+
         Napier.d("AiAgent: Option selected: ${option.id} (${option.text})")
         _isSubmitting.value = true
         viewModelScope.launch {
@@ -755,19 +919,36 @@ class AiAgentViewModel(
                     return@launch
                 }
                 val stepId = _currentStep.value?.id
-                
+
                 if (stepId == ChatStepId.LIST_ANALYSIS) {
                     val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
                     if (workflow != null) {
+                        if (!monetizationRepository.canAfford(workflow.tokenCost)) {
+                            _isSubmitting.value = false
+                            ToastManager.show(
+                                "Недостатньо токенів (потрібно ${workflow.tokenCost})",
+                                ToastType.WARNING,
+                                drawableResource = Res.drawable.token
+                            )
+                            return@launch
+                        }
                         currentAnalysisSessionId = PlatformUtils.currentTimeMillis()
                     }
                 }
 
                 val userText = when (stepId) {
-                    ChatStepId.LIST_ANALYSIS -> getString(Res.string.label_start_analysis, optionText)
+                    ChatStepId.LIST_ANALYSIS -> getString(
+                        Res.string.label_start_analysis,
+                        optionText
+                    )
+
                     ChatStepId.CAR_SELECTION -> getString(Res.string.label_chosen_car, optionText)
                     ChatStepId.SESSION_SELECTION -> getString(Res.string.label_at_date, optionText)
-                    ChatStepId.ANALYSIS_DURATION -> getString(Res.string.label_with_time, optionText)
+                    ChatStepId.ANALYSIS_DURATION -> getString(
+                        Res.string.label_with_time,
+                        optionText
+                    )
+
                     else -> optionText
                 }
                 val shouldInsertUserMessage = when (stepId) {
@@ -777,173 +958,185 @@ class AiAgentViewModel(
                     ChatStepId.WAIT_FOR_TEMP,
                     ChatStepId.ASK_ADD_DTC,
                     ChatStepId.ASK_ADD_FREEZE_FRAME -> false
+
                     else -> true
                 }
                 if (shouldInsertUserMessage) {
-                    insertMessage(ChatMessage(
-                        sender = MessageSender.USER, 
-                        text = userText,
-                        resId = if (userText == optionText) option.textRes else null,
-                        optionId = option.id,
-                        stepId = stepId
-                    ))
+                    insertMessage(
+                        ChatMessage(
+                            sender = MessageSender.USER,
+                            text = userText,
+                            resId = if (userText == optionText) option.textRes else null,
+                            optionId = option.id,
+                            stepId = stepId
+                        )
+                    )
                 }
 
-            if (option.id == "btn_continue_analysis") {
-                continueInterruptedAnalysis()
-                return@launch
-            }
-
-            if (option.id == "btn_start_analysis") {
-                startConfirmedAnalysis()
-                return@launch
-            }
-
-            if (option.id == "btn_start_over" || option.nextStepId == ChatStepId.LIST_ANALYSIS) {
-                resetWorkflow()
-                moveToStep(ChatStepId.LIST_ANALYSIS)
-                return@launch
-            }
-
-            if (option.id == "btn_analyze_history") {
-                _isHistoryMode.value = true
-                currentAnalysisFilter = { !it.isLocalAnalysis() }
-                showCarSelection()
-                return@launch
-            }
-
-            if (option.id == "btn_yes" && _currentStep.value?.id == ChatStepId.ASK_ADD_DTC) {
-                if (_isHistoryMode.value) {
-                    showDtcSelection()
-                } else {
-                    // Start scan for live mode
-                    moveToStep(ChatStepId.DTC_FETCHING)
-                    faultsMutex.withLock { detectedFaults.clear() }
-                    lastFetchedFaults = emptyList()
-                    obdReader.startFaultScan()
+                if (option.id == "btn_continue_analysis") {
+                    continueInterruptedAnalysis()
+                    return@launch
                 }
-                return@launch
-            }
 
-            if (option.id == "btn_scan_vin") {
-                triggerVinScan()
-                return@launch
-            }
+                if (option.id == "btn_start_analysis") {
+                    startConfirmedAnalysis()
+                    return@launch
+                }
 
-            if (option.id == "btn_continue_temp" || option.id == "btn_lets_go" || option.id == "btn_continue_engine") {
-                moveToNextStep()
-                return@launch
-            }
-
-            if (option.id == "btn_yes" && _currentStep.value?.id == ChatStepId.ASK_ADD_FREEZE_FRAME) {
-                addFreezeDataRequested = true
-                moveToNextStep()
-                return@launch
-            }
-            if (option.id == "btn_no" && _currentStep.value?.id == ChatStepId.ASK_ADD_FREEZE_FRAME) {
-                addFreezeDataRequested = false
-                moveToNextStep()
-                return@launch
-            }
-
-            if (option.id == "btn_no" && _currentStep.value?.id == ChatStepId.ASK_ADD_DTC) {
-                selectedDtcs = emptyList()
-                moveToNextStep()
-                return@launch
-            }
-
-            if (_currentStep.value?.id == ChatStepId.LIST_ANALYSIS) {
-                val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
-                if (workflow != null) {
-                    val wasHistoryMode = _isHistoryMode.value
-                    val savedSessionId = selectedSessionId
-                    val savedCarId = selectedCarId
-                    val savedCarName = selectedCarName
-                    val savedSupportedPids = sessionSupportedPids
-                    val savedHistoryPids = sessionHistoryPids
-
+                if (option.id == "btn_start_over" || option.nextStepId == ChatStepId.LIST_ANALYSIS) {
                     resetWorkflow()
+                    moveToStep(ChatStepId.LIST_ANALYSIS)
+                    return@launch
+                }
 
-                    if (wasHistoryMode) {
-                        _isHistoryMode.value = true
-                        selectedSessionId = savedSessionId
-                        selectedCarId = savedCarId
-                        selectedCarName = savedCarName
-                        sessionSupportedPids = savedSupportedPids
-                        sessionHistoryPids = savedHistoryPids
-                        currentAnalysisFilter = { !it.isLocalAnalysis() }
-                    }
+                if (option.id == "btn_analyze_history") {
+                    _isHistoryMode.value = true
+                    currentAnalysisFilter = { !it.isLocalAnalysis() }
+                    showCarSelection()
+                    return@launch
+                }
 
-                    currentWorkflow = workflow
-                    currentInterval = workflow.interval
-                    workflowQueue.clear()
-                    workflowQueue.addAll(workflow.requiredSteps)
-                    
+                if (option.id == "btn_yes" && _currentStep.value?.id == ChatStepId.ASK_ADD_DTC) {
                     if (_isHistoryMode.value) {
-                        // History doesn't need duration selection
-                        workflowQueue.remove(ChatStepId.ANALYSIS_DURATION)
-                        // If it needs DTC fetching, in history we just go to selection
-                        if (workflowQueue.contains(ChatStepId.DTC_FETCHING)) {
-                            val index = workflowQueue.indexOf(ChatStepId.DTC_FETCHING)
-                            workflowQueue[index] = ChatStepId.DTC_SELECTION
-                        }
+                        showDtcSelection()
+                    } else {
+                        // Start scan for live mode
+                        moveToStep(ChatStepId.DTC_FETCHING)
+                        faultsMutex.withLock { detectedFaults.clear() }
+                        lastFetchedFaults = emptyList()
+                        obdReader.startFaultScan()
                     }
-                    
+                    return@launch
+                }
+
+                if (option.id == "btn_scan_vin") {
+                    triggerVinScan()
+                    return@launch
+                }
+
+                if (option.id == "btn_continue_temp" || option.id == "btn_lets_go" || option.id == "btn_continue_engine") {
                     moveToNextStep()
                     return@launch
                 }
-            }
 
-                when (_currentStep.value?.id) {
-                ChatStepId.CAR_SELECTION -> {
-                    if (option.id == "test_car") {
-                        ToastManager.show(getString(Res.string.msg_test_car_sessions_not_found), ToastType.INFO)
+                if (option.id == "btn_yes" && _currentStep.value?.id == ChatStepId.ASK_ADD_FREEZE_FRAME) {
+                    addFreezeDataRequested = true
+                    moveToNextStep()
+                    return@launch
+                }
+                if (option.id == "btn_no" && _currentStep.value?.id == ChatStepId.ASK_ADD_FREEZE_FRAME) {
+                    addFreezeDataRequested = false
+                    moveToNextStep()
+                    return@launch
+                }
+
+                if (option.id == "btn_no" && _currentStep.value?.id == ChatStepId.ASK_ADD_DTC) {
+                    selectedDtcs = emptyList()
+                    moveToNextStep()
+                    return@launch
+                }
+
+                if (_currentStep.value?.id == ChatStepId.LIST_ANALYSIS) {
+                    val workflow = AnalysisWorkflow.fromId(option.id.removePrefix("analysis_"))
+                    if (workflow != null) {
+                        val wasHistoryMode = _isHistoryMode.value
+                        val savedSessionId = selectedSessionId
+                        val savedCarId = selectedCarId
+                        val savedCarName = selectedCarName
+                        val savedSupportedPids = sessionSupportedPids
+                        val savedHistoryPids = sessionHistoryPids
+
+                        resetWorkflow()
+
+                        if (wasHistoryMode) {
+                            _isHistoryMode.value = true
+                            selectedSessionId = savedSessionId
+                            selectedCarId = savedCarId
+                            selectedCarName = savedCarName
+                            sessionSupportedPids = savedSupportedPids
+                            sessionHistoryPids = savedHistoryPids
+                            currentAnalysisFilter = { !it.isLocalAnalysis() }
+                        }
+
+                        currentWorkflow = workflow
+                        currentInterval = workflow.interval
+                        workflowQueue.clear()
+                        workflowQueue.addAll(workflow.requiredSteps)
+
+                        if (_isHistoryMode.value) {
+                            // History doesn't need duration selection
+                            workflowQueue.remove(ChatStepId.ANALYSIS_DURATION)
+                            // If it needs DTC fetching, in history we just go to selection
+                            if (workflowQueue.contains(ChatStepId.DTC_FETCHING)) {
+                                val index = workflowQueue.indexOf(ChatStepId.DTC_FETCHING)
+                                workflowQueue[index] = ChatStepId.DTC_SELECTION
+                            }
+                        }
+
+                        moveToNextStep()
                         return@launch
                     }
-                    val carId = option.id.toLongOrNull() ?: return@launch
-                    val sessions = historyRepository.getSessionsForCar(carId).first()
-                    if (sessions.isEmpty()) {
-                        ToastManager.show(getString(Res.string.msg_no_history_found_for_car), ToastType.INFO)
-                    } else {
-                        selectedCarId = carId
-                        selectedCarName = optionText
-                        showSessionSelection()
-                    }
                 }
-                ChatStepId.SESSION_SELECTION -> {
-                    _isHistoryMode.value = true
-                    currentAnalysisFilter = { !it.isLocalAnalysis() }
-                    selectedSessionId = option.id.toLongOrNull()
-                    selectedSessionDate = optionText
-                    selectedSessionId?.let { id ->
-                        try {
-                            val counts = historyRepository.getPidCountsForSession(id).first()
-                            sessionHistoryPids = counts.map { it.pid }.toSet()
-                            val pids = sessionHistoryPids.toMutableList()
-                            // If we have faults in this session, add virtual PIDs for DTC support
-                            val faults = historyRepository.getFaultsForSession(id).first()
-                            if (faults.isNotEmpty()) {
-                                pids.add("0101")
-                                pids.add("01A6")
-                            }
-                            sessionSupportedPids = pids
-                        } catch (e: Exception) {
-                            sessionSupportedPids = emptyList()
+
+                when (_currentStep.value?.id) {
+                    ChatStepId.CAR_SELECTION -> {
+                        if (option.id == "test_car") {
+                            ToastManager.show(
+                                getString(Res.string.msg_test_car_sessions_not_found),
+                                ToastType.INFO
+                            )
+                            return@launch
+                        }
+                        val carId = option.id.toLongOrNull() ?: return@launch
+                        val sessions = historyRepository.getSessionsForCar(carId).first()
+                        if (sessions.isEmpty()) {
+                            ToastManager.show(
+                                getString(Res.string.msg_no_history_found_for_car),
+                                ToastType.INFO
+                            )
+                        } else {
+                            selectedCarId = carId
+                            selectedCarName = optionText
+                            showSessionSelection()
                         }
                     }
-                    moveToStep(ChatStepId.LIST_ANALYSIS)
-                }
-                ChatStepId.ANALYSIS_DURATION -> {
-                    val interval = AnalysisInterval.fromId(option.id)
-                    if (interval != null) {
-                        currentInterval = interval
-                        updateAnalysisSummary()
+
+                    ChatStepId.SESSION_SELECTION -> {
+                        _isHistoryMode.value = true
+                        currentAnalysisFilter = { !it.isLocalAnalysis() }
+                        selectedSessionId = option.id.toLongOrNull()
+                        selectedSessionDate = optionText
+                        selectedSessionId?.let { id ->
+                            try {
+                                val counts = historyRepository.getPidCountsForSession(id).first()
+                                sessionHistoryPids = counts.map { it.pid }.toSet()
+                                val pids = sessionHistoryPids.toMutableList()
+                                // If we have faults in this session, add virtual PIDs for DTC support
+                                val faults = historyRepository.getFaultsForSession(id).first()
+                                if (faults.isNotEmpty()) {
+                                    pids.add("0101")
+                                    pids.add("01A6")
+                                }
+                                sessionSupportedPids = pids
+                            } catch (e: Exception) {
+                                sessionSupportedPids = emptyList()
+                            }
+                        }
+                        moveToStep(ChatStepId.LIST_ANALYSIS)
                     }
-                    moveToStep(ChatStepId.CONFIRM_ANALYSIS)
-                }
-                else -> {
-                    option.nextStepId?.let { moveToStep(it) }
-                }
+
+                    ChatStepId.ANALYSIS_DURATION -> {
+                        val interval = AnalysisInterval.fromId(option.id)
+                        if (interval != null) {
+                            currentInterval = interval
+                            updateAnalysisSummary()
+                        }
+                        moveToStep(ChatStepId.CONFIRM_ANALYSIS)
+                    }
+
+                    else -> {
+                        option.nextStepId?.let { moveToStep(it) }
+                    }
                 }
             } catch (e: Exception) {
                 Napier.e("AiAgent: Failed to process option ${option.id}", e)
@@ -964,53 +1157,62 @@ class AiAgentViewModel(
                     ToastManager.show(getString(Res.string.nothing_selected), ToastType.INFO)
                     return@launch
                 }
-            
-            if (currentStepId == ChatStepId.DTC_SELECTION) {
-                selectedDtcs = selectedIds.mapNotNull { value ->
-                    value.trim().uppercase().takeIf { it.matches(Regex("[PCBU][0-9A-F]{4}")) }
-                }.distinct()
-                val freezeSupported = if (_isHistoryMode.value) {
-                    val sessionId = selectedSessionId
-                    if (sessionId != null) {
-                        historyRepository.getFaultsForSession(sessionId).first()
-                            .filter { it.freezeFrameData != null }
-                            .map { it.code.uppercase() }
-                            .toSet()
-                    } else emptySet()
-                } else {
-                    obdReader.freezeFrameDtcs.map { it.uppercase() }.toSet()
-                }
-                
-                _selectedDtcsWithFreeze.value = selectedDtcs.filter { freezeSupported.contains(it) }.toSet()
-                
-                if (_selectedDtcsWithFreeze.value.isNotEmpty()) {
-                    moveToStep(ChatStepId.ASK_ADD_FREEZE_FRAME)
-                    return@launch
-                }
-            } else {
-                selectedPids = selectedIds.map(String::trim).filter(String::isNotEmpty).distinct()
-            }
 
-            val resId = if (currentStepId == ChatStepId.DTC_SELECTION) Res.string.analysis_summary_dtc_codes else Res.string.analysis_summary_pids
+                if (currentStepId == ChatStepId.DTC_SELECTION) {
+                    selectedDtcs = selectedIds.mapNotNull { value ->
+                        value.trim().uppercase().takeIf { it.matches(Regex("[PCBU][0-9A-F]{4}")) }
+                    }.distinct()
+                    val freezeSupported = if (_isHistoryMode.value) {
+                        val sessionId = selectedSessionId
+                        if (sessionId != null) {
+                            historyRepository.getFaultsForSession(sessionId).first()
+                                .filter { it.freezeFrameData != null }
+                                .map { it.code.uppercase() }
+                                .toSet()
+                        } else emptySet()
+                    } else {
+                        obdReader.freezeFrameDtcs.map { it.uppercase() }.toSet()
+                    }
+
+                    _selectedDtcsWithFreeze.value =
+                        selectedDtcs.filter { freezeSupported.contains(it) }.toSet()
+
+                    if (_selectedDtcsWithFreeze.value.isNotEmpty()) {
+                        moveToStep(ChatStepId.ASK_ADD_FREEZE_FRAME)
+                        return@launch
+                    }
+                } else {
+                    selectedPids =
+                        selectedIds.map(String::trim).filter(String::isNotEmpty).distinct()
+                }
+
+                val resId =
+                    if (currentStepId == ChatStepId.DTC_SELECTION) Res.string.analysis_summary_dtc_codes else Res.string.analysis_summary_pids
 // ... (rest of the function)
 
-            val normalizedIds = if (currentStepId == ChatStepId.DTC_SELECTION) selectedDtcs else selectedPids
-            if (normalizedIds.isEmpty()) {
-                ToastManager.show(getString(Res.string.nothing_selected), ToastType.INFO)
-                return@launch
-            }
-            insertMessage(ChatMessage(
-                sender = MessageSender.USER,
-                text = if (currentStepId == ChatStepId.DTC_SELECTION) {
-                    getString(Res.string.label_with_dtc, normalizedIds.joinToString(", "))
-                } else {
-                    getString(Res.string.label_for_pids, AiAgentSummaryFormatter.formatPidNames(normalizedIds, pidsRepo))
-                },
-                selectedIds = normalizedIds,
-                stepId = currentStepId
-            ))
+                val normalizedIds =
+                    if (currentStepId == ChatStepId.DTC_SELECTION) selectedDtcs else selectedPids
+                if (normalizedIds.isEmpty()) {
+                    ToastManager.show(getString(Res.string.nothing_selected), ToastType.INFO)
+                    return@launch
+                }
+                insertMessage(
+                    ChatMessage(
+                        sender = MessageSender.USER,
+                        text = if (currentStepId == ChatStepId.DTC_SELECTION) {
+                            getString(Res.string.label_with_dtc, normalizedIds.joinToString(", "))
+                        } else {
+                            getString(
+                                Res.string.label_for_pids,
+                                AiAgentSummaryFormatter.formatPidNames(normalizedIds, pidsRepo)
+                            )
+                        },
+                        selectedIds = normalizedIds,
+                        stepId = currentStepId
+                    )
+                )
 
-            updateAnalysisSummary()
+                updateAnalysisSummary()
                 moveToNextStep()
             } catch (e: Exception) {
                 Napier.e("AiAgent: Failed to confirm selection", e)
@@ -1037,14 +1239,17 @@ class AiAgentViewModel(
                             obdReader.startFaultScan()
                         }
                     }
+
                     ChatStepId.DTC_SELECTION -> showDtcSelection()
                     ChatStepId.INPUT_DATA_SELECTION -> showInputDataSelection()
                     ChatStepId.START_ENGINE -> {
                         moveToStep(ChatStepId.START_ENGINE)
                     }
+
                     ChatStepId.WAIT_FOR_TEMP -> {
                         moveToStep(ChatStepId.WAIT_FOR_TEMP)
                     }
+
                     else -> moveToStep(nextId)
                 }
             } else {
@@ -1060,24 +1265,24 @@ class AiAgentViewModel(
     private suspend fun showInputDataSelection(skipMove: Boolean = false) {
         try {
             pidsRepo.getPids().first().let { allPids ->
-            val pidsToShow = if (_isHistoryMode.value) {
-                allPids.filter { it.pidCode in sessionHistoryPids }
-            } else {
-                allPids
-            }
-            val selectionItems = pidsToShow.map { pid ->
-                val pidDimension = pid.getUnitLabel(true)
-                val title = (if (pid.name.isNullOrBlank()) pid.shortName else pid.name) +
-                        (if (pidDimension.isNotBlank()) " ($pidDimension)" else "")
-                SelectionItem(
-                    id = pid.pidCode, 
-                    text = title, 
-                    isSupported = true,
-                    iconDrawable = PidUtility.getDeviceIconBy(pid.pidCode)
-                )
-            }.sortedByDescending { it.isSupported }
-            
-            if (!skipMove) moveToStep(ChatStepId.INPUT_DATA_SELECTION)
+                val pidsToShow = if (_isHistoryMode.value) {
+                    allPids.filter { it.pidCode in sessionHistoryPids }
+                } else {
+                    allPids
+                }
+                val selectionItems = pidsToShow.map { pid ->
+                    val pidDimension = pid.getUnitLabel(true)
+                    val title = (if (pid.name.isNullOrBlank()) pid.shortName else pid.name) +
+                            (if (pidDimension.isNotBlank()) " ($pidDimension)" else "")
+                    SelectionItem(
+                        id = pid.pidCode,
+                        text = title,
+                        isSupported = true,
+                        iconDrawable = PidUtility.getDeviceIconBy(pid.pidCode)
+                    )
+                }.sortedByDescending { it.isSupported }
+
+                if (!skipMove) moveToStep(ChatStepId.INPUT_DATA_SELECTION)
                 if (selectionItems.isEmpty()) {
                     ToastManager.show(getString(Res.string.no_data_available), ToastType.ERROR)
                     if (!skipMove) {
@@ -1104,18 +1309,21 @@ class AiAgentViewModel(
                 isEngineStartHandled = false
                 obdReader.setDynamicPids(listOf("010C"))
             }
+
             ChatStepId.WAIT_FOR_TEMP -> {
                 isTempWarmupHandled = false
                 _liveCoolantTemp.value = 0f
                 obdReader.setDynamicPids(listOf("0105"))
             }
+
             else -> obdReader.setDynamicPids(emptyList())
         }
 
         val currentStepValue = _currentStep.value
-        val supportedPids = if (_isHistoryMode.value) sessionSupportedPids else obdReader.getSupportedPidCommands()
+        val supportedPids =
+            if (_isHistoryMode.value) sessionSupportedPids else obdReader.getSupportedPidCommands()
         val step = decisionTree.getStep(
-            stepId, 
+            stepId,
             currentWorkflow?.availableIntervals ?: emptyList(),
             supportedPids,
             historyMode = _isHistoryMode.value,
@@ -1130,7 +1338,7 @@ class AiAgentViewModel(
                 stepStack.add(currentId)
             }
         }
-        
+
         _isBackVisible.value = stepStack.isNotEmpty() || _isHistoryMode.value
         _currentStep.value = step
         _isSubmitting.value = false
@@ -1200,7 +1408,7 @@ class AiAgentViewModel(
         }
         if (messageRes == null && fallbackText.isBlank()) return
 
-        val messagesInCurrentFlow = chatDao.getAllMessages().first().takeWhile { 
+        val messagesInCurrentFlow = chatDao.getAllMessages().first().takeWhile {
             it.stepId != ChatStepId.LIST_ANALYSIS && it.optionId != "btn_start_over"
         }
         val existingPrompt = messagesInCurrentFlow.firstOrNull {
@@ -1245,12 +1453,19 @@ class AiAgentViewModel(
     private fun continueInterruptedAnalysis() {
         viewModelScope.launch {
             val messages = chatMessages.value
-            val interruptedMessage = messages.find { it.status == MessageStatus.ANALYZING } ?: return@launch
+            val interruptedMessage =
+                messages.find { it.status == MessageStatus.ANALYZING } ?: return@launch
 
             val workflow = interruptedMessage.analysisType ?: return@launch
-            val duration = if (interruptedMessage.duration > 0) interruptedMessage.duration else 10000L
+            val duration =
+                if (interruptedMessage.duration > 0) interruptedMessage.duration else 10000L
 
-            analysisLauncher.executeAnalysis(interruptedMessage.id, workflow, interruptedMessage.selectedIds, duration)
+            analysisLauncher.executeAnalysis(
+                interruptedMessage.id,
+                workflow,
+                interruptedMessage.selectedIds,
+                duration
+            )
             moveToStep(ChatStepId.LIST_ANALYSIS, addPrompt = false)
         }
     }
@@ -1326,16 +1541,38 @@ class AiAgentViewModel(
             }
             return
         }
-        isAnalysisStarted = true
         val workflow = currentWorkflow ?: AnalysisWorkflow.DTC
+
+        if (!monetizationRepository.canAfford(workflow.tokenCost)) {
+            viewModelScope.launch {
+                ToastManager.show(
+                    "Недостатньо токенів (потрібно ${workflow.tokenCost})",
+                    ToastType.WARNING,
+                    drawableResource = Res.drawable.token
+                )
+            }
+            return
+        }
+
+        executeConfirmedAnalysis(workflow)
+    }
+
+    private fun executeConfirmedAnalysis(workflow: AnalysisWorkflow) {
+        isAnalysisStarted = true
         val duration = currentInterval?.toMillis() ?: workflow.interval.toMillis()
-        
+
         Napier.d("AiAgent: Starting analysis: $workflow, duration: $duration")
         _isSubmitting.value = true
         viewModelScope.launch {
             try {
                 val allSelectedIds = (selectedPids + selectedDtcs).distinct()
-                startAnalysis(workflow, allSelectedIds, duration, selectedSessionId, addFreezeDataRequested)
+                startAnalysis(
+                    workflow,
+                    allSelectedIds,
+                    duration,
+                    selectedSessionId,
+                    addFreezeDataRequested
+                )
             } catch (e: Exception) {
                 isAnalysisStarted = false
                 Napier.e("AiAgent: Failed to start analysis", e)
@@ -1358,13 +1595,20 @@ class AiAgentViewModel(
             ?: car?.let { if (it.make.isNotBlank() || it.model.isNotBlank()) "${it.make} ${it.model}".trim() else null }
     }
 
-    private fun startAnalysis(workflow: AnalysisWorkflow, selectedIds: List<String>? = null, customDuration: Long? = null, sessionId: Long? = null, includeFreeze: Boolean = false) {
+    private fun startAnalysis(
+        workflow: AnalysisWorkflow,
+        selectedIds: List<String>? = null,
+        customDuration: Long? = null,
+        sessionId: Long? = null,
+        includeFreeze: Boolean = false
+    ) {
         viewModelScope.launch {
             _currentStep.value = null
             val idsToUse = selectedIds ?: (selectedPids + selectedDtcs).distinct()
-            val duration = if (sessionId != null) 0L else (customDuration ?: workflow.interval.toMillis())
+            val duration =
+                if (sessionId != null) 0L else (customDuration ?: workflow.interval.toMillis())
             val carName = resolveCarName()
-            
+
             val agentMessageId = insertMessage(
                 ChatMessage(
                     sender = MessageSender.AGENT,
@@ -1376,7 +1620,14 @@ class AiAgentViewModel(
                     carName = carName
                 )
             )
-            analysisLauncher.executeAnalysis(agentMessageId, workflow, idsToUse, duration, sessionId, includeFreeze)
+            analysisLauncher.executeAnalysis(
+                agentMessageId,
+                workflow,
+                idsToUse,
+                duration,
+                sessionId,
+                includeFreeze
+            )
             selectedPids = emptyList()
             selectedDtcs = emptyList()
             addFreezeDataRequested = false
@@ -1388,12 +1639,14 @@ class AiAgentViewModel(
             analysisLauncher.stopAnalysis(messageId)
             val msg = chatDao.getMessageById(messageId)
             if (msg != null) {
-                chatDao.insertMessage(msg.copy(
-                    status = MessageStatus.FAILED,
-                    text = getString(Res.string.ai_agent_analysis_stopped),
-                    progress = 0,
-                    remainingTime = 0
-                ))
+                chatDao.insertMessage(
+                    msg.copy(
+                        status = MessageStatus.FAILED,
+                        text = getString(Res.string.ai_agent_analysis_stopped),
+                        progress = 0,
+                        remainingTime = 0
+                    )
+                )
             }
         }
     }
@@ -1406,7 +1659,10 @@ class AiAgentViewModel(
                 val failed = chatDao.getMessageById(messageId)
                 val workflow = failed?.analysisType
                 if (failed == null || failed.status != MessageStatus.FAILED || workflow == null) {
-                    ToastManager.show(getString(Res.string.ai_agent_analysis_error), ToastType.ERROR)
+                    ToastManager.show(
+                        getString(Res.string.ai_agent_analysis_error),
+                        ToastType.ERROR
+                    )
                     return@launch
                 }
                 val retryId = insertMessage(
@@ -1490,7 +1746,14 @@ class AiAgentViewModel(
         val lastInDb = chatDao.getLastMessage()
         if (lastInDb == null || !isSameDay(lastInDb.timestamp, timestamp)) {
             val dateText = DateTimeUtils.formatDate(timestamp, prefsRepo.language)
-            chatDao.insertMessage(ChatMessage(sender = MessageSender.SYSTEM, text = dateText, timestamp = timestamp - 1, analysisSessionId = currentAnalysisSessionId))
+            chatDao.insertMessage(
+                ChatMessage(
+                    sender = MessageSender.SYSTEM,
+                    text = dateText,
+                    timestamp = timestamp - 1,
+                    analysisSessionId = currentAnalysisSessionId
+                )
+            )
         }
 
         return chatDao.insertMessage(messageToInsert.copy(timestamp = timestamp))

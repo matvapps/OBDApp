@@ -664,4 +664,10 @@
     <string name="presale_test_skipped_dpf_short">Тест пропущено: сажовий фільтр DPF не підтримується на цьому авто.</string>
     <string name="presale_test_skipped_user">Тест пропущено користувачем.</string>
     <string name="eval_battery_timeout">Таймаут зчитування напруги АКБ.</string>
+
+    <string name="token_cost_badge">%1$d 🪙</string>
+    <string name="tokens_not_enough">Недостатньо токенів (потрібно %d)</string>
+    <string name="tokens_purchase_info_title">Інформація про токени</string>
+    <string name="tokens_purchase_info_subtitle">Токени спишуться лише після успішного завершення аналізу, щоб ви були гарантовано впевнені у результаті. Якщо аналіз буде скасовано або перервано в процесі, токени не спишуться.</string>
+    <string name="dont_show_again">Більше не показувати</string>
 </resources>

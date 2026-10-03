@@ -21,9 +21,7 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 
-val LocalBlurManager = staticCompositionLocalOf<BlurManager> {
-    error("No BlurManager provided")
-}
+val LocalBlurManager = staticCompositionLocalOf<BlurManager?> { null }
 
 class BlurManager {
     val overlays = mutableStateListOf<@Composable () -> Unit>()
