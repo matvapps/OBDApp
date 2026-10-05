@@ -22,6 +22,9 @@ import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisProgressR
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AndroidAnalysisProgressReporter
 import com.matvappstudio.brrrum.presentation.components.ads.AndroidPlatformAdProvider
 import com.matvappstudio.brrrum.presentation.components.ads.PlatformAdProvider
+import com.matvappstudio.brrrum.presentation.components.billing.BillingManager
+import com.matvappstudio.brrrum.presentation.components.billing.AndroidBillingProvider
+import com.matvappstudio.brrrum.presentation.components.billing.BillingProvider
 import com.matvappstudio.brrrum.utils.FileUtils
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
@@ -34,6 +37,8 @@ actual fun platformModule(): Module = module {
     single<AuthRepository> { FirebaseAuthRepository() }
     single<RemoteTokenDataSource> { FirestoreDataSource() }
     single<PlatformAdProvider> { AndroidPlatformAdProvider(get()) }
+    single { BillingManager(get(), get(), get()) }
+    single<BillingProvider> { AndroidBillingProvider(get()) }
     single<DeviceScanner> { AndroidDeviceScanner(get()) }
     single<ObdTransport> { AndroidObdTransport(get()) }
     single<AnalysisProgressReporter> { AndroidAnalysisProgressReporter(get(), get()) }

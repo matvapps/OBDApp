@@ -91,6 +91,7 @@ kotlin {
             implementation(project.dependencies.platform("com.google.firebase:firebase-bom:33.1.2"))
             implementation("com.google.firebase:firebase-auth-ktx")
             implementation("com.google.firebase:firebase-firestore-ktx")
+            implementation("com.google.firebase:firebase-functions-ktx")
             implementation("com.google.android.gms:play-services-ads:23.6.0")
             implementation("com.android.billingclient:billing-ktx:9.1.0")
             implementation("androidx.credentials:credentials:1.3.0")

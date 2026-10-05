@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,13 +83,6 @@ fun AppToastHost() {
 
 @Composable
 private fun ToastContent(toast: ToastEvent) {
-    val bgColor = when (toast.type) {
-        ToastType.INFO -> Color(0xFF2C2C2C)
-        ToastType.SUCCESS -> AppTeal
-        ToastType.ERROR -> AppRed
-        ToastType.WARNING -> AppOrange
-    }
-
     val icon = when (toast.type) {
         ToastType.SUCCESS -> Res.drawable.ic_done
         ToastType.ERROR -> Res.drawable.ic_adapter_disconnected
@@ -103,7 +95,7 @@ private fun ToastContent(toast: ToastEvent) {
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(AppGrayDark.copy(alpha = 0.95f))
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -115,19 +107,19 @@ private fun ToastContent(toast: ToastEvent) {
                 ToastType.ERROR -> AppRed
                 ToastType.WARNING -> AppOrange
             },
-            modifier = Modifier.size(26.dp)
+            modifier = Modifier.size(24.dp)
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = if (toast.messageRes != null) stringResource(toast.messageRes) else toast.message,
+            color = when (toast.type) {
+                ToastType.INFO -> AppWhite
+                ToastType.SUCCESS -> AppGreen
+                ToastType.ERROR -> AppRed
+                ToastType.WARNING -> AppOrange
+            },
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
-    Text(
-        text = if (toast.messageRes != null) stringResource(toast.messageRes) else toast.message,
-        color = when (toast.type) {
-            ToastType.INFO -> AppWhite
-            ToastType.SUCCESS -> AppGreen
-            ToastType.ERROR -> AppRed
-            ToastType.WARNING -> AppOrange
-        },
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Normal
-    )
 }

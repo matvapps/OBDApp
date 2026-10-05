@@ -68,6 +68,16 @@ import io.grafima.charts.line.LineDataPoint
 import io.grafima.charts.line.LineDataSet
 import io.grafima.charts.line.LineSeries
 import io.grafima.charts.line.LineValueLabelConfig
+import com.matvappstudio.brrrum.presentation.navigation.LocalNavController
+import com.matvappstudio.brrrum.presentation.navigation.Screen
+import com.matvappstudio.brrrum.presentation.base.LocalDialogController
+import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
+import com.matvappstudio.brrrum.presentation.components.AppTealButton
+import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
+import brrrum.composeapp.generated.resources.chart_limit_title
+import brrrum.composeapp.generated.resources.chart_limit_subtitle
+import brrrum.composeapp.generated.resources.btn_subscribe
+import brrrum.composeapp.generated.resources.cancel
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,6 +88,8 @@ fun ChartsLiveScreen(
     onDetails: (Long) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val showLimitDialog by viewModel.showLimitDialog.collectAsState()
+    val navController = LocalNavController.current
     var showAddDialog by remember { mutableStateOf(false) }
 
     BaseScreen(
@@ -188,6 +200,33 @@ fun ChartsLiveScreen(
                     },
                     onDismissRequest = { showAddDialog = false }
                 )
+            }
+
+            if (showLimitDialog) {
+                AppAlertDialog(
+                    title = stringResource(Res.string.chart_limit_title),
+                    subtitle = stringResource(Res.string.chart_limit_subtitle),
+                    onDismissRequest = { viewModel.dismissLimitDialog() }
+                ) {
+                    val controller = LocalDialogController.current
+                    AppTealButton(
+                        text = stringResource(Res.string.btn_subscribe),
+                        onClick = {
+                            viewModel.dismissLimitDialog()
+                            controller.dismiss()
+                            navController.navigate(Screen.Profile.route)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    AppOrangeButton(
+                        text = stringResource(Res.string.cancel),
+                        onClick = {
+                            viewModel.dismissLimitDialog()
+                            controller.dismiss()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }

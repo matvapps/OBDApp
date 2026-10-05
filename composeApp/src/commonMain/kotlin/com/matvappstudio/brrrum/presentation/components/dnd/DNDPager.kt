@@ -37,7 +37,23 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.matvappstudio.brrrum.presentation.theme.AppGray
+import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material.Icon
+import androidx.compose.material.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.ic_plus
+import brrrum.composeapp.generated.resources.add_dashboard_page
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -46,12 +62,16 @@ import kotlin.time.Duration.Companion.milliseconds
 fun DragAndDropPager(
     state: DNDState,
     pagerState: PagerState,
+    isGoldTier: Boolean = false,
+    maxCustomDashboards: Int = Int.MAX_VALUE,
+    onAddPage: () -> Unit = {},
     modifier: Modifier = Modifier,
     headerContent: @Composable () -> Unit = {},
     itemContent: @Composable (DNDItemData) -> Unit
 ) {
     var gridPositionInWindow by remember { mutableStateOf(Offset.Zero) }
     val horizontalPadding = 16.dp
+    var pullOffset by remember { mutableStateOf(0f) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -120,6 +140,37 @@ fun DragAndDropPager(
             userScrollEnabled = state.draggingItem == null,
             beyondViewportPageCount = 1
         ) { pageIndex ->
+            val isLastPage = pageIndex == pageCount - 1
+            val pageModifier = if (isLastPage && isGoldTier) {
+                Modifier
+                    .padding(horizontal = horizontalPadding)
+                    .pointerInput(isGoldTier, pagerState.currentPage, pageCount) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { pullOffset = 0f },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                if (dragAmount < 0f) {
+                                    pullOffset = (pullOffset - dragAmount).coerceIn(0f, width / 3f)
+                                } else if (pullOffset > 0f) {
+                                    pullOffset = (pullOffset - dragAmount).coerceIn(0f, width / 3f)
+                                }
+                            },
+                            onDragEnd = {
+                                val threshold = width / 3f
+                                if (pullOffset >= threshold) {
+                                    onAddPage()
+                                }
+                                pullOffset = 0f
+                            },
+                            onDragCancel = {
+                                pullOffset = 0f
+                            }
+                        )
+                    }
+            } else {
+                Modifier.padding(horizontal = horizontalPadding)
+            }
+
             if (pageIndex == 0) {
                 headerContent()
             } else {
@@ -129,10 +180,48 @@ fun DragAndDropPager(
                     cellSize = cellSize,
                     rowCount = rowCount,
                     itemContent = itemContent,
-                    modifier = Modifier
-                        .padding(horizontal = horizontalPadding)
-                        .dndController(state, cellSize, rowCount, pagerState, gridPositionInWindow, paddingPx)
+                    modifier = pageModifier.dndController(state, cellSize, rowCount, pagerState, gridPositionInWindow, paddingPx)
                 )
+            }
+        }
+
+        // Pull to add visual overlay on the right edge of the last page
+        if (isGoldTier && pagerState.currentPage == pageCount - 1 && pullOffset > 0f) {
+            val progress = (pullOffset / (width / 3f)).coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .wrapContentWidth(Alignment.End, unbounded = true)
+                    .width(140.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, AppTeal.copy(alpha = 0.4f * progress))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .graphicsLayer { alpha = progress }
+                        .padding(horizontal = 12.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_plus),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(Res.string.add_dashboard_page),
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
 
@@ -152,6 +241,7 @@ fun DragAndDropPager(
 @Composable
 fun DNDPagerIndicator(
     pagerState: PagerState,
+    maxCustomDashboards: Int = Int.MAX_VALUE,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -161,6 +251,8 @@ fun DNDPagerIndicator(
     ) {
         repeat(pagerState.pageCount) { iteration ->
             val isSelected = pagerState.currentPage == iteration
+            val isRestricted = iteration > 0 && iteration > maxCustomDashboards
+            val activeColor = if (isRestricted) AppRed else AppTeal
 
             Box(
                 modifier = Modifier
@@ -171,8 +263,8 @@ fun DNDPagerIndicator(
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        AppTeal.copy(alpha = 0.6f),
-                                        AppTeal.copy(alpha = 0.2f),
+                                        activeColor.copy(alpha = 0.6f),
+                                        activeColor.copy(alpha = 0.2f),
                                         Color.Transparent
                                     ),
                                     center = center,
@@ -185,7 +277,7 @@ fun DNDPagerIndicator(
                     }
                     .clip(CircleShape)
                     .background(
-                        if (isSelected) AppTeal
+                        if (isSelected) activeColor
                         else AppGray.copy(alpha = 0.4f)
                     )
             )

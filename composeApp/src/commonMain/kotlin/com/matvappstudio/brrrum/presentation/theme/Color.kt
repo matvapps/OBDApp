@@ -59,7 +59,7 @@ val SilverGradient = Brush.linearGradient(
 
 val GoldGradient = Brush.linearGradient(
     colors = listOf(
+        Color(0xFFFFEB3B),  // AppYellow
         Color(0xFFFF4D00), // AppOrange
-        Color(0xFFFFEB3B)  // AppYellow
     )
 )

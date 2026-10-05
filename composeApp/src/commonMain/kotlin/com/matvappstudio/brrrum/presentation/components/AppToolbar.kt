@@ -3,9 +3,6 @@ package com.matvappstudio.brrrum.presentation.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
@@ -23,6 +21,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,6 +34,7 @@ import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ic_btn_back
 import com.matvappstudio.brrrum.presentation.Contract
 import com.matvappstudio.brrrum.presentation.theme.AppBackgroundTop
+import com.matvappstudio.brrrum.presentation.theme.AppTeal
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeSourceSelection
@@ -59,6 +59,7 @@ fun AppToolbar(
     onNavigationClick: (() -> Unit)? = null,
     showBackBtn: Boolean = true,
     navigationIcon: Painter? = null,
+    tierBrush: Brush? = null,
     onForwardClick: (() -> Unit)? = null,
     forwardIcon: Painter? = null,
     actions: @Composable RowScope.() -> Unit = {},

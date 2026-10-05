@@ -22,6 +22,8 @@ import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.obd.ObdSessionManager
 import com.matvappstudio.brrrum.presentation.components.ads.AdManager
 import com.matvappstudio.brrrum.presentation.components.ads.DefaultPlatformAdProvider
+import com.matvappstudio.brrrum.presentation.components.billing.BillingProvider
+import com.matvappstudio.brrrum.presentation.components.billing.DefaultBillingProvider
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AiAgentViewModel
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AiDecisionTree
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisLauncher
@@ -93,16 +95,17 @@ val commonModule = module {
     
     single<MonetizationRepository> { MonetizationRepositoryImpl(get(), get(), get()) }
     single { AdManager(get(), DefaultPlatformAdProvider()) }
+    single<BillingProvider> { DefaultBillingProvider() }
 
-    factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { FaultListViewModel(get(), get()) }
     factory { (code: String) -> FaultDetailViewModel(code, get(), get(), get()) }
     factory { SettingsViewModel(get()) }
-    factory { ProfileViewModel(get(), get(), get()) }
+    factory { ProfileViewModel(get(), get(), get(), get()) }
     factory { PidSetsViewModel() }
     factory { SelfTestsViewModel(get()) }
-    factory { GarageViewModel(get(), get()) }
-    factory { AddCarViewModel(get(), get(), get()) }
+    factory { GarageViewModel(get(), get(), get()) }
+    factory { AddCarViewModel(get(), get(), get(), get()) }
     factory { (onConfirmed: (VinReportData, AnalysisResultData) -> Unit) -> VinCodeViewModel(get(), get(), onConfirmed) }
     factory { (onConfirmed: (List<PhotoReportData>) -> Unit) -> VisualPhotoViewModel(onConfirmed) }
     factory { CheckConnectionViewModel(get()) }
@@ -119,7 +122,7 @@ val commonModule = module {
     factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { (messageId: Long) -> AnalysisResultViewModel(get(), messageId) }
     factory { ConnectViewModel(get(), get()) }
-    factory { ChartsLiveViewModel(get(), get(), get(), get(), get()) }
+    factory { ChartsLiveViewModel(get(), get(), get(), get(), get(), get()) }
     factory { (chartId: Long, pids: List<String>?, sessionId: Long?) ->
         ChartsDetailViewModel(chartId, pids, sessionId, get(), get(), get(), get())
     }

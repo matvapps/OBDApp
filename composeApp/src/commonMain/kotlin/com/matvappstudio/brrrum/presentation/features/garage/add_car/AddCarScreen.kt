@@ -50,6 +50,7 @@ import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.add_car
 import brrrum.composeapp.generated.resources.btn_add
 import brrrum.composeapp.generated.resources.btn_ok
+import brrrum.composeapp.generated.resources.btn_subscribe
 import brrrum.composeapp.generated.resources.cancel
 import brrrum.composeapp.generated.resources.car_brand_hint
 import brrrum.composeapp.generated.resources.car_model_hint
@@ -78,6 +79,8 @@ import brrrum.composeapp.generated.resources.init_string_label
 import brrrum.composeapp.generated.resources.label_pro_mode
 import brrrum.composeapp.generated.resources.lpg
 import brrrum.composeapp.generated.resources.pro_mode_locked_hint
+import brrrum.composeapp.generated.resources.pro_mode_upgrade_subtitle
+import brrrum.composeapp.generated.resources.pro_mode_upgrade_title
 import brrrum.composeapp.generated.resources.reset_to_default
 import brrrum.composeapp.generated.resources.save
 import brrrum.composeapp.generated.resources.select_init_string
@@ -100,6 +103,8 @@ import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.components.SelectionBottomSheet
 import com.matvappstudio.brrrum.presentation.components.SelectionDialog
 import com.matvappstudio.brrrum.presentation.components.SelectionItem
+import com.matvappstudio.brrrum.presentation.navigation.LocalNavController
+import com.matvappstudio.brrrum.presentation.navigation.Screen
 import com.matvappstudio.brrrum.presentation.theme.AppBlue
 import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.presentation.theme.AppOrangeBrush
@@ -121,6 +126,7 @@ fun AddCarScreen(
     viewModel: AddCarViewModel,
     onBack: () -> Unit
 ) {
+    val navController = LocalNavController.current
     val uiState by viewModel.uiState.collectAsState()
     var showExitDialog by remember { mutableStateOf(false) }
 
@@ -174,6 +180,33 @@ fun AddCarScreen(
                     text = stringResource(Res.string.cancel),
                     onClick = {
                         showExitDialog = false
+                        controller.dismiss()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        if (uiState.showProUpgradeDialog) {
+            AppAlertDialog(
+                title = stringResource(Res.string.pro_mode_upgrade_title),
+                subtitle = stringResource(Res.string.pro_mode_upgrade_subtitle),
+                onDismissRequest = { viewModel.dismissProUpgradeDialog() }
+            ) {
+                val controller = LocalDialogController.current
+                AppTealButton(
+                    text = stringResource(Res.string.btn_subscribe),
+                    onClick = {
+                        viewModel.dismissProUpgradeDialog()
+                        controller.dismiss()
+                        navController.navigate(Screen.Profile.route)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                AppOrangeButton(
+                    text = stringResource(Res.string.cancel),
+                    onClick = {
+                        viewModel.dismissProUpgradeDialog()
                         controller.dismiss()
                     },
                     modifier = Modifier.weight(1f)

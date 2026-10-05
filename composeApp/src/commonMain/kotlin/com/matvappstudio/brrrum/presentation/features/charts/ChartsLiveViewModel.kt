@@ -7,6 +7,7 @@ import com.matvappstudio.brrrum.domain.model.ObdChart
 import com.matvappstudio.brrrum.domain.model.toChartPoint
 import com.matvappstudio.brrrum.domain.repository.ChartsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.obd.ObdSessionManager
@@ -16,6 +17,8 @@ import com.matvappstudio.brrrum.utils.PidUtility
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -35,10 +38,18 @@ class ChartsLiveViewModel(
     private val chartsRepository: ChartsRepository,
     private val pidsRepository: PidsRepository,
     private val historyRepository: HistoryRepository,
-    private val obdReader: KmpObdReader
+    private val obdReader: KmpObdReader,
+    private val monetizationRepository: MonetizationRepository
 ) : ViewModel() {
 
     private val source = MutableStateFlow(ChartsLiveSource())
+
+    private val _showLimitDialog = MutableStateFlow(false)
+    val showLimitDialog: StateFlow<Boolean> = _showLimitDialog.asStateFlow()
+
+    fun dismissLimitDialog() {
+        _showLimitDialog.value = false
+    }
 
     val uiState = source
         .map { it.toUiState() }
@@ -170,6 +181,12 @@ class ChartsLiveViewModel(
 
     fun addChart(title: String, pids: List<String>) {
         viewModelScope.launch {
+            val currentChartsCount = source.value.charts.size
+            val maxCharts = monetizationRepository.userProfile.value.subscription.tier.maxCharts
+            if (currentChartsCount >= maxCharts) {
+                _showLimitDialog.value = true
+                return@launch
+            }
             chartsRepository.addChart(title, pids)
         }
     }

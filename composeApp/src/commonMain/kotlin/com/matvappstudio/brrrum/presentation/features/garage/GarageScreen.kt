@@ -25,6 +25,9 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.add_car
+import brrrum.composeapp.generated.resources.btn_cancel
+import brrrum.composeapp.generated.resources.btn_subscribe
 import brrrum.composeapp.generated.resources.car_label_default
 import brrrum.composeapp.generated.resources.car_mustang_blue
 import brrrum.composeapp.generated.resources.car_mustang_orange
@@ -43,6 +48,8 @@ import brrrum.composeapp.generated.resources.car_mustang_red
 import brrrum.composeapp.generated.resources.car_mustang_teal
 import brrrum.composeapp.generated.resources.car_mustang_violet
 import brrrum.composeapp.generated.resources.car_mustang_yellow
+import brrrum.composeapp.generated.resources.car_profile_limit_subtitle
+import brrrum.composeapp.generated.resources.car_profile_limit_title
 import brrrum.composeapp.generated.resources.fab_edit
 import brrrum.composeapp.generated.resources.fab_history
 import brrrum.composeapp.generated.resources.ic_delete_red
@@ -56,7 +63,10 @@ import brrrum.composeapp.generated.resources.title_my_garage
 import com.matvappstudio.brrrum.domain.model.CarEntity
 import com.matvappstudio.brrrum.presentation.Contract
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
+import com.matvappstudio.brrrum.presentation.base.LocalDialogController
 import com.matvappstudio.brrrum.presentation.components.ActionIconButton
+import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
+import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.components.FullToolbarHeight
 import com.matvappstudio.brrrum.presentation.components.SwipeRevealItem
@@ -80,6 +90,11 @@ fun GarageScreen(
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val userProfile by viewModel.userProfile.collectAsState()
+    val maxCustomCarProfiles = userProfile.subscription.tier.maxCustomCarProfiles
+    val customCarsCount = uiState.cars.filter { !it.isBaseCar() }.size
+    var showProfileLimitDialog by remember { mutableStateOf(false) }
+
     val navController = LocalNavController.current
 
     BaseScreen(
@@ -205,10 +220,41 @@ fun GarageScreen(
                 AppTealButton(
                     text = stringResource(Res.string.add_car),
                     onClick = {
-                        navController.currentBackStackEntry?.savedStateHandle?.set("car", null)
-                        navController.navigate(Screen.AddCar.route)
+                        if (customCarsCount >= maxCustomCarProfiles) {
+                            showProfileLimitDialog = true
+                        } else {
+                            navController.currentBackStackEntry?.savedStateHandle?.set("car", null)
+                            navController.navigate(Screen.AddCar.route)
+                        }
                     },
                     modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        if (showProfileLimitDialog) {
+            AppAlertDialog(
+                title = stringResource(Res.string.car_profile_limit_title),
+                subtitle = stringResource(Res.string.car_profile_limit_subtitle),
+                onDismissRequest = { showProfileLimitDialog = false }
+            ) {
+                val controller = LocalDialogController.current
+                AppTealButton(
+                    text = stringResource(Res.string.btn_subscribe),
+                    onClick = {
+                        showProfileLimitDialog = false
+                        controller.dismiss()
+                        navController.navigate(Screen.Profile.route)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                AppOrangeButton(
+                    text = stringResource(Res.string.btn_cancel),
+                    onClick = {
+                        showProfileLimitDialog = false
+                        controller.dismiss()
+                    },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -327,5 +373,3 @@ fun CarItem(
         }
     }
 }
-
-

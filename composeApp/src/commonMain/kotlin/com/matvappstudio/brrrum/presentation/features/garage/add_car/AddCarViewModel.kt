@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.CarEntity
+import com.matvappstudio.brrrum.domain.model.SubscriptionTier
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.domain.repository.NhtsaRepository
 import com.matvappstudio.brrrum.presentation.Contract
 import com.matvappstudio.brrrum.utils.ToastManager
@@ -13,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,6 +30,7 @@ data class AddCarUiState(
     val note: String = "",
     val selectedColorIndex: Int = 0,
     val isProfessionalMode: Boolean = false,
+    val showProUpgradeDialog: Boolean = false,
     val initString: String = Contract.DEFAULT_PRO_INIT_STRING,
     val selectedCsvFiles: List<String> = emptyList(),
     val allCsvFiles: List<String> = emptyList(),
@@ -66,7 +70,8 @@ data class AddCarUiState(
 class AddCarViewModel(
     private val carsRepository: CarsRepository,
     private val nhtsaRepository: NhtsaRepository,
-    private val prefs: PrefsRepo
+    private val prefs: PrefsRepo,
+    private val monetizationRepository: MonetizationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddCarUiState())
@@ -151,7 +156,16 @@ class AddCarViewModel(
     }
 
     fun updateProfMode(enabled: Boolean) {
+        val tier = monetizationRepository.getSubscriptionTier()
+        if (enabled && tier == SubscriptionTier.STEEL) {
+            _uiState.update { it.copy(showProUpgradeDialog = true) }
+            return
+        }
         _uiState.update { it.copy(isProfessionalMode = enabled) }
+    }
+
+    fun dismissProUpgradeDialog() {
+        _uiState.update { it.copy(showProUpgradeDialog = false) }
     }
 
     fun updateInitString(initString: String) {
@@ -226,6 +240,12 @@ class AddCarViewModel(
 
         viewModelScope.launch {
             if (newCar.id == 0L) {
+                val currentCars = carsRepository.getAllCars().first()
+                val maxProfiles = monetizationRepository.userProfile.value.subscription.tier.maxCustomCarProfiles
+                if (currentCars.size >= maxProfiles) {
+                    ToastManager.show("Car profile limit reached for your subscription tier", ToastType.WARNING)
+                    return@launch
+                }
                 carsRepository.addCar(newCar)
             } else {
                 if (newCar.id == -1L) {

@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
-import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,16 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ic_google
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
-import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
-import com.matvappstudio.brrrum.presentation.components.AppStrokeButton
 import com.matvappstudio.brrrum.presentation.theme.AppGray
-import com.matvappstudio.brrrum.presentation.theme.AppTeal
-import com.matvappstudio.brrrum.presentation.theme.AppWhite
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 import org.jetbrains.compose.resources.painterResource
@@ -44,7 +37,8 @@ fun AuthDialog(
     onDismiss: () -> Unit,
     onGoogleSignInClick: () -> Unit,
     onSignIn: (email: String, pass: String) -> Unit,
-    onSignUp: (email: String, pass: String, name: String) -> Unit
+    onSignUp: (email: String, pass: String, name: String) -> Unit,
+    subtitle: String? = null
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -55,92 +49,92 @@ fun AuthDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = if (isSignUpMode) "Реєстрація" else "Вхід в акаунт",
-        subtitle = "Увійдіть за допомогою Email або Google для синхронізації та отримання +50 токенів бонусу."
+        title = "Вхід в акаунт",
+        subtitle = subtitle ?: "Увійдіть за допомогою Google для синхронізації даних та підписки."
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (isSignUpMode) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Ім'я", fontFamily = Montserrat, color = AppGray) },
-                    textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
-                    singleLine = true,
-                    shape = RoundedCornerShape(19.dp),
-                    colors = TextFieldDefaults.outlinedTextFieldColors(
-                        focusedBorderColor = AppTeal,
-                        unfocusedBorderColor = AppGray,
-                        cursorColor = AppTeal
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email", fontFamily = Montserrat, color = AppGray) },
-                textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
-                singleLine = true,
-                shape = RoundedCornerShape(19.dp),
-                colors = TextFieldDefaults.outlinedTextFieldColors(
-                    focusedBorderColor = AppTeal,
-                    unfocusedBorderColor = AppGray,
-                    cursorColor = AppTeal
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Пароль (мін. 6 символів)", fontFamily = Montserrat, color = AppGray) },
-                textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                shape = RoundedCornerShape(19.dp),
-                colors = TextFieldDefaults.outlinedTextFieldColors(
-                    focusedBorderColor = AppTeal,
-                    unfocusedBorderColor = AppGray,
-                    cursorColor = AppTeal
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (isSignUpMode) {
-                AppOrangeButton(
-                    text = "Зареєструватися",
-                    onClick = {
-                        if (email.isNotBlank() && password.length >= 6) {
-                            onSignUp(email, password, name)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                )
-            } else {
-                AppOrangeButton(
-                    text = "Увійти",
-                    onClick = {
-                        if (email.isNotBlank() && password.isNotBlank()) {
-                            onSignIn(email, password)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
+//            if (isSignUpMode) {
+//                OutlinedTextField(
+//                    value = name,
+//                    onValueChange = { name = it },
+//                    label = { Text("Ім'я", fontFamily = Montserrat, color = AppGray) },
+//                    textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
+//                    singleLine = true,
+//                    shape = RoundedCornerShape(19.dp),
+//                    colors = TextFieldDefaults.outlinedTextFieldColors(
+//                        focusedBorderColor = AppTeal,
+//                        unfocusedBorderColor = AppGray,
+//                        cursorColor = AppTeal
+//                    ),
+//                    modifier = Modifier.fillMaxWidth()
+//                )
+//                Spacer(modifier = Modifier.height(10.dp))
+//            }
+//
+//            OutlinedTextField(
+//                value = email,
+//                onValueChange = { email = it },
+//                label = { Text("Email", fontFamily = Montserrat, color = AppGray) },
+//                textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
+//                singleLine = true,
+//                shape = RoundedCornerShape(19.dp),
+//                colors = TextFieldDefaults.outlinedTextFieldColors(
+//                    focusedBorderColor = AppTeal,
+//                    unfocusedBorderColor = AppGray,
+//                    cursorColor = AppTeal
+//                ),
+//                modifier = Modifier.fillMaxWidth()
+//            )
+//
+//            Spacer(modifier = Modifier.height(10.dp))
+//
+//            OutlinedTextField(
+//                value = password,
+//                onValueChange = { password = it },
+//                label = { Text("Пароль (мін. 6 символів)", fontFamily = Montserrat, color = AppGray) },
+//                textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
+//                visualTransformation = PasswordVisualTransformation(),
+//                singleLine = true,
+//                shape = RoundedCornerShape(19.dp),
+//                colors = TextFieldDefaults.outlinedTextFieldColors(
+//                    focusedBorderColor = AppTeal,
+//                    unfocusedBorderColor = AppGray,
+//                    cursorColor = AppTeal
+//                ),
+//                modifier = Modifier.fillMaxWidth()
+//            )
+//
+//            Spacer(modifier = Modifier.height(16.dp))
+//
+//            if (isSignUpMode) {
+//                AppOrangeButton(
+//                    text = "Зареєструватися",
+//                    onClick = {
+//                        if (email.isNotBlank() && password.length >= 6) {
+//                            onSignUp(email, password, name)
+//                        }
+//                    },
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .height(48.dp)
+//                )
+//            } else {
+//                AppOrangeButton(
+//                    text = "Увійти",
+//                    onClick = {
+//                        if (email.isNotBlank() && password.isNotBlank()) {
+//                            onSignIn(email, password)
+//                        }
+//                    },
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .height(48.dp)
+//                )
+//            }
+//
+//            Spacer(modifier = Modifier.height(12.dp))
 
             // Darker Google Sign-In Button with Google Icon
             Button(
@@ -176,14 +170,15 @@ fun AuthDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
 
-            AppStrokeButton(
-                text = if (isSignUpMode) "Вже маєте акаунт? Увійти" else "Немає акаунта? Зареєструватися",
-                onClick = { isSignUpMode = !isSignUpMode },
-                modifier = Modifier
-                    .fillMaxWidth()
-            )
+//            Spacer(modifier = Modifier.height(8.dp))
+//
+//            AppStrokeButton(
+//                text = if (isSignUpMode) "Вже маєте акаунт? Увійти" else "Немає акаунта? Зареєструватися",
+//                onClick = { isSignUpMode = !isSignUpMode },
+//                modifier = Modifier
+//                    .fillMaxWidth()
+//            )
         }
     }
 }

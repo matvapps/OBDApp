@@ -2,6 +2,8 @@ package com.matvappstudio.brrrum.presentation.features.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.matvappstudio.brrrum.domain.model.MarketProduct
+import com.matvappstudio.brrrum.domain.model.SubscriptionPeriod
 import com.matvappstudio.brrrum.domain.model.SubscriptionTier
 import com.matvappstudio.brrrum.domain.model.TokenPack
 import com.matvappstudio.brrrum.domain.model.TokenTransaction
@@ -10,6 +12,8 @@ import com.matvappstudio.brrrum.domain.model.UserProfile
 import com.matvappstudio.brrrum.domain.repository.AuthRepository
 import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.presentation.components.ads.AdManager
+import com.matvappstudio.brrrum.presentation.components.billing.BillingProvider
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,13 +27,17 @@ data class ProfileUiState(
     val showTokenPacksSheet: Boolean = false,
     val showAuthDialog: Boolean = false,
     val showDeleteConfirmDialog: Boolean = false,
+    val isPendingAccountDeletion: Boolean = false,
     val isLoading: Boolean = false,
-    val message: String? = null
+    val message: String? = null,
+    val selectedPeriod: SubscriptionPeriod = SubscriptionPeriod.MONTHLY,
+    val marketProducts: Map<String, MarketProduct> = emptyMap()
 )
 
 class ProfileViewModel(
     private val monetizationRepository: MonetizationRepository,
     private val authRepository: AuthRepository,
+    private val billingProvider: BillingProvider,
     private val adManager: AdManager
 ) : ViewModel() {
 
@@ -45,6 +53,20 @@ class ProfileViewModel(
         viewModelScope.launch {
             monetizationRepository.transactions.collect { txs ->
                 _uiState.update { it.copy(transactions = txs) }
+            }
+        }
+        viewModelScope.launch {
+            billingProvider.marketProductsFlow.collect { products ->
+                _uiState.update { it.copy(marketProducts = products) }
+            }
+        }
+        viewModelScope.launch {
+            billingProvider.isProcessingPurchase.collect { processing ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = processing,
+                    )
+                }
             }
         }
     }
@@ -82,9 +104,10 @@ class ProfileViewModel(
             val result = authRepository.signInWithEmail(email, pass)
             if (result.isSuccess) {
                 closeAuthDialog()
-                val isEligible = monetizationRepository.grantWelcomeBonusIfEligible()
-                if (isEligible) {
-                    _uiState.update { it.copy(message = "Успішний вхід! Отримано +50 токенів вітального бонусу.") }
+                monetizationRepository.grantWelcomeBonusIfEligible()
+                if (uiState.value.isPendingAccountDeletion) {
+                    _uiState.update { it.copy(isPendingAccountDeletion = false) }
+                    deleteAccount()
                 } else {
                     _uiState.update { it.copy(message = "Успішний вхід!") }
                 }
@@ -99,9 +122,10 @@ class ProfileViewModel(
             val result = authRepository.signUpWithEmail(email, pass, name)
             if (result.isSuccess) {
                 closeAuthDialog()
-                val isEligible = monetizationRepository.grantWelcomeBonusIfEligible()
-                if (isEligible) {
-                    _uiState.update { it.copy(message = "Реєстрація успішна! Отримано +50 токенів вітального бонусу.") }
+                monetizationRepository.grantWelcomeBonusIfEligible()
+                if (uiState.value.isPendingAccountDeletion) {
+                    _uiState.update { it.copy(isPendingAccountDeletion = false) }
+                    deleteAccount()
                 } else {
                     _uiState.update { it.copy(message = "Реєстрація успішна!") }
                 }
@@ -116,9 +140,10 @@ class ProfileViewModel(
             val result = authRepository.signInWithGoogle()
             if (result.isSuccess) {
                 closeAuthDialog()
-                val isEligible = monetizationRepository.grantWelcomeBonusIfEligible()
-                if (isEligible) {
-                    _uiState.update { it.copy(message = "Вхід через Google успішний! Отримано +50 токенів бонусу.") }
+                monetizationRepository.grantWelcomeBonusIfEligible()
+                if (uiState.value.isPendingAccountDeletion) {
+                    _uiState.update { it.copy(isPendingAccountDeletion = false) }
+                    deleteAccount()
                 } else {
                     _uiState.update { it.copy(message = "Вхід через Google успішний!") }
                 }
@@ -132,25 +157,38 @@ class ProfileViewModel(
         viewModelScope.launch {
             authRepository.signOut()
             monetizationRepository.resetToGuest()
-            _uiState.update { it.copy(message = "Ви вийшли з акаунта.") }
+            _uiState.update { it.copy(isPendingAccountDeletion = false, message = "Ви вийшли з акаунта.") }
         }
     }
 
     fun deleteAccount() {
         viewModelScope.launch {
             closeDeleteConfirmDialog()
+
+            // 1. Delete Firebase Auth user FIRST (if re-login is required, this fails without touching Firestore)
             val result = authRepository.deleteAccount()
             if (result.isSuccess) {
+                // 2. Auth deletion succeeded and Firestore data was cleaned up
                 monetizationRepository.resetToGuest()
-                _uiState.update { it.copy(message = "Акаунт успішно видалено.") }
+                _uiState.update { it.copy(isPendingAccountDeletion = false, message = "Акаунт успішно видалено.") }
             } else {
                 val err = result.exceptionOrNull()?.message ?: "Помилка"
-                val friendlyMsg = if (err.contains("recent-login", ignoreCase = true) || err.contains("credential", ignoreCase = true)) {
-                    "Для видалення акаунта потрібен повторний вхід. Будь ласка, вийдіть і увійдіть знову."
+                val isRecentLoginRequired = err.contains("recent-login", ignoreCase = true) ||
+                        err.contains("recent", ignoreCase = true) ||
+                        err.contains("sensitive", ignoreCase = true) ||
+                        err.contains("credential", ignoreCase = true)
+
+                if (isRecentLoginRequired) {
+                    _uiState.update {
+                        it.copy(
+                            isPendingAccountDeletion = true,
+                            message = "Для підтвердження видалення акаунта потрібно повторно увійти."
+                        )
+                    }
+                    openAuthDialog()
                 } else {
-                    "Помилка видалення акаунта: $err"
+                    _uiState.update { it.copy(message = "Помилка видалення акаунта: $err") }
                 }
-                _uiState.update { it.copy(message = friendlyMsg) }
             }
         }
     }
@@ -164,7 +202,6 @@ class ProfileViewModel(
                         type = TransactionType.REWARDED_AD,
                         description = "Перегляд відеореклами (+$rewardTokens токенів)"
                     )
-                    _uiState.update { it.copy(message = "Отримано +$rewardTokens токенів!") }
                 }
             },
             onClosed = {}
@@ -172,29 +209,20 @@ class ProfileViewModel(
     }
 
     fun buyTokenPack(pack: TokenPack) {
-        viewModelScope.launch {
-            monetizationRepository.addTokens(
-                amount = pack.tokens,
-                type = TransactionType.TOPUP_PURCHASE,
-                description = "Поповнення: ${pack.displayName}"
-            )
-            closeTokenPacksSheet()
-            _uiState.update { it.copy(message = "Придбано ${pack.tokens} токенів!") }
-        }
+        billingProvider.launchPurchaseFlow(pack.id, false)
+        closeTokenPacksSheet()
+    }
+
+    fun selectPeriod(period: SubscriptionPeriod) {
+        Napier.d("ProfileViewModel: selectPeriod ${period.id}")
+        _uiState.update { it.copy(selectedPeriod = period) }
     }
 
     fun upgradeSubscription(tier: SubscriptionTier) {
-        viewModelScope.launch {
-            val durationMillis = 30L * 24 * 60 * 60 * 1000
-            val expiresAt = 1700000000000L + durationMillis
-            monetizationRepository.setSubscriptionTier(tier, expiresAt)
-            monetizationRepository.addTokens(
-                amount = tier.monthlyTokens,
-                type = TransactionType.MONTHLY_GRANT,
-                description = "Щомісячне нарахування для ${tier.displayName}"
-            )
-            _uiState.update { it.copy(message = "Підписку оновлено до ${tier.displayName}!") }
-        }
+        val productId = if (tier == SubscriptionTier.SILVER) "silver_subscription" else "gold_subscription"
+        val period = uiState.value.selectedPeriod
+        Napier.d("ProfileViewModel: upgradeSubscription tier=${tier.id}, period=${period.id}")
+        billingProvider.launchPurchaseFlow(productId, true, period)
     }
 
     fun authenticateUser() {
@@ -202,14 +230,7 @@ class ProfileViewModel(
         if (user == null || user.isAnonymous) {
             openAuthDialog()
         } else {
-            viewModelScope.launch {
-                val isEligible = monetizationRepository.grantWelcomeBonusIfEligible()
-                if (isEligible) {
-                    _uiState.update { it.copy(message = "Авторизовано! Отримано +50 токенів вітального бонусу.") }
-                } else {
-                    _uiState.update { it.copy(message = "Ви вже авторизовані.") }
-                }
-            }
+            _uiState.update { it.copy(message = "Ви вже авторизовані.") }
         }
     }
 

@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FirebaseFirestore
 import com.matvappstudio.brrrum.domain.repository.AuthRepository
 import com.matvappstudio.brrrum.domain.repository.AuthUser
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,8 +65,11 @@ class FirebaseAuthRepository : AuthRepository {
                 firebaseAuth.signInWithCredential(credential).await()
             }
             val user = firebaseAuth.currentUser ?: throw Exception("Google sign in failed")
-            Result.success(user.toAuthUser())
+            val authUser = user.toAuthUser()
+            _currentUser.value = authUser
+            Result.success(authUser)
         } catch (e: Exception) {
+            e.printStackTrace()
             Result.failure(e)
         }
     }
@@ -74,10 +78,13 @@ class FirebaseAuthRepository : AuthRepository {
         return try {
             val tokenResult = googleAuthHandler.getGoogleIdToken()
             if (tokenResult.isFailure) {
-                return Result.failure(tokenResult.exceptionOrNull() ?: Exception("Google ID token failed"))
+                val ex = tokenResult.exceptionOrNull() ?: Exception("Google ID token failed")
+                ex.printStackTrace()
+                return Result.failure(ex)
             }
             linkWithGoogle(tokenResult.getOrThrow())
         } catch (e: Exception) {
+            e.printStackTrace()
             Result.failure(e)
         }
     }
@@ -169,10 +176,46 @@ class FirebaseAuthRepository : AuthRepository {
     override suspend fun deleteAccount(): Result<Unit> {
         return try {
             val user = firebaseAuth.currentUser ?: throw Exception("No authenticated user")
+            val uid = user.uid
+            val email = user.email ?: ""
+
+            val firestore = FirebaseFirestore.getInstance()
+
+            // 1. Clean up Firestore data FIRST while user is still authenticated
+            try {
+                val userDocRef = firestore.collection("users").document(uid)
+                val txs = userDocRef.collection("transactions").get().await()
+                for (tx in txs.documents) {
+                    tx.reference.delete().await()
+                }
+                userDocRef.delete().await()
+
+                if (email.isNotBlank()) {
+                    val duplicates = firestore.collection("users")
+                        .whereEqualTo("email", email)
+                        .get()
+                        .await()
+                    for (doc in duplicates.documents) {
+                        val subTxs = doc.reference.collection("transactions").get().await()
+                        for (tx in subTxs.documents) {
+                            tx.reference.delete().await()
+                        }
+                        doc.reference.delete().await()
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            // 2. Delete Firebase Auth user
             user.delete().await()
-            signOut()
+
+            // 3. Transition to anonymous guest session
+            firebaseAuth.signInAnonymously().await()
+
             Result.success(Unit)
         } catch (e: Exception) {
+            e.printStackTrace()
             Result.failure(e)
         }
     }

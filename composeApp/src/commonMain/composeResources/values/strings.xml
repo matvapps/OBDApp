@@ -722,4 +722,14 @@
     <string name="tokens_purchase_info_title">Tokens purchase info</string>
     <string name="tokens_purchase_info_subtitle">Tokens will be deducted only after the analysis is successfully completed, ensuring you are guaranteed to get the result. If the analysis is canceled or interrupted in the process, tokens will not be deducted.</string>
     <string name="dont_show_again">Don't show again</string>
+    <string name="dashboard_limit_title">Dashboard Limit Reached</string>
+    <string name="dashboard_limit_subtitle">Your current subscription tier does not allow more custom dashboards. Upgrade your subscription to unlock unlimited dashboards.</string>
+    <string name="car_profile_limit_title">Car Profiles Limit Reached</string>
+    <string name="car_profile_limit_subtitle">You have reached the maximum number of car profiles allowed for your subscription tier. Upgrade to add more.</string>
+    <string name="btn_subscribe">Subscribe</string>
+    <string name="add_dashboard_page">Add Page</string>
+    <string name="pro_mode_upgrade_title">Pro Mode Locked</string>
+    <string name="pro_mode_upgrade_subtitle">Professional mode is available only for Silver and Gold subscription tiers. Upgrade your subscription to unlock custom init strings and PID sets.</string>
+    <string name="chart_limit_title">Chart Limit Reached</string>
+    <string name="chart_limit_subtitle">Your current subscription tier does not allow more charts. Upgrade your subscription to create more charts.</string>
 </resources>

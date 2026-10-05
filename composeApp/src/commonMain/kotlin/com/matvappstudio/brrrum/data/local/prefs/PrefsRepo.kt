@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlin.random.Random
 
 class PrefsRepo(private val settings: Settings) {
 
@@ -42,13 +43,16 @@ class PrefsRepo(private val settings: Settings) {
         const val PREFS_PRESALE_SESSIONS = "key_presale_sessions"
         const val PREFS_TOKEN_BALANCE = "key_token_balance"
         const val PREFS_SUBSCRIPTION_TIER = "key_subscription_tier"
+        const val PREFS_SUBSCRIPTION_PERIOD = "key_subscription_period"
         const val PREFS_SUBSCRIPTION_EXPIRES_AT = "key_subscription_expires_at"
+        const val PREFS_SUBSCRIPTION_SUBSCRIBED_AT = "key_subscription_subscribed_at"
         const val PREFS_WELCOME_BONUS_RECEIVED = "key_welcome_bonus_received"
         const val PREFS_DAILY_AD_WATCH_COUNT = "key_daily_ad_watch_count"
         const val PREFS_LAST_AD_WATCH_DATE = "key_last_ad_watch_date"
         const val PREFS_TOKEN_TRANSACTIONS = "key_token_transactions"
         const val PREFS_DONT_SHOW_TOKEN_INFO = "key_dont_show_token_info"
         const val PREFS_GOOGLE_WEB_CLIENT_ID = "key_google_web_client_id"
+        const val PREFS_DEVICE_ID = "key_device_id"
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -281,9 +285,17 @@ class PrefsRepo(private val settings: Settings) {
         get() = settings.getString(PREFS_SUBSCRIPTION_TIER, "steel")
         set(value) { settings[PREFS_SUBSCRIPTION_TIER] = value }
 
+    var subscriptionPeriod: String
+        get() = settings.getString(PREFS_SUBSCRIPTION_PERIOD, "monthly")
+        set(value) { settings[PREFS_SUBSCRIPTION_PERIOD] = value }
+
     var subscriptionExpiresAt: Long
         get() = settings.getLong(PREFS_SUBSCRIPTION_EXPIRES_AT, 0L)
         set(value) { settings[PREFS_SUBSCRIPTION_EXPIRES_AT] = value }
+
+    var subscriptionSubscribedAt: Long
+        get() = settings.getLong(PREFS_SUBSCRIPTION_SUBSCRIBED_AT, 0L)
+        set(value) { settings[PREFS_SUBSCRIPTION_SUBSCRIBED_AT] = value }
 
     var hasReceivedWelcomeBonus: Boolean
         get() = settings.getBoolean(PREFS_WELCOME_BONUS_RECEIVED, false)
@@ -304,6 +316,21 @@ class PrefsRepo(private val settings: Settings) {
     var googleWebClientID: String
         get() = settings.getString(PREFS_GOOGLE_WEB_CLIENT_ID, "")
         set(value) { settings[PREFS_GOOGLE_WEB_CLIENT_ID] = value }
+
+    var deviceId: String
+        get() {
+            var id = settings.getString(PREFS_DEVICE_ID, "")
+            if (id.isBlank()) {
+                id = "dev_" + Random.nextLong(1000000000L, 9999999999L) + "_" + settings.getLong("timestamp", 1700000000000L)
+                settings[PREFS_DEVICE_ID] = id
+            }
+            return id
+        }
+        set(value) { settings[PREFS_DEVICE_ID] = value }
+
+    fun resetDeviceId() {
+        settings.remove(PREFS_DEVICE_ID)
+    }
 
     fun logout() {
         settings.clear()

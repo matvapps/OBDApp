@@ -45,7 +45,7 @@ fun TokenPacksBottomSheet(
 
     BaseComposeBottomSheet(
         onDismissRequest = onDismiss,
-        isWrapContent = true
+        isWrapContent = false
     ) {
         Column(
             modifier = Modifier

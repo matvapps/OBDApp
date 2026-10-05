@@ -10,22 +10,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class AndroidGoogleAuthHandler {
-    suspend fun getGoogleIdToken(): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun getGoogleIdToken(): Result<String> = withContext(Dispatchers.Main) {
         try {
             val activity = ActivityLifecycleTracker.getCurrentActivity()
-                ?: return@withContext Result.failure(Exception("No active activity found"))
+                ?: return@withContext Result.failure(Exception("Не знайдено активний Activity"))
 
             val resId = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
             val serverClientId = if (resId != 0) {
                 activity.getString(resId)
             } else {
-                return@withContext Result.failure(Exception("default_web_client_id not found in resources. Ensure google-services.json is applied."))
+                return@withContext Result.failure(Exception("default_web_client_id не знайдено в ресурсах. Перевірте google-services.json"))
             }
 
             val googleIdOption = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(false)
                 .setServerClientId(serverClientId)
-                .setAutoSelectEnabled(true)
+                .setAutoSelectEnabled(false)
                 .build()
 
             val request = GetCredentialRequest.Builder()
@@ -40,9 +40,10 @@ class AndroidGoogleAuthHandler {
                 val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                 Result.success(googleIdTokenCredential.idToken)
             } else {
-                Result.failure(Exception("Invalid credential type"))
+                Result.failure(Exception("Неверный тип учетных данных Google"))
             }
         } catch (e: Exception) {
+            e.printStackTrace()
             Result.failure(e)
         }
     }

@@ -14,6 +14,8 @@ import com.matvappstudio.brrrum.obd.ObdSessionManager
 import com.matvappstudio.brrrum.obd.SelfTestResult
 import com.matvappstudio.brrrum.obd.models.FaultStatus
 import com.matvappstudio.brrrum.obd.models.PidObj
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
+import com.matvappstudio.brrrum.domain.model.UserProfile
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AnalysisLauncher
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
@@ -45,8 +47,11 @@ class MainViewModel(
     private val historyRepository: HistoryRepository,
     private val sessionManager: ObdSessionManager,
     val obdReader: KmpObdReader,
-    private val analysisLauncher: AnalysisLauncher
+    private val analysisLauncher: AnalysisLauncher,
+    private val monetizationRepository: MonetizationRepository
 ) : ViewModel() {
+
+    val userProfile: StateFlow<UserProfile> = monetizationRepository.userProfile
 
     private val _dashboardDevices = MutableStateFlow<List<DashboardDevice>>(emptyList())
     val dashboardDevices = _dashboardDevices.asStateFlow()
@@ -203,9 +208,22 @@ class MainViewModel(
         }
     }
 
+    private val _customPagesCount = MutableStateFlow(4)
+    val customPagesCount: StateFlow<Int> = _customPagesCount.asStateFlow()
+
+    fun addCustomPage() {
+        _customPagesCount.update { it + 1 }
+    }
+
     fun getDevices() {
         dashboardDeviceRepository.getAllDashboardDevices()
-            .onEach { _dashboardDevices.value = it }
+            .onEach { devices ->
+                _dashboardDevices.value = devices
+                val maxPage = (devices.maxOfOrNull { it.pageNum } ?: 0).coerceAtLeast(4)
+                if (maxPage > _customPagesCount.value) {
+                    _customPagesCount.value = maxPage
+                }
+            }
             .launchIn(viewModelScope)
     }
 

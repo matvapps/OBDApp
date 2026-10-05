@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.domain.model.CarEntity
+import com.matvappstudio.brrrum.domain.model.UserProfile
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
+import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,8 +24,11 @@ data class GarageUiState(
 
 class GarageViewModel(
     private val carsRepository: CarsRepository,
-    private val prefs: PrefsRepo
+    private val prefs: PrefsRepo,
+    private val monetizationRepository: MonetizationRepository
 ) : ViewModel() {
+
+    val userProfile: StateFlow<UserProfile> = monetizationRepository.userProfile
 
     private val _uiState = MutableStateFlow(GarageUiState())
     val uiState: StateFlow<GarageUiState> = _uiState.asStateFlow()

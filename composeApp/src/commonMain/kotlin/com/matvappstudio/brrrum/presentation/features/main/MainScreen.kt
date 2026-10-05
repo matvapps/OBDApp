@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,12 +47,15 @@ import brrrum.composeapp.generated.resources.btn_change
 import brrrum.composeapp.generated.resources.btn_disconnect
 import brrrum.composeapp.generated.resources.btn_no_thanks
 import brrrum.composeapp.generated.resources.btn_save
+import brrrum.composeapp.generated.resources.btn_subscribe
+import brrrum.composeapp.generated.resources.dashboard_limit_subtitle
+import brrrum.composeapp.generated.resources.dashboard_limit_title
 import brrrum.composeapp.generated.resources.dialog_title_vin_detected
 import brrrum.composeapp.generated.resources.ic_adapter_connected
 import brrrum.composeapp.generated.resources.ic_adapter_disconnected
-import brrrum.composeapp.generated.resources.ic_profile
 import brrrum.composeapp.generated.resources.ic_btn_delete
 import brrrum.composeapp.generated.resources.ic_plus
+import brrrum.composeapp.generated.resources.ic_profile
 import brrrum.composeapp.generated.resources.self_tests_device_title
 import brrrum.composeapp.generated.resources.subtitle_close_connection
 import brrrum.composeapp.generated.resources.title_choose_sensor
@@ -64,6 +68,7 @@ import com.matvappstudio.brrrum.dashboarddevices.base.DeviceType
 import com.matvappstudio.brrrum.domain.model.CarEntity
 import com.matvappstudio.brrrum.domain.model.DashboardDevice
 import com.matvappstudio.brrrum.domain.model.MonitorStatus
+import com.matvappstudio.brrrum.domain.model.SubscriptionTier
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.obd.models.PidObj
 import com.matvappstudio.brrrum.presentation.Contract
@@ -72,6 +77,7 @@ import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.base.LocalDialogController
 import com.matvappstudio.brrrum.presentation.components.ActionIconButton
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
+import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppStrokeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
 import com.matvappstudio.brrrum.presentation.components.CustomBottomBar
@@ -101,10 +107,14 @@ import com.matvappstudio.brrrum.presentation.features.home.HomeScreen
 import com.matvappstudio.brrrum.presentation.navigation.LocalNavController
 import com.matvappstudio.brrrum.presentation.navigation.Screen
 import com.matvappstudio.brrrum.presentation.theme.AppTealBrush
+import com.matvappstudio.brrrum.presentation.theme.GoldGradient
+import com.matvappstudio.brrrum.presentation.theme.SilverGradient
+import com.matvappstudio.brrrum.presentation.theme.SteelGradient
 import com.matvappstudio.brrrum.utils.PidUtility
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import com.matvappstudio.brrrum.utils.SelectionType
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -114,7 +124,24 @@ fun MainScreen(
     viewModel: MainViewModel
 ) {
     val navController = LocalNavController.current
-    val pagerState = rememberPagerState(pageCount = { Contract.PAGE_COUNT })
+    val coroutineScope = rememberCoroutineScope()
+    val userProfile by viewModel.userProfile.collectAsState()
+    val customPagesCount by viewModel.customPagesCount.collectAsState()
+    val maxCustomDashboards = userProfile.subscription.tier.maxCustomDashboards
+    val isGold = userProfile.subscription.tier == SubscriptionTier.GOLD
+
+    val pagerState = rememberPagerState(pageCount = { 1 + customPagesCount })
+
+    var showDashboardLimitDialog by remember { mutableStateOf(false) }
+    var previousValidPage by remember { mutableStateOf(0) }
+
+    LaunchedEffect(pagerState.currentPage, maxCustomDashboards) {
+        if (pagerState.currentPage > 0 && pagerState.currentPage > maxCustomDashboards) {
+            showDashboardLimitDialog = true
+        } else if (pagerState.currentPage <= maxCustomDashboards) {
+            previousValidPage = pagerState.currentPage
+        }
+    }
 
     val dashboardDevices by viewModel.dashboardDevices.collectAsState()
     val defaultPids by viewModel.defaultPids.collectAsState()
@@ -263,10 +290,17 @@ fun MainScreen(
         }
     }
 
+    val tierBrush = when (userProfile.subscription.tier) {
+        SubscriptionTier.STEEL -> SteelGradient
+        SubscriptionTier.SILVER -> SilverGradient
+        SubscriptionTier.GOLD -> GoldGradient
+    }
+
     BaseScreen(
         title = isConnected ?: "",
         onBackClick = { navController.navigate(Screen.Profile.route) },
         navigationIcon = painterResource(Res.drawable.ic_profile),
+        tierBrush = tierBrush,
         useTopPadding = false,
         actions = {
             ActionIconButton(
@@ -318,6 +352,14 @@ fun MainScreen(
                 DragAndDropPager(
                     state = state,
                     pagerState = pagerState,
+                    isGoldTier = isGold,
+                    maxCustomDashboards = maxCustomDashboards,
+                    onAddPage = {
+                        viewModel.addCustomPage()
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(pagerState.pageCount)
+                        }
+                    },
                     modifier = Modifier.fillMaxSize(),
                     headerContent = {
                         val speedPid = allPidsMap["010D"]
@@ -355,6 +397,7 @@ fun MainScreen(
             ) {
                 DNDPagerIndicator(
                     pagerState = pagerState,
+                    maxCustomDashboards = maxCustomDashboards,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 115.dp)
@@ -623,6 +666,44 @@ fun MainScreen(
                     onClick = {
                         showDisconnectDialog = false
                         controller.dismiss()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        if (showDashboardLimitDialog) {
+            AppAlertDialog(
+                title = stringResource(Res.string.dashboard_limit_title),
+                subtitle = stringResource(Res.string.dashboard_limit_subtitle),
+                onDismissRequest = {
+                    showDashboardLimitDialog = false
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(previousValidPage.coerceAtMost(maxCustomDashboards))
+                    }
+                }
+            ) {
+                val controller = LocalDialogController.current
+                AppTealButton(
+                    text = stringResource(Res.string.btn_subscribe),
+                    onClick = {
+                        showDashboardLimitDialog = false
+                        controller.dismiss()
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(previousValidPage.coerceAtMost(maxCustomDashboards))
+                        }
+                        navController.navigate(Screen.Profile.route)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                AppOrangeButton(
+                    text = stringResource(Res.string.btn_cancel),
+                    onClick = {
+                        showDashboardLimitDialog = false
+                        controller.dismiss()
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(previousValidPage.coerceAtMost(maxCustomDashboards))
+                        }
                     },
                     modifier = Modifier.weight(1f)
                 )
