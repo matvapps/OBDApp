@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.matvappstudio.brrrum.obd.models.ConnectableDevice
 import com.matvappstudio.brrrum.obd.DeviceScanner
 import com.matvappstudio.brrrum.obd.KmpObdReader
+import com.matvappstudio.brrrum.presentation.components.ads.AdManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,8 @@ import kotlinx.coroutines.launch
 
 class ConnectViewModel(
     private val obdReader: KmpObdReader,
-    private val deviceScanner: DeviceScanner
+    private val deviceScanner: DeviceScanner,
+    private val adManager: AdManager
 ) : ViewModel() {
 
     private val _connectionStatus = MutableStateFlow(ConnectionStatus.IDLE)
@@ -85,6 +87,12 @@ class ConnectViewModel(
     fun retry() {
         _selectedDevice.value?.let {
             connectToDevice(it)
+        }
+    }
+
+    fun showConnectionInterstitial(onFinished: () -> Unit) {
+        adManager.showInterstitialIfAllowed {
+            onFinished()
         }
     }
 }

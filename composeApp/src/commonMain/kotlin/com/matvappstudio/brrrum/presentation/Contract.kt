@@ -16,6 +16,8 @@ class Contract {
         const val BLINK_ANIM_DURATION = 350
         const val BLINK_PAUSE_DURATION = 1000
 
+        const val AD_REWARD_TOKENS = 10
+
         val AppToolbarHeight = 56.dp
 
         val DEFAULT_OBD_INIT_COMMANDS = listOf("ATZ", "ATI", "ATRV", "ATL0", "ATE0", "ATH0", "ATAT1", "ATST19", "ATDP")

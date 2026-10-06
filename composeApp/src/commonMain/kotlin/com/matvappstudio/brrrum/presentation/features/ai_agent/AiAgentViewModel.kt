@@ -234,6 +234,9 @@ class AiAgentViewModel(
         _isSubmitting.value = true
         viewModelScope.launch {
             try {
+                // Deduct 60 tokens immediately for base Pre-Sale
+                monetizationRepository.deductTokens(minPreSaleCost, "Pre-Sale Analysis Base")
+
                 val sessionId = PlatformUtils.currentTimeMillis()
                 val initialReport = PreSaleReportData(sessionId = sessionId)
                 prefsRepo.savePresaleSession(

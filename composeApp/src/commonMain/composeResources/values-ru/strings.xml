@@ -132,6 +132,9 @@
     <string name="vin_detected_save_to_profile">Мы нашли VIN-код. Хотите сохранить его в профиле %1$s?</string>
     <string name="dialog_title_disable_notifications">Уведомления</string>
     <string name="dialog_subtitle_disable_notifications">Если эта функция отключена, вы не будете получать своевременных обновлений о статусе анализа.</string>
+    <string name="dialog_title_not_enough_tokens">Не хватает токенов</string>
+    <string name="dialog_subtitle_not_enough_tokens">У вас недостаточно токенов для этой операции. Вы можете оформить подписку или приобрести дополнительные токены, либо получить бесплатные за просмотр рекламы.</string>
+    <string name="btn_earn">Получить</string>
 
     <string name="analysis_dtc">Анализ DTC</string>
     <string name="analysis_input_data">Анализ входных данных</string>
@@ -576,4 +579,15 @@
     <string name="ai_agent_select_car">Выберите автомобиль для анализа</string>
     <string name="ai_agent_select_session">Выберите сессию для анализа</string>
     <string name="ai_agent_select_analysis">Выберите анализ</string>
+    <string name="period_monthly">1 месяц</string>
+    <string name="period_quarterly">3 месяца</string>
+    <string name="period_half_yearly">6 месяцев</string>
+    <string name="monthly_tokens_format">%1$d токенов / мес</string>
+    <string name="free">Бесплатно</string>
+    <string name="btn_upgrade_subscription">Обновить до %1$s (%2$s)</string>
+    <string name="canceled_after_format">Отменено после: %1$s</string>
+    <string name="subscription_active_format">Подписка: %1$s (%2$s) • Обновление: %3$s</string>
+    <string name="tier_steel">Steel (Бесплатно)</string>
+    <string name="tier_silver">Silver</string>
+    <string name="tier_gold">Gold</string>
 </resources>

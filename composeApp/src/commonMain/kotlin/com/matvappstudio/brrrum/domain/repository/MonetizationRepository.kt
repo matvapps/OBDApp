@@ -24,4 +24,6 @@ interface MonetizationRepository {
     suspend fun deleteUserDataByEmail(email: String)
     suspend fun updateLastPurchaseToken(uid: String, purchaseToken: String)
     suspend fun savePendingPurchase(uid: String, purchaseToken: String, sku: String, period: String = "monthly")
+    fun canWatchAd(): Boolean
+    suspend fun recordAdWatched(amount: Int)
 }

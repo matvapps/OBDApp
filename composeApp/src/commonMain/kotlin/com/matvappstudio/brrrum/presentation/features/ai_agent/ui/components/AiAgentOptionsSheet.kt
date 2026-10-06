@@ -100,6 +100,7 @@ import com.matvappstudio.brrrum.domain.model.ChatStepId.INPUT_DATA_SELECTION
 import com.matvappstudio.brrrum.domain.model.ChatStepId.LIST_ANALYSIS
 import com.matvappstudio.brrrum.domain.model.ChatUiType
 import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
+import com.matvappstudio.brrrum.presentation.components.NotEnoughTokensDialog
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
@@ -451,8 +452,10 @@ fun AnalysisCardItem(
     val preSaleTitle = stringResource(Res.string.pre_sale_analysis)
     val isPreSale = title == preSaleTitle
     val canAfford = if (isPreSale) profile.tokenBalance >= 60 else true
-    val isItemEnabled = enabled && canAfford
+    val isItemEnabled = enabled
     val badgeColor = if (canAfford) AppTeal else AppRed
+
+    var showNotEnoughTokensDialog by remember { mutableStateOf(false) }
 
     val alpha = if (isItemEnabled) 1f else 0.35f
 
@@ -463,8 +466,10 @@ fun AnalysisCardItem(
             .background(color.copy(alpha = 0.3f))
             .border(1.dp, if (isPreSale) badgeColor.copy(alpha = 0.7f) else color, RoundedCornerShape(12.dp))
             .clickable(enabled = actionsEnabled && isItemEnabled) {
-                if (isItemEnabled) {
+                if (canAfford) {
                     onClick()
+                } else {
+                    showNotEnoughTokensDialog = true
                 }
             }
             .padding(start = 12.dp, end = 1.dp, top = 2.dp, bottom = 2.dp),
@@ -523,6 +528,11 @@ fun AnalysisCardItem(
             }
         }
     }
+
+    NotEnoughTokensDialog(
+        show = showNotEnoughTokensDialog,
+        onDismiss = { showNotEnoughTokensDialog = false }
+    )
 }
 
 @Composable

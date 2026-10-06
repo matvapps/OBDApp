@@ -77,8 +77,9 @@ fun ConnectScreen(
 
     LaunchedEffect(currentStatus) {
         if (currentStatus == ConnectionStatus.SUCCESS) {
-//            delay(500.milliseconds)
-            onBack()
+            viewModel.showConnectionInterstitial {
+                onBack()
+            }
         }
     }
 

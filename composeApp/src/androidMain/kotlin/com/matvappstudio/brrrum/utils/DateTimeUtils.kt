@@ -19,4 +19,8 @@ actual object DateTimeUtils {
         val locale = languageCode?.let { Locale(it) } ?: Locale.getDefault()
         return DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(millis))
     }
+
+    actual fun getTodayDateString(): String {
+        return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(System.currentTimeMillis()))
+    }
 }

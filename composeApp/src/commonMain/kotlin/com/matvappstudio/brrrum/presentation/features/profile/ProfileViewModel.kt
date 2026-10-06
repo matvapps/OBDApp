@@ -7,7 +7,6 @@ import com.matvappstudio.brrrum.domain.model.SubscriptionPeriod
 import com.matvappstudio.brrrum.domain.model.SubscriptionTier
 import com.matvappstudio.brrrum.domain.model.TokenPack
 import com.matvappstudio.brrrum.domain.model.TokenTransaction
-import com.matvappstudio.brrrum.domain.model.TransactionType
 import com.matvappstudio.brrrum.domain.model.UserProfile
 import com.matvappstudio.brrrum.domain.repository.AuthRepository
 import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
@@ -194,14 +193,15 @@ class ProfileViewModel(
     }
 
     fun watchRewardedAd() {
+        if (!monetizationRepository.canWatchAd()) {
+            _uiState.update { it.copy(message = "Ви досягли лімиту переглядів реклами на сьогодні (макс. 5)") }
+            return
+        }
+
         adManager.showRewardedAd(
             onRewardEarned = { rewardTokens ->
                 viewModelScope.launch {
-                    monetizationRepository.addTokens(
-                        amount = rewardTokens,
-                        type = TransactionType.REWARDED_AD,
-                        description = "Перегляд відеореклами (+$rewardTokens токенів)"
-                    )
+                    monetizationRepository.recordAdWatched(rewardTokens)
                 }
             },
             onClosed = {}

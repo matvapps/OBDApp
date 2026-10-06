@@ -25,12 +25,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.btn_google_sign_in
+import brrrum.composeapp.generated.resources.dialog_subtitle_sign_in
+import brrrum.composeapp.generated.resources.dialog_title_sign_in
 import brrrum.composeapp.generated.resources.ic_google
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.Montserrat
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AuthDialog(
@@ -40,103 +44,16 @@ fun AuthDialog(
     onSignUp: (email: String, pass: String, name: String) -> Unit,
     subtitle: String? = null
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    var isSignUpMode by remember { mutableStateOf(false) }
-
     val typography = getAppTypography()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = "Вхід в акаунт",
-        subtitle = subtitle ?: "Увійдіть за допомогою Google для синхронізації даних та підписки."
+        title = stringResource(Res.string.dialog_title_sign_in),
+        subtitle = subtitle ?: stringResource(Res.string.dialog_subtitle_sign_in)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-//            if (isSignUpMode) {
-//                OutlinedTextField(
-//                    value = name,
-//                    onValueChange = { name = it },
-//                    label = { Text("Ім'я", fontFamily = Montserrat, color = AppGray) },
-//                    textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
-//                    singleLine = true,
-//                    shape = RoundedCornerShape(19.dp),
-//                    colors = TextFieldDefaults.outlinedTextFieldColors(
-//                        focusedBorderColor = AppTeal,
-//                        unfocusedBorderColor = AppGray,
-//                        cursorColor = AppTeal
-//                    ),
-//                    modifier = Modifier.fillMaxWidth()
-//                )
-//                Spacer(modifier = Modifier.height(10.dp))
-//            }
-//
-//            OutlinedTextField(
-//                value = email,
-//                onValueChange = { email = it },
-//                label = { Text("Email", fontFamily = Montserrat, color = AppGray) },
-//                textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
-//                singleLine = true,
-//                shape = RoundedCornerShape(19.dp),
-//                colors = TextFieldDefaults.outlinedTextFieldColors(
-//                    focusedBorderColor = AppTeal,
-//                    unfocusedBorderColor = AppGray,
-//                    cursorColor = AppTeal
-//                ),
-//                modifier = Modifier.fillMaxWidth()
-//            )
-//
-//            Spacer(modifier = Modifier.height(10.dp))
-//
-//            OutlinedTextField(
-//                value = password,
-//                onValueChange = { password = it },
-//                label = { Text("Пароль (мін. 6 символів)", fontFamily = Montserrat, color = AppGray) },
-//                textStyle = typography.button.copy(color = AppWhite, fontFamily = Montserrat),
-//                visualTransformation = PasswordVisualTransformation(),
-//                singleLine = true,
-//                shape = RoundedCornerShape(19.dp),
-//                colors = TextFieldDefaults.outlinedTextFieldColors(
-//                    focusedBorderColor = AppTeal,
-//                    unfocusedBorderColor = AppGray,
-//                    cursorColor = AppTeal
-//                ),
-//                modifier = Modifier.fillMaxWidth()
-//            )
-//
-//            Spacer(modifier = Modifier.height(16.dp))
-//
-//            if (isSignUpMode) {
-//                AppOrangeButton(
-//                    text = "Зареєструватися",
-//                    onClick = {
-//                        if (email.isNotBlank() && password.length >= 6) {
-//                            onSignUp(email, password, name)
-//                        }
-//                    },
-//                    modifier = Modifier
-//                        .fillMaxWidth()
-//                        .height(48.dp)
-//                )
-//            } else {
-//                AppOrangeButton(
-//                    text = "Увійти",
-//                    onClick = {
-//                        if (email.isNotBlank() && password.isNotBlank()) {
-//                            onSignIn(email, password)
-//                        }
-//                    },
-//                    modifier = Modifier
-//                        .fillMaxWidth()
-//                        .height(48.dp)
-//                )
-//            }
-//
-//            Spacer(modifier = Modifier.height(12.dp))
-
-            // Darker Google Sign-In Button with Google Icon
             Button(
                 onClick = onGoogleSignInClick,
                 colors = ButtonDefaults.buttonColors(
@@ -160,7 +77,7 @@ fun AuthDialog(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Увійти через Google",
+                        text = stringResource(Res.string.btn_google_sign_in),
                         style = getAppTypography().button.copy(
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold,
@@ -169,16 +86,6 @@ fun AuthDialog(
                     )
                 }
             }
-
-
-//            Spacer(modifier = Modifier.height(8.dp))
-//
-//            AppStrokeButton(
-//                text = if (isSignUpMode) "Вже маєте акаунт? Увійти" else "Немає акаунта? Зареєструватися",
-//                onClick = { isSignUpMode = !isSignUpMode },
-//                modifier = Modifier
-//                    .fillMaxWidth()
-//            )
         }
     }
 }

@@ -54,6 +54,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name="com.google.android.gms.ads.AdActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|uiMode|screenSize|smallestScreenSize"
+            android:theme="@style/Theme.Brrrum.AdActivity"
+            tools:replace="android:theme" />
+
         <service
             android:name=".obd.KmpObdService"
             android:enabled="true"

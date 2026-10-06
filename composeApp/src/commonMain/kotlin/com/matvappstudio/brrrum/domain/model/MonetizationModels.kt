@@ -18,10 +18,10 @@ enum class SubscriptionTier(
 }
 
 @Serializable
-enum class SubscriptionPeriod(val id: String, val months: Int, val discountPercent: Int, val displayName: String) {
-    MONTHLY("monthly", 1, 0, "1 місяць"),
-    QUARTERLY("quarterly", 3, 15, "3 місяці"),
-    HALF_YEARLY("half_yearly", 6, 20, "6 місяців")
+enum class SubscriptionPeriod(val id: String, val months: Int, val discountPercent: Int) {
+    MONTHLY("monthly", 1, 0),
+    QUARTERLY("quarterly", 3, 15),
+    HALF_YEARLY("half_yearly", 6, 20)
 }
 
 @Serializable
@@ -89,7 +89,8 @@ data class TokenPack(
     val id: String,
     val tokens: Int,
     val priceUsd: Double,
-    val displayName: String
+    val displayName: String,
+    val formattedPrice: String? = null
 ) {
     companion object {
         val STARTER_50 = TokenPack("token_pack_50", 50, 1.99, "Starter Pack")
@@ -99,4 +100,25 @@ data class TokenPack(
 
         val DEFAULT_PACKS = listOf(STARTER_50, PRO_150, MASTER_400, ULTIMATE_1000)
     }
+}
+
+fun MarketProduct.toTokenPack(): TokenPack? {
+    if (!productId.startsWith("token_pack")) return null
+    val tokensCount = productId.substringAfterLast("_").toIntOrNull()
+        ?: title.filter { it.isDigit() }.toIntOrNull()
+        ?: 50
+
+    val offer = offers.firstOrNull()
+    val priceText = offer?.formattedPrice ?: ""
+    val priceUsd = if (offer != null && offer.priceAmountMicros > 0) offer.priceAmountMicros / 1_000_000.0 else 0.0
+
+    val cleanTitle = title.substringBefore("(").trim().ifBlank { title }
+
+    return TokenPack(
+        id = productId,
+        tokens = tokensCount,
+        priceUsd = priceUsd,
+        displayName = cleanTitle,
+        formattedPrice = priceText.ifBlank { null }
+    )
 }

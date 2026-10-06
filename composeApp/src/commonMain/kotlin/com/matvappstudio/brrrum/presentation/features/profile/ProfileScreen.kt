@@ -57,11 +57,58 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.ad_free
+import brrrum.composeapp.generated.resources.authorized
+import brrrum.composeapp.generated.resources.badge_active
+import brrrum.composeapp.generated.resources.btn_buy_tokens
+import brrrum.composeapp.generated.resources.btn_cancel
+import brrrum.composeapp.generated.resources.btn_delete
+import brrrum.composeapp.generated.resources.btn_earn
+import brrrum.composeapp.generated.resources.btn_sign_in_bonus
+import brrrum.composeapp.generated.resources.btn_sign_out
+import brrrum.composeapp.generated.resources.btn_upgrade_subscription
+import brrrum.composeapp.generated.resources.canceled_after_format
+import brrrum.composeapp.generated.resources.car_profiles_label
+import brrrum.composeapp.generated.resources.charts_label
+import brrrum.composeapp.generated.resources.dashboards_label
+import brrrum.composeapp.generated.resources.dialog_subtitle_delete_account
+import brrrum.composeapp.generated.resources.dialog_subtitle_sign_in
+import brrrum.composeapp.generated.resources.dialog_title_delete_account
+import brrrum.composeapp.generated.resources.free
+import brrrum.composeapp.generated.resources.guest_account
 import brrrum.composeapp.generated.resources.ic_arrow_dropdown
 import brrrum.composeapp.generated.resources.ic_cancel_2
 import brrrum.composeapp.generated.resources.ic_delete_red
 import brrrum.composeapp.generated.resources.ic_done
+import brrrum.composeapp.generated.resources.limit_today
+import brrrum.composeapp.generated.resources.monthly_tokens_format
+import brrrum.composeapp.generated.resources.next_renewal
+import brrrum.composeapp.generated.resources.period_half_yearly
+import brrrum.composeapp.generated.resources.period_monthly
+import brrrum.composeapp.generated.resources.period_quarterly
+import brrrum.composeapp.generated.resources.selected_period_label
+import brrrum.composeapp.generated.resources.subscription_active_format
+import brrrum.composeapp.generated.resources.subscription_period_label
+import brrrum.composeapp.generated.resources.tier_gold
+import brrrum.composeapp.generated.resources.tier_silver
+import brrrum.composeapp.generated.resources.tier_steel
+import brrrum.composeapp.generated.resources.title_profile
+import brrrum.composeapp.generated.resources.title_subscription_tiers
+import brrrum.composeapp.generated.resources.toast_recent_login_required
 import brrrum.composeapp.generated.resources.token
+import brrrum.composeapp.generated.resources.token_balance_title
+import brrrum.composeapp.generated.resources.token_history_empty
+import brrrum.composeapp.generated.resources.token_history_title
+import brrrum.composeapp.generated.resources.tx_analysis_spent
+import brrrum.composeapp.generated.resources.tx_monthly_grant
+import brrrum.composeapp.generated.resources.tx_presale_spent
+import brrrum.composeapp.generated.resources.tx_rewarded_ad
+import brrrum.composeapp.generated.resources.tx_test_spent
+import brrrum.composeapp.generated.resources.tx_topup_purchase
+import brrrum.composeapp.generated.resources.tx_welcome_bonus
+import brrrum.composeapp.generated.resources.user
+import brrrum.composeapp.generated.resources.welcome_bonus_subtitle
+import brrrum.composeapp.generated.resources.with_ads
 import coil3.compose.AsyncImage
 import com.matvappstudio.brrrum.domain.model.MarketProduct
 import com.matvappstudio.brrrum.domain.model.SubscriptionPeriod
@@ -69,6 +116,7 @@ import com.matvappstudio.brrrum.domain.model.SubscriptionTier
 import com.matvappstudio.brrrum.domain.model.TokenTransaction
 import com.matvappstudio.brrrum.domain.model.TransactionType
 import com.matvappstudio.brrrum.domain.model.UserProfile
+import com.matvappstudio.brrrum.presentation.Contract
 import com.matvappstudio.brrrum.presentation.base.BaseScreen
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
@@ -82,7 +130,6 @@ import com.matvappstudio.brrrum.presentation.theme.AppBackground
 import com.matvappstudio.brrrum.presentation.theme.AppCardBg
 import com.matvappstudio.brrrum.presentation.theme.AppGray
 import com.matvappstudio.brrrum.presentation.theme.AppGreen
-import com.matvappstudio.brrrum.presentation.theme.AppPurple
 import com.matvappstudio.brrrum.presentation.theme.AppRed
 import com.matvappstudio.brrrum.presentation.theme.AppRedBrush
 import com.matvappstudio.brrrum.presentation.theme.AppTeal
@@ -99,7 +146,26 @@ import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.round
+
+@Composable
+private fun SubscriptionPeriod.getDisplayName(): String {
+    return when (this) {
+        SubscriptionPeriod.MONTHLY -> stringResource(Res.string.period_monthly)
+        SubscriptionPeriod.QUARTERLY -> stringResource(Res.string.period_quarterly)
+        SubscriptionPeriod.HALF_YEARLY -> stringResource(Res.string.period_half_yearly)
+    }
+}
+
+@Composable
+private fun SubscriptionTier.getDisplayName(): String {
+    return when (this) {
+        SubscriptionTier.STEEL -> stringResource(Res.string.tier_steel)
+        SubscriptionTier.SILVER -> stringResource(Res.string.tier_silver)
+        SubscriptionTier.GOLD -> stringResource(Res.string.tier_gold)
+    }
+}
 
 @Composable
 fun ProfileScreen(
@@ -128,7 +194,9 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
 
     BaseScreen(
-        title = "Профіль", onBackClick = { navController.popBackStack() }, useTopPadding = false
+        title = stringResource(Res.string.title_profile),
+        onBackClick = { navController.popBackStack() },
+        useTopPadding = false
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -159,7 +227,7 @@ fun ProfileScreen(
 
                 // --- 3. Subscriptions Section ---
                 Text(
-                    text = "Тарифні підписки",
+                    text = stringResource(Res.string.title_subscription_tiers),
                     style = MaterialTheme.typography.titleMedium,
                     color = AppWhite,
                     fontWeight = FontWeight.Bold,
@@ -209,9 +277,9 @@ fun ProfileScreen(
 
                     if (targetTier != SubscriptionTier.STEEL && !isExactActive) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        val periodName = uiState.selectedPeriod.displayName
+                        val periodName = uiState.selectedPeriod.getDisplayName()
                         AppTealButton(
-                            text = "Upgrade to ${targetTier.displayName} ($periodName)",
+                            text = stringResource(Res.string.btn_upgrade_subscription, targetTier.getDisplayName(), periodName),
                             onClick = { viewModel.upgradeSubscription(targetTier) },
                             modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()
                                 .height(48.dp)
@@ -226,15 +294,16 @@ fun ProfileScreen(
             // --- Token Packs Bottom Sheet ---
             TokenPacksBottomSheet(
                 isVisible = uiState.showTokenPacksSheet,
+                marketProducts = uiState.marketProducts,
                 onDismiss = { viewModel.closeTokenPacksSheet() },
                 onBuyPack = { pack -> viewModel.buyTokenPack(pack) })
 
             // --- Auth Dialog ---
             if (uiState.showAuthDialog) {
                 val dialogSubtitle = if (uiState.isPendingAccountDeletion) {
-                    "Для підтвердження видалення акаунта потрібно повторно увійти."
+                    stringResource(Res.string.toast_recent_login_required)
                 } else {
-                    "Увійдіть за допомогою Google для синхронізації даних та підписки."
+                    stringResource(Res.string.dialog_subtitle_sign_in)
                 }
 
                 AuthDialog(
@@ -249,20 +318,20 @@ fun ProfileScreen(
             if (uiState.showDeleteConfirmDialog) {
                 AppAlertDialog(
                     onDismissRequest = { viewModel.closeDeleteConfirmDialog() },
-                    title = "Видалити акаунт?",
-                    subtitle = "Ви впевнені, що хочете видалити акаунт? Усі дані, підписка та баланс токенів будуть втрачені назавжди."
+                    title = stringResource(Res.string.dialog_title_delete_account),
+                    subtitle = stringResource(Res.string.dialog_subtitle_delete_account)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         AppOrangeButton(
-                            text = "Видалити",
+                            text = stringResource(Res.string.btn_delete),
                             onClick = { viewModel.deleteAccount() },
                             modifier = Modifier.fillMaxWidth().height(48.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         AppStrokeButton(
-                            text = "Скасувати",
+                            text = stringResource(Res.string.btn_cancel),
                             onClick = { viewModel.closeDeleteConfirmDialog() },
                             modifier = Modifier.fillMaxWidth().height(44.dp)
                         )
@@ -327,7 +396,7 @@ private fun UserHeaderCard(
             ) {
                 Box(
                     modifier = Modifier.size(56.dp).clip(CircleShape)
-                        .background(AppTeal.copy(alpha = 0.15f)),
+                        .background(AppWhite.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (!profile.photoUrl.isNullOrBlank()) {
@@ -340,7 +409,7 @@ private fun UserHeaderCard(
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = "Avatar",
-                            tint = AppTeal,
+                            tint = AppWhite,
                             modifier = Modifier.size(32.dp)
                         )
                     }
@@ -349,19 +418,22 @@ private fun UserHeaderCard(
                 Spacer(modifier = Modifier.width(16.dp))
 
                 Column {
-                    Text(text = if (profile.isAnonymous) "Гостьовий Акаунт" else (profile.displayName.takeIf { !it.isNullOrBlank() }
-                        ?: profile.email.takeIf { !it.isNullOrBlank() } ?: "Користувач"),
+                    Text(
+                        text = if (profile.isAnonymous) stringResource(Res.string.guest_account)
+                        else (profile.displayName.takeIf { !it.isNullOrBlank() } ?: profile.email.takeIf { !it.isNullOrBlank() } ?: stringResource(Res.string.user)),
                         style = MaterialTheme.typography.titleLarge,
                         color = AppWhite,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = Montserrat)
+                        fontFamily = Montserrat
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     if (!profile.isAnonymous)
-                        Text(text = (profile.email.takeIf { !it.isNullOrBlank() }
-                            ?: "Авторизовано"),
+                        Text(
+                            text = (profile.email.takeIf { !it.isNullOrBlank() } ?: stringResource(Res.string.authorized)),
                             style = MaterialTheme.typography.bodySmall,
-                            color = AppPurple,
-                            fontFamily = Montserrat)
+                            color = AppTeal.copy(alpha = 0.7f),
+                            fontFamily = Montserrat
+                        )
 
                     if (tier != SubscriptionTier.STEEL && !profile.isAnonymous) {
                         val renewalMillis = profile.subscription.expiresAt
@@ -372,9 +444,9 @@ private fun UserHeaderCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (willNotRenew) {
-                                "Canceled after: $formattedDate"
+                                stringResource(Res.string.canceled_after_format, formattedDate)
                             } else {
-                                "Підписка: ${tier.displayName} (${profile.subscription.period.displayName}) • Оновлення: $formattedDate"
+                                stringResource(Res.string.subscription_active_format, tier.getDisplayName(), profile.subscription.period.getDisplayName(), formattedDate)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (willNotRenew) AppRed else AppWhite.copy(alpha = 0.7f),
@@ -388,7 +460,7 @@ private fun UserHeaderCard(
 
             if (profile.isAnonymous) {
                 AppOrangeButton(
-                    text = "Увійти (+50 токенів)",
+                    text = stringResource(Res.string.btn_sign_in_bonus),
                     onClick = onAuthClick,
                     modifier = Modifier.fillMaxWidth().height(42.dp)
                 )
@@ -396,7 +468,7 @@ private fun UserHeaderCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "+50 токенів — це вітальний бонус при першій авторизації",
+                    text = stringResource(Res.string.welcome_bonus_subtitle),
                     style = getAppTypography().caption.copy(
                         color = AppWhite.copy(alpha = 0.5f),
                         fontFamily = Montserrat,
@@ -408,7 +480,7 @@ private fun UserHeaderCard(
             } else {
                 Row {
                     AppOrangeButton(
-                        text = "Вийти з акаунта",
+                        text = stringResource(Res.string.btn_sign_out),
                         onClick = onSignOutClick,
                         modifier = Modifier.weight(3f).height(42.dp)
                     )
@@ -416,13 +488,13 @@ private fun UserHeaderCard(
                     if (!profile.isAnonymous) {
                         IconButton(
                             onClick = onDeleteClick,
-                            modifier = Modifier.padding(start = 6.dp)
+                            modifier = Modifier.padding(start = 6.dp, bottom = 3.dp)
                         ) {
                             Icon(
                                 painter = painterResource(Res.drawable.ic_delete_red),
                                 contentDescription = null,
                                 tint = Color.Unspecified,
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(48.dp)
                             )
                         }
                     }
@@ -460,7 +532,7 @@ private fun TokenBalanceCard(
                 Spacer(modifier = Modifier.width(4.dp))
                 Column {
                     Text(
-                        text = "Баланс Токенів",
+                        text = stringResource(Res.string.token_balance_title),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppGray,
                         fontFamily = Montserrat
@@ -484,7 +556,7 @@ private fun TokenBalanceCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Next renewal: $renewalDateStr",
+                        text = "${stringResource(Res.string.next_renewal)}: $renewalDateStr",
                         style = MaterialTheme.typography.bodySmall,
                         color = AppWhite.copy(alpha = 0.6f),
                         fontFamily = Montserrat
@@ -494,18 +566,27 @@ private fun TokenBalanceCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val today = remember { DateTimeUtils.getTodayDateString() }
+            val watchedToday = if (profile.lastAdWatchDate == today) profile.dailyAdWatchCount else 0
+            val remainingToday = maxOf(0, 5 - watchedToday)
+            val earnButtonText = if (remainingToday > 0)
+                "${stringResource(Res.string.btn_earn)} (+${Contract.AD_REWARD_TOKENS})"
+            else
+                stringResource(Res.string.limit_today)
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 AppOrangeButton(
-                    text = "Купити токени",
+                    text = stringResource(Res.string.btn_buy_tokens),
                     onClick = onBuyTokensClick,
                     modifier = Modifier.weight(1f).height(42.dp)
                 )
 
                 AppStrokeButton(
-                    text = "Отримати (+5)",
+                    text = earnButtonText,
+                    enabled = remainingToday > 0,
                     onClick = onEarnTokensClick,
                     modifier = Modifier.weight(1f).height(42.dp)
                 )
@@ -521,7 +602,7 @@ private fun TokenBalanceCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Історія отримання та витрат",
+                    text = stringResource(Res.string.token_history_title),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTeal,
                     fontWeight = FontWeight.SemiBold,
@@ -548,7 +629,7 @@ private fun TokenBalanceCard(
                 ) {
                     if (transactions.isEmpty()) {
                         Text(
-                            text = "Історія операцій порожня",
+                            text = stringResource(Res.string.token_history_empty),
                             style = MaterialTheme.typography.bodySmall,
                             color = AppGray,
                             fontFamily = Montserrat,
@@ -624,13 +705,13 @@ private fun TransactionItemRow(tx: TokenTransaction) {
     val amountColor = if (isPositive) AppGreen else AppRed
 
     val title = when (tx.type) {
-        TransactionType.WELCOME_BONUS -> "Вітальний бонус"
-        TransactionType.MONTHLY_GRANT -> "Щомісячне нарахування"
-        TransactionType.REWARDED_AD -> "Перегляд реклами"
-        TransactionType.TOPUP_PURCHASE -> "Покупка токенів"
-        TransactionType.ANALYSIS_SPENT -> "Списання: AI-аналіз"
-        TransactionType.PRESALE_SPENT -> "Списання: Перевірка авто"
-        TransactionType.TEST_SPENT -> "Списання: Використання функцій"
+        TransactionType.WELCOME_BONUS -> stringResource(Res.string.tx_welcome_bonus)
+        TransactionType.MONTHLY_GRANT -> stringResource(Res.string.tx_monthly_grant)
+        TransactionType.REWARDED_AD -> stringResource(Res.string.tx_rewarded_ad)
+        TransactionType.TOPUP_PURCHASE -> stringResource(Res.string.tx_topup_purchase)
+        TransactionType.ANALYSIS_SPENT -> stringResource(Res.string.tx_analysis_spent)
+        TransactionType.PRESALE_SPENT -> stringResource(Res.string.tx_presale_spent)
+        TransactionType.TEST_SPENT -> stringResource(Res.string.tx_test_spent)
     }
 
     Row(
@@ -732,7 +813,7 @@ private fun SubscriptionPeriodSelector(
                                 Modifier
                             }).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        text = period.displayName,
+                        text = period.getDisplayName(),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isSelected && periodEnabled) AppTeal else AppWhite.copy(alpha = if (periodEnabled) 1f else 0.5f),
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -792,7 +873,7 @@ private fun SubscriptionCardsRow(
                 (activeTier != SubscriptionTier.STEEL && tier == SubscriptionTier.STEEL)
             val isSelected = tier == selectedTier
             val periodText =
-                if (tier == SubscriptionTier.STEEL) "1 місяць" else selectedPeriod.displayName
+                if (tier == SubscriptionTier.STEEL) stringResource(Res.string.period_monthly) else selectedPeriod.getDisplayName()
 
             val productId =
                 if (tier == SubscriptionTier.SILVER) "silver_subscription" else if (tier == SubscriptionTier.GOLD) "gold_subscription" else ""
@@ -806,7 +887,7 @@ private fun SubscriptionCardsRow(
             } ?: marketProd?.offers?.getOrNull(periodIndex) ?: marketProd?.offers?.firstOrNull()
 
             val defaultPrice = when (tier) {
-                SubscriptionTier.STEEL -> "Безкоштовно"
+                SubscriptionTier.STEEL -> stringResource(Res.string.free)
                 SubscriptionTier.SILVER -> when (selectedPeriod) {
                     SubscriptionPeriod.MONTHLY -> "$4.99"
                     SubscriptionPeriod.QUARTERLY -> "$12.99"
@@ -874,7 +955,7 @@ private fun SubscriptionCardsRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = tier.displayName,
+                                text = tier.getDisplayName(),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = AppWhite,
                                 fontWeight = FontWeight.Bold,
@@ -888,7 +969,7 @@ private fun SubscriptionCardsRow(
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
-                                        text = "АКТИВНА",
+                                        text = stringResource(Res.string.badge_active),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = AppBackground,
                                         fontWeight = FontWeight.Bold,
@@ -914,7 +995,7 @@ private fun SubscriptionCardsRow(
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = "Період: $periodText",
+                        text = "${stringResource(Res.string.subscription_period_label)}: $periodText",
                         style = MaterialTheme.typography.bodySmall,
                         color = AppWhite.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Medium,
@@ -942,7 +1023,7 @@ private fun SubscriptionCardsRow(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "${tier.monthlyTokens} токенів / міс",
+                            text = stringResource(Res.string.monthly_tokens_format, tier.monthlyTokens),
                             style = MaterialTheme.typography.bodyMedium,
                             color = AppWhite,
                             fontWeight = FontWeight.SemiBold,
@@ -964,11 +1045,10 @@ private fun SubscriptionCardsRow(
                             )
                             Box(
                                 modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                                    .background(brush = AppRedBrush /*tierAccent.copy(alpha = 0.5f)*/)
+                                    .background(brush = AppRedBrush)
                                     .border(
                                         1.dp,
                                         brush = AppRedBrush,
-//                                        tierAccent.copy(alpha = 0.7f),
                                         RoundedCornerShape(8.dp)
                                     ).padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
@@ -1000,7 +1080,7 @@ private fun SubscriptionCardsRow(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (tier.hasAds) "З рекламою" else "Без реклами (Ad-Free)",
+                            text = if (tier.hasAds) stringResource(Res.string.with_ads) else stringResource(Res.string.ad_free),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (tier.hasAds) AppRed.copy(alpha = 0.5f) else AppWhite.copy(
                                 alpha = 0.9f
@@ -1016,6 +1096,9 @@ private fun SubscriptionCardsRow(
                         if (tier.maxCustomDashboards == Int.MAX_VALUE) "∞" else "${tier.maxCustomDashboards}"
                     val carProfilesLimit =
                         if (tier.maxCustomCarProfiles == Int.MAX_VALUE) "∞" else "${tier.maxCustomCarProfiles}"
+                    val chartsLimit =
+                        if (tier.maxCharts == Int.MAX_VALUE) "∞" else "${tier.maxCharts}"
+
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1032,7 +1115,7 @@ private fun SubscriptionCardsRow(
                         )
                         Text(
                             text = buildAnnotatedString {
-                                append("Дашборди: ")
+                                append("${stringResource(Res.string.dashboards_label)}: ")
                                 withStyle(
                                     SpanStyle(
                                         color = countColor,
@@ -1067,7 +1150,7 @@ private fun SubscriptionCardsRow(
                         )
                         Text(
                             text = buildAnnotatedString {
-                                append("Профілі авто: ")
+                                append("${stringResource(Res.string.car_profiles_label)}: ")
                                 withStyle(
                                     SpanStyle(
                                         color = countColor,
@@ -1075,6 +1158,41 @@ private fun SubscriptionCardsRow(
                                     )
                                 ) {
                                     append(carProfilesLimit)
+                                }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (tier == SubscriptionTier.STEEL) AppRed.copy(alpha = 0.5f) else AppWhite.copy(
+                                alpha = 0.9f
+                            ),
+                            fontFamily = Montserrat
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (tier == SubscriptionTier.STEEL) Res.drawable.ic_cancel_2
+                                else Res.drawable.ic_done
+                            ),
+                            contentDescription = null,
+                            tint = if (tier == SubscriptionTier.STEEL) AppRed else tierAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = buildAnnotatedString {
+                                append("${stringResource(Res.string.charts_label)}: ")
+                                withStyle(
+                                    SpanStyle(
+                                        color = countColor,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                ) {
+                                    append(chartsLimit)
                                 }
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -1094,7 +1212,7 @@ private fun SubscriptionCardsRow(
                                 ).padding(vertical = 6.dp), contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "✓ Обрано: $periodText",
+                                text = "✓ ${stringResource(Res.string.selected_period_label)}: $periodText",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = AppWhite,
                                 fontWeight = FontWeight.Bold,
@@ -1107,4 +1225,3 @@ private fun SubscriptionCardsRow(
         }
     }
 }
-

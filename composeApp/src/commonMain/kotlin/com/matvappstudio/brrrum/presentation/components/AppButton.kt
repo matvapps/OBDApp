@@ -21,7 +21,9 @@ import androidx.compose.material.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -208,20 +210,34 @@ fun TokenBadgeButton(
     val monetizationRepository: MonetizationRepository = koinInject()
     val profile by monetizationRepository.userProfile.collectAsState()
     val canAfford = profile.tokenBalance >= tokenCost
-    val isButtonEnabled = enabled && canAfford
+    val isButtonEnabled = enabled
+
+    var showNotEnoughTokensDialog by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
         if (isTeal) {
             AppTealButton(
                 text = text,
-                onClick = onClick,
+                onClick = {
+                    if (canAfford) {
+                        onClick()
+                    } else {
+                        showNotEnoughTokensDialog = true
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 enabled = isButtonEnabled
             )
         } else {
             AppOrangeButton(
                 text = text,
-                onClick = onClick,
+                onClick = {
+                    if (canAfford) {
+                        onClick()
+                    } else {
+                        showNotEnoughTokensDialog = true
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 enabled = isButtonEnabled
             )
@@ -256,4 +272,9 @@ fun TokenBadgeButton(
             )
         }
     }
+
+    NotEnoughTokensDialog(
+        show = showNotEnoughTokensDialog,
+        onDismiss = { showNotEnoughTokensDialog = false }
+    )
 }

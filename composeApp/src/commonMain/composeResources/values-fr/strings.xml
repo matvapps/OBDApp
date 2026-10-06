@@ -132,6 +132,9 @@
     <string name="vin_detected_save_to_profile">Nous avons trouvé un code VIN. Souhaitez-vous l\'enregistrer dans le profil %1$s ?</string>
     <string name="dialog_title_disable_notifications">Notifications</string>
     <string name="dialog_subtitle_disable_notifications">Si cette fonction est désactivée, vous ne recevrez pas les mises à jour concernant le statut de l\'analyse.</string>
+    <string name="dialog_title_not_enough_tokens">Pas assez de jetons</string>
+    <string name="dialog_subtitle_not_enough_tokens">Vous n\'avez pas assez de jetons pour cette opération. Vous pouvez vous abonner ou acheter des jetons supplémentaires, ou en obtenir gratuitement en regardant des publicités.</string>
+    <string name="btn_earn">Obtenir</string>
 
     <string name="analysis_dtc">Analyse DTC</string>
     <string name="analysis_input_data">Analyse des données d\'entrée</string>
@@ -593,4 +596,15 @@
     <string name="ai_agent_select_car">Sélectionner la voiture pour l'analyse</string>
     <string name="ai_agent_select_session">Sélectionner la session à analyser</string>
     <string name="ai_agent_select_analysis">Sélectionner l'analyse</string>
+    <string name="period_monthly">1 mois</string>
+    <string name="period_quarterly">3 mois</string>
+    <string name="period_half_yearly">6 mois</string>
+    <string name="monthly_tokens_format">%1$d jetons / mois</string>
+    <string name="free">Gratuit</string>
+    <string name="btn_upgrade_subscription">Mettre à niveau vers %1$s (%2$s)</string>
+    <string name="canceled_after_format">Annulé après : %1$s</string>
+    <string name="subscription_active_format">Abonnement : %1$s (%2$s) • Renouvellement : %3$s</string>
+    <string name="tier_steel">Steel (Gratuit)</string>
+    <string name="tier_silver">Silver</string>
+    <string name="tier_gold">Gold</string>
 </resources>

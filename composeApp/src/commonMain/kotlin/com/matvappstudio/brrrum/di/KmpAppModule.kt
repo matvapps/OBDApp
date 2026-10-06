@@ -21,7 +21,6 @@ import com.matvappstudio.brrrum.domain.repository.TranslationRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.obd.ObdSessionManager
 import com.matvappstudio.brrrum.presentation.components.ads.AdManager
-import com.matvappstudio.brrrum.presentation.components.ads.DefaultPlatformAdProvider
 import com.matvappstudio.brrrum.presentation.components.billing.BillingProvider
 import com.matvappstudio.brrrum.presentation.components.billing.DefaultBillingProvider
 import com.matvappstudio.brrrum.presentation.features.ai_agent.AiAgentViewModel
@@ -94,7 +93,7 @@ val commonModule = module {
     single { AiDecisionTree() }
     
     single<MonetizationRepository> { MonetizationRepositoryImpl(get(), get(), get()) }
-    single { AdManager(get(), DefaultPlatformAdProvider()) }
+    single { AdManager(get(), get()) }
     single<BillingProvider> { DefaultBillingProvider() }
 
     factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
@@ -121,7 +120,7 @@ val commonModule = module {
     factory { (sessionId: Long?) -> PreSaleViewModel(get(), get(), sessionId) }
     factory { AiAgentViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { (messageId: Long) -> AnalysisResultViewModel(get(), messageId) }
-    factory { ConnectViewModel(get(), get()) }
+    factory { ConnectViewModel(get(), get(), get()) }
     factory { ChartsLiveViewModel(get(), get(), get(), get(), get(), get()) }
     factory { (chartId: Long, pids: List<String>?, sessionId: Long?) ->
         ChartsDetailViewModel(chartId, pids, sessionId, get(), get(), get(), get())

@@ -10,6 +10,8 @@ import com.matvappstudio.brrrum.domain.model.UserProfile
 import com.matvappstudio.brrrum.domain.model.UserSubscription
 import com.matvappstudio.brrrum.domain.repository.AuthRepository
 import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
+import com.matvappstudio.brrrum.utils.DateTimeUtils
+import com.matvappstudio.brrrum.utils.PlatformUtils
 import com.matvappstudio.brrrum.utils.TokenAnimationManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -301,7 +303,41 @@ class MonetizationRepositoryImpl(
         }
     }
 
+    override fun canWatchAd(): Boolean {
+        val today = DateTimeUtils.getTodayDateString()
+        val profile = _userProfile.value
+        val count = if (profile.lastAdWatchDate == today) profile.dailyAdWatchCount else 0
+        return count < 5
+    }
+
+    override suspend fun recordAdWatched(amount: Int) {
+        val today = DateTimeUtils.getTodayDateString()
+        val profile = _userProfile.value
+        val currentCount = if (profile.lastAdWatchDate == today) profile.dailyAdWatchCount else 0
+        val newCount = currentCount + 1
+
+        prefsRepo.dailyAdWatchCount = newCount
+        prefsRepo.lastAdWatchDate = today
+
+        _userProfile.update {
+            it.copy(
+                dailyAdWatchCount = newCount,
+                lastAdWatchDate = today
+            )
+        }
+
+        addTokens(
+            amount = amount,
+            type = TransactionType.REWARDED_AD,
+            description = "Перегляд відеореклами (+$amount токенів)"
+        )
+
+        if (isRemoteUser(_userProfile.value)) {
+            remoteDataSource.saveUserProfile(_userProfile.value)
+        }
+    }
+
     private fun currentTimeMillis(): Long {
-        return 1700000000000L
+        return PlatformUtils.currentTimeMillis()
     }
 }

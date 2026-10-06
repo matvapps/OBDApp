@@ -25,4 +25,12 @@ actual object DateTimeUtils {
         formatter.dateStyle = NSDateFormatterMediumStyle
         return formatter.stringFromDate(date)
     }
+
+    actual fun getTodayDateString(): String {
+        val date = NSDate()
+        val formatter = NSDateFormatter().apply {
+            dateFormat = "yyyy-MM-dd"
+        }
+        return formatter.stringFromDate(date)
+    }
 }

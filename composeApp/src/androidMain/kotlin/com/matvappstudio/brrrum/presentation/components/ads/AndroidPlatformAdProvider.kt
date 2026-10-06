@@ -4,12 +4,17 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
+import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.matvappstudio.brrrum.presentation.Contract
+import com.matvappstudio.brrrum.utils.ToastManager
+import com.matvappstudio.brrrum.utils.ToastType
 import io.github.aakira.napier.Napier
 import java.lang.ref.WeakReference
 
@@ -68,13 +73,13 @@ class AndroidPlatformAdProvider(
         val activity = ActivityLifecycleTracker.getCurrentActivity()
         val ad = interstitialAd
         if (activity != null && ad != null) {
-            ad.fullScreenContentCallback = object : com.google.android.gms.ads.FullScreenContentCallback() {
+            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() {
                     interstitialAd = null
                     loadInterstitialAd()
                     onClosed()
                 }
-                override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) {
+                override fun onAdFailedToShowFullScreenContent(error: AdError) {
                     interstitialAd = null
                     loadInterstitialAd()
                     onClosed()
@@ -82,8 +87,34 @@ class AndroidPlatformAdProvider(
             }
             ad.show(activity)
         } else {
-            loadInterstitialAd()
-            onClosed()
+            val currentActivity = activity ?: ActivityLifecycleTracker.getCurrentActivity()
+            if (currentActivity == null) {
+                onClosed()
+                return
+            }
+            val adRequest = AdRequest.Builder().build()
+            InterstitialAd.load(context, "ca-app-pub-3940256099942544/1033173712", adRequest, object : InterstitialAdLoadCallback() {
+                override fun onAdLoaded(loadedAd: InterstitialAd) {
+                    interstitialAd = loadedAd
+                    loadedAd.fullScreenContentCallback = object : FullScreenContentCallback() {
+                        override fun onAdDismissedFullScreenContent() {
+                            interstitialAd = null
+                            loadInterstitialAd()
+                            onClosed()
+                        }
+                        override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                            interstitialAd = null
+                            loadInterstitialAd()
+                            onClosed()
+                        }
+                    }
+                    loadedAd.show(currentActivity)
+                }
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    interstitialAd = null
+                    onClosed()
+                }
+            })
         }
     }
 
@@ -106,26 +137,57 @@ class AndroidPlatformAdProvider(
         val activity = ActivityLifecycleTracker.getCurrentActivity()
         val ad = rewardedAd
         if (activity != null && ad != null) {
-            ad.fullScreenContentCallback = object : com.google.android.gms.ads.FullScreenContentCallback() {
+            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() {
                     rewardedAd = null
                     loadRewardedAd()
                     onClosed()
                 }
-                override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) {
+                override fun onAdFailedToShowFullScreenContent(error: AdError) {
                     rewardedAd = null
                     loadRewardedAd()
                     onClosed()
                 }
             }
             ad.show(activity) { rewardItem ->
-                val rewardAmount = if (rewardItem.amount > 0) rewardItem.amount else 5
+                val rewardAmount = if (rewardItem.amount > 0) rewardItem.amount else Contract.AD_REWARD_TOKENS
                 onRewardEarned(rewardAmount)
             }
         } else {
-            loadRewardedAd()
-            onRewardEarned(5)
-            onClosed()
+            ToastManager.show("Завантаження реклами...", ToastType.INFO)
+            val currentActivity = activity ?: ActivityLifecycleTracker.getCurrentActivity()
+            if (currentActivity == null) {
+                ToastManager.show("Не вдалося відкрити рекламу", ToastType.ERROR)
+                onClosed()
+                return
+            }
+            val adRequest = AdRequest.Builder().build()
+            RewardedAd.load(context, "ca-app-pub-3940256099942544/5224354917", adRequest, object : RewardedAdLoadCallback() {
+                override fun onAdLoaded(loadedAd: RewardedAd) {
+                    rewardedAd = loadedAd
+                    loadedAd.fullScreenContentCallback = object : FullScreenContentCallback() {
+                        override fun onAdDismissedFullScreenContent() {
+                            rewardedAd = null
+                            loadRewardedAd()
+                            onClosed()
+                        }
+                        override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                            rewardedAd = null
+                            loadRewardedAd()
+                            onClosed()
+                        }
+                    }
+                    loadedAd.show(currentActivity) { rewardItem ->
+                        val rewardAmount = if (rewardItem.amount > 0) rewardItem.amount else Contract.AD_REWARD_TOKENS
+                        onRewardEarned(rewardAmount)
+                    }
+                }
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    rewardedAd = null
+                    ToastManager.show("Реклама наразі недоступна. Спробуйте пізніше.", ToastType.ERROR)
+                    onClosed()
+                }
+            })
         }
     }
 }

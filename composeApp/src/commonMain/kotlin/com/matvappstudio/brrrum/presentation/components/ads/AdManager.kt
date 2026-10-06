@@ -15,7 +15,6 @@ class DefaultPlatformAdProvider : PlatformAdProvider {
     override fun showInterstitialAd(onClosed: () -> Unit) { onClosed() }
     override fun loadRewardedAd() {}
     override fun showRewardedAd(userUid: String, onRewardEarned: (tokens: Int) -> Unit, onClosed: () -> Unit) {
-        onRewardEarned(5)
         onClosed()
     }
 }
