@@ -83,7 +83,7 @@
 
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3343011771" />
+            android:value="ca-app-pub-6577778064973409~7255174999" />
 
     </application>
 

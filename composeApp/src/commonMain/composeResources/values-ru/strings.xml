@@ -590,4 +590,7 @@
     <string name="tier_steel">Steel (Бесплатно)</string>
     <string name="tier_silver">Silver</string>
     <string name="tier_gold">Gold</string>
+    <string name="ad_loading">Загрузка рекламы...</string>
+    <string name="ad_failed_to_open">Не удалось открыть рекламу</string>
+    <string name="ad_not_available">Реклама в настоящее время недоступна. Попробуйте позже.</string>
 </resources>

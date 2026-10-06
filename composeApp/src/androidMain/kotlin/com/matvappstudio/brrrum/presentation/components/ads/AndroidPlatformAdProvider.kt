@@ -4,6 +4,10 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
+import brrrum.composeapp.generated.resources.Res
+import brrrum.composeapp.generated.resources.ad_failed_to_open
+import brrrum.composeapp.generated.resources.ad_loading
+import brrrum.composeapp.generated.resources.ad_not_available
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -46,6 +50,11 @@ class AndroidPlatformAdProvider(
     private val context: Context
 ) : PlatformAdProvider {
 
+    companion object {
+        private const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-6577778064973409/2495772529"
+        private const val REWARDED_AD_UNIT_ID = "ca-app-pub-6577778064973409/4039954339"
+    }
+
     private var interstitialAd: InterstitialAd? = null
     private var rewardedAd: RewardedAd? = null
 
@@ -56,8 +65,7 @@ class AndroidPlatformAdProvider(
 
     override fun loadInterstitialAd() {
         val adRequest = AdRequest.Builder().build()
-        // Test Interstitial Ad Unit ID
-        InterstitialAd.load(context, "ca-app-pub-3940256099942544/1033173712", adRequest, object : InterstitialAdLoadCallback() {
+        InterstitialAd.load(context, INTERSTITIAL_AD_UNIT_ID, adRequest, object : InterstitialAdLoadCallback() {
             override fun onAdLoaded(ad: InterstitialAd) {
                 interstitialAd = ad
                 Napier.d("AdMob: Interstitial ad loaded successfully")
@@ -93,7 +101,7 @@ class AndroidPlatformAdProvider(
                 return
             }
             val adRequest = AdRequest.Builder().build()
-            InterstitialAd.load(context, "ca-app-pub-3940256099942544/1033173712", adRequest, object : InterstitialAdLoadCallback() {
+            InterstitialAd.load(context, INTERSTITIAL_AD_UNIT_ID, adRequest, object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(loadedAd: InterstitialAd) {
                     interstitialAd = loadedAd
                     loadedAd.fullScreenContentCallback = object : FullScreenContentCallback() {
@@ -120,8 +128,7 @@ class AndroidPlatformAdProvider(
 
     override fun loadRewardedAd() {
         val adRequest = AdRequest.Builder().build()
-        // Test Rewarded Ad Unit ID
-        RewardedAd.load(context, "ca-app-pub-3940256099942544/5224354917", adRequest, object : RewardedAdLoadCallback() {
+        RewardedAd.load(context, REWARDED_AD_UNIT_ID, adRequest, object : RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) {
                 rewardedAd = ad
                 Napier.d("AdMob: Rewarded ad loaded successfully")
@@ -154,15 +161,15 @@ class AndroidPlatformAdProvider(
                 onRewardEarned(rewardAmount)
             }
         } else {
-            ToastManager.show("Завантаження реклами...", ToastType.INFO)
+            ToastManager.show(Res.string.ad_loading, ToastType.INFO)
             val currentActivity = activity ?: ActivityLifecycleTracker.getCurrentActivity()
             if (currentActivity == null) {
-                ToastManager.show("Не вдалося відкрити рекламу", ToastType.ERROR)
+                ToastManager.show(Res.string.ad_failed_to_open, ToastType.ERROR)
                 onClosed()
                 return
             }
             val adRequest = AdRequest.Builder().build()
-            RewardedAd.load(context, "ca-app-pub-3940256099942544/5224354917", adRequest, object : RewardedAdLoadCallback() {
+            RewardedAd.load(context, REWARDED_AD_UNIT_ID, adRequest, object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(loadedAd: RewardedAd) {
                     rewardedAd = loadedAd
                     loadedAd.fullScreenContentCallback = object : FullScreenContentCallback() {
@@ -184,7 +191,7 @@ class AndroidPlatformAdProvider(
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     rewardedAd = null
-                    ToastManager.show("Реклама наразі недоступна. Спробуйте пізніше.", ToastType.ERROR)
+                    ToastManager.show(Res.string.ad_not_available, ToastType.ERROR)
                     onClosed()
                 }
             })

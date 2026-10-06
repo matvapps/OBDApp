@@ -607,4 +607,7 @@
     <string name="tier_steel">Steel (Gratuit)</string>
     <string name="tier_silver">Silver</string>
     <string name="tier_gold">Gold</string>
+    <string name="ad_loading">Chargement de la publicité...</string>
+    <string name="ad_failed_to_open">Impossible d'ouvrir la publicité</string>
+    <string name="ad_not_available">La publicité n'est pas disponible pour le moment. Veuillez réessayer plus tard.</string>
 </resources>
