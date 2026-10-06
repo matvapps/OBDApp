@@ -147,7 +147,7 @@ enum class AnalysisWorkflow(
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE),
         requiredPids = listOf("0131", "01A6"),
-        tokenCost = 10,
+        tokenCost = 5,
     ),
     MULTI_BATTERY(
         titleRes = Res.string.presale_multi_battery_title,
@@ -161,14 +161,14 @@ enum class AnalysisWorkflow(
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE),
         requiredPids = listOf("010B", "0133"),
-        tokenCost = 15,
+        tokenCost = 10,
     ),
     MULTI_CAN(
         titleRes = Res.string.presale_multi_can_title,
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE),
         requiredPids = listOf("0100"),
-        tokenCost = 10,
+        tokenCost = 5,
     ),
     // Dynamic Cold sub-tests
     COLD_SECONDARY_AIR(
@@ -176,14 +176,14 @@ enum class AnalysisWorkflow(
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE),
         requiredPids = listOf("010C", "0112"),
-        tokenCost = 15,
+        tokenCost = 10,
     ),
     COLD_THROTTLE_SYNC(
         titleRes = Res.string.presale_cold_throttle_sync_title,
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE),
         requiredPids = listOf("0111", "0145"),
-        tokenCost = 20,
+        tokenCost = 15,
     ),
     COLD_GENERATOR_LOAD(
         titleRes = Res.string.presale_cold_generator_load_title,
@@ -198,14 +198,14 @@ enum class AnalysisWorkflow(
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE, ChatStepId.WAIT_FOR_TEMP),
         requiredPids = listOf("010C", "0104", "0106"),
-        tokenCost = 15
+        tokenCost = 10
     ),
     HOT_STAT_CATALYST(
         titleRes = Res.string.presale_hot_stat_catalyst_title,
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE, ChatStepId.WAIT_FOR_TEMP),
         requiredPids = listOf("0114", "0115"),
-        tokenCost = 15
+        tokenCost = 10
     ),
     HOT_STAT_KNOCK(
         titleRes = Res.string.presale_hot_stat_knock_title,
@@ -226,7 +226,7 @@ enum class AnalysisWorkflow(
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE, ChatStepId.WAIT_FOR_TEMP),
         requiredPids = listOf("017C", "017A"),
-        tokenCost = 10
+        tokenCost = 15
     ),
     // Motion sub-tests (requires START_ENGINE, WAIT_FOR_TEMP and PREPARE_TO_DRIVE)
     MOTION_SLIP(
@@ -234,28 +234,28 @@ enum class AnalysisWorkflow(
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE, ChatStepId.WAIT_FOR_TEMP, ChatStepId.PREPARE_TO_DRIVE),
         requiredPids = listOf("010C", "010D", "0111", "0104"),
-        tokenCost = 20
+        tokenCost = 15
     ),
     MOTION_BOOST(
         titleRes = Res.string.presale_motion_boost_title,
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE, ChatStepId.WAIT_FOR_TEMP, ChatStepId.PREPARE_TO_DRIVE),
         requiredPids = listOf("010B", "010C", "010D", "0111"),
-        tokenCost = 20
+        tokenCost = 15
     ),
     MOTION_TRIMS(
         titleRes = Res.string.presale_motion_trims_title,
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE, ChatStepId.WAIT_FOR_TEMP, ChatStepId.PREPARE_TO_DRIVE),
         requiredPids = listOf("0106", "0107", "010D", "0110"),
-        tokenCost = 20
+        tokenCost = 15
     ),
     MOTION_MISFIRE(
         titleRes = Res.string.presale_motion_misfire_title,
         interval = AnalysisInterval.IMMEDIATELY,
         requiredSteps = listOf(ChatStepId.START_ENGINE, ChatStepId.WAIT_FOR_TEMP, ChatStepId.PREPARE_TO_DRIVE),
         requiredPids = listOf("010C", "010D", "0111", "010E"),
-        tokenCost = 20
+        tokenCost = 15
     );
 
     companion object {
