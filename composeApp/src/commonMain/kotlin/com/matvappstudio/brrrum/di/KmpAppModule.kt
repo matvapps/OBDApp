@@ -86,7 +86,7 @@ val commonModule = module {
     
     single { HistoryRepository(get(), get()) }
     single { ObdSessionManager(get(), get(), get(), get(), get(), get(named("appScope"))) }
-    single { KmpGeminiRepo("AQ.Ab8RN6JhRirY5YdoGbarJ4g7WFNKnuNFrC71yt52aCm_Nvmb_w") } // TODO: get from safe place
+    single { KmpGeminiRepo("AQ.Ab8RN6LglWncnkLPDiwmRPNq0Pn6n8FjFdbaEqqPBJ0dGRNwdQ") } // TODO: get from safe place
     single { KmpObdReader(get(), get(named("appScope"))) }
     single { LocalAnalysisRunner(get()) }
     single<AnalysisLauncher> { KmpAnalysisManager(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(named("appScope"))) }
