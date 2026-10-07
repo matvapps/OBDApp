@@ -43,7 +43,9 @@ import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.to
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.toLocalCategory
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.toMotionType
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.toMultiType
+import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.AiRating
 import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.cleanRatingTag
+import com.matvappstudio.brrrum.presentation.features.ai_agent.ui.components.parseRatingFromString
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.ChartPoint
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.ColdAnalysisItem
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.DynamicColdAnalysisCard
@@ -145,10 +147,11 @@ fun StandaloneLocalAnalysisCard(
     val status = when (message.status) {
         MessageStatus.ANALYZING -> AnalysisStatus.RUNNING
         MessageStatus.COMPLETED -> {
-            val txt = message.text.uppercase()
-            when {
-                txt.contains("[RATING: CRITICAL]") -> AnalysisStatus.COMPLETED_ERROR
-                txt.contains("[RATING: WARNING]") -> AnalysisStatus.COMPLETED_WARNING
+            val text = message.fullAnalysis ?: message.text
+            val rating = parseRatingFromString(text)
+            when (rating) {
+                AiRating.CRITICAL -> AnalysisStatus.COMPLETED_ERROR
+                AiRating.WARNING -> AnalysisStatus.COMPLETED_WARNING
                 else -> AnalysisStatus.COMPLETED_SUCCESS
             }
         }

@@ -37,18 +37,47 @@ enum class AiRating {
     }
 }
 
+fun parseRatingFromString(rawText: String?): AiRating {
+    if (rawText.isNullOrBlank()) return AiRating.GOOD
+    val text = rawText.uppercase()
+
+    // 1. Regex search for RATING tag with any separator (:, -, space)
+    val ratingMatchRegex = Regex("RATING[:\\-\\s]+([A-Z]+)", RegexOption.IGNORE_CASE)
+    val match = ratingMatchRegex.find(text)
+    if (match != null) {
+        val keyword = match.groupValues[1]
+        return when {
+            keyword.contains("CRIT") -> AiRating.CRITICAL
+            keyword.contains("WARN") -> AiRating.WARNING
+            keyword.contains("PERF") -> AiRating.PERFECT
+            keyword.contains("GOOD") -> AiRating.GOOD
+            else -> AiRating.GOOD
+        }
+    }
+
+    // 2. Direct string contains checks for common formats
+    return when {
+        text.contains("[RATING: CRITICAL]") || text.contains("RATING: CRITICAL") || text.contains("RATING-CRITICAL") || text.contains("RATING - CRITICAL") || text.contains("RATING:CRITICAL") -> AiRating.CRITICAL
+        text.contains("[RATING: WARNING]") || text.contains("RATING: WARNING") || text.contains("RATING-WARNING") || text.contains("RATING - WARNING") || text.contains("RATING:WARNING") -> AiRating.WARNING
+        text.contains("[RATING: PERFECT]") || text.contains("RATING: PERFECT") || text.contains("RATING-PERFECT") || text.contains("RATING - PERFECT") || text.contains("RATING:PERFECT") -> AiRating.PERFECT
+        text.contains("[RATING: GOOD]") || text.contains("RATING: GOOD") || text.contains("RATING-GOOD") || text.contains("RATING - GOOD") || text.contains("RATING:GOOD") -> AiRating.GOOD
+        else -> AiRating.GOOD
+    }
+}
+
 fun getMessageRating(message: ChatMessage): AiRating {
     if (message.status == MessageStatus.FAILED) return AiRating.CRITICAL
     if (message.status == MessageStatus.ANALYZING) return AiRating.WARNING
 
-    val text = message.text.uppercase()
-    return when {
-        text.contains("[RATING: CRITICAL]") || text.contains("RATING: CRITICAL") -> AiRating.CRITICAL
-        text.contains("[RATING: WARNING]") || text.contains("RATING: WARNING") -> AiRating.WARNING
-        text.contains("[RATING: PERFECT]") || text.contains("RATING: PERFECT") -> AiRating.PERFECT
-        text.contains("[RATING: GOOD]") || text.contains("RATING: GOOD") -> AiRating.GOOD
-        else -> if (message.status == MessageStatus.COMPLETED) AiRating.GOOD else AiRating.PERFECT
+    val text = message.fullAnalysis ?: message.text
+    val rating = parseRatingFromString(text)
+    val upper = text.uppercase()
+
+    if (upper.contains("RATING") || upper.contains("CRIT") || upper.contains("WARN")) {
+        return rating
     }
+
+    return if (message.status == MessageStatus.COMPLETED) AiRating.GOOD else AiRating.PERFECT
 }
 
 fun getMessageNodeColor(message: ChatMessage, isSessionCompleted: Boolean, isPreSaleCompleted: Boolean = false): Color {

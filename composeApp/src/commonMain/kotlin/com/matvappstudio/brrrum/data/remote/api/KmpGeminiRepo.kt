@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-class KmpGeminiRepo(private val apiKey: String) {
+class KmpGeminiRepo(private val apiKeyProvider: ApiKeyProvider) {
 
     sealed interface AnalysisResult {
         data class Success(val text: String) : AnalysisResult
@@ -60,7 +60,11 @@ class KmpGeminiRepo(private val apiKey: String) {
     }
 
     private val modelName = "gemini-3.5-flash-lite"
-    private val apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey"
+    private val apiKey: String
+        get() = apiKeyProvider.getApiKey()
+
+    private val apiUrl: String
+        get() = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey"
 
     suspend fun analyze(prompt: String): AnalysisResult {
         Napier.d("Gemini: Starting analysis with prompt length: ${prompt.length}")

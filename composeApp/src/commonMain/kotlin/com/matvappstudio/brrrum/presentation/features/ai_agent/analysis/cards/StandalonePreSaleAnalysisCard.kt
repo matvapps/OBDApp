@@ -48,7 +48,7 @@ fun StandalonePreSaleAnalysisCard(
         prefs.getPresaleSession(message.analysisSessionId)
     }
 
-    val vinCode = session?.reportData?.vinInfo?.vin?.takeIf { it.isNotBlank() } ?: "Не вказано"
+    val vinCode = session?.reportData?.vinInfo?.vin?.takeIf { it.isNotBlank() } ?: "-"
     val stepIndex = session?.stepIndex ?: 0
     val totalSteps = 13 // PreSaleStep.entries.size
     val progressPercent = ((stepIndex.toFloat() / (totalSteps - 1).coerceAtLeast(1)) * 100f).coerceIn(0f, 100f).toInt()

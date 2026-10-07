@@ -116,7 +116,7 @@ fun getOptionText(message: ChatMessage): String {
 
 fun String.cleanRatingTag(): String {
     return this
-        .replace(Regex("\\[RATING:\\s*(PERFECT|GOOD|WARNING|CRITICAL)]\\s*", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("^RATING:\\s*(PERFECT|GOOD|WARNING|CRITICAL)\\s*", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\[?\\s*RATING[:\\-\\s]+(PERFECT|GOOD|WARNING|CRITICAL|CRITICAl)\\s*]?", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\[?\\s*(PERFECT|GOOD|WARNING|CRITICAL|CRITICAl)\\s*]", RegexOption.IGNORE_CASE), "")
         .trim()
 }

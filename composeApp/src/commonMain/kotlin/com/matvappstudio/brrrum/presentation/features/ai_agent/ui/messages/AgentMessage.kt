@@ -59,6 +59,14 @@ import brrrum.composeapp.generated.resources.presale_car_passport_title
 import brrrum.composeapp.generated.resources.presale_engine_warmed_up
 import brrrum.composeapp.generated.resources.presale_prepare_title
 import brrrum.composeapp.generated.resources.presale_turn_on_engine
+import brrrum.composeapp.generated.resources.results_ready
+import brrrum.composeapp.generated.resources.analyzing
+import brrrum.composeapp.generated.resources.label_status_rating
+import brrrum.composeapp.generated.resources.label_car
+import brrrum.composeapp.generated.resources.label_used_pids
+import brrrum.composeapp.generated.resources.label_duration
+import brrrum.composeapp.generated.resources.analysis_interrupted
+import brrrum.composeapp.generated.resources.analysis_failed_generic
 import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.ChatMessage
 import com.matvappstudio.brrrum.domain.model.ChatOption
@@ -115,7 +123,7 @@ fun AgentMessage(
     val displayTitle = if (message.analysisType != null) {
         stringResource(message.analysisType.titleRes)
     } else {
-        message.title ?: if (message.status == MessageStatus.COMPLETED) "Results Ready" else ""
+        message.title ?: if (message.status == MessageStatus.COMPLETED) stringResource(Res.string.results_ready) else ""
     }
 
     val timeText = remember(message.timestamp) { formatTimestamp(message.timestamp) }
@@ -149,7 +157,7 @@ fun AgentMessage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Analyzing...",
+                                text = stringResource(Res.string.analyzing),
                                 style = typography.body1.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
@@ -250,14 +258,14 @@ fun AgentMessage(
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                TwoColumnRow(label = "Статус / Оцінка", value = rating.name, valueColor = ratingColor)
+                                TwoColumnRow(label = stringResource(Res.string.label_status_rating), value = rating.name, valueColor = ratingColor)
 
                                 val carNameStr = message.carName ?: stringResource(Res.string.car_label_default)
-                                TwoColumnRow(label = "Автомобіль", value = carNameStr)
+                                TwoColumnRow(label = stringResource(Res.string.label_car), value = carNameStr)
 
                                 if (!message.selectedIds.isNullOrEmpty()) {
                                     TwoColumnRow(
-                                        label = "Використані параметри (PIDs)",
+                                        label = stringResource(Res.string.label_used_pids),
                                         value = message.selectedIds.joinToString(", ")
                                     )
                                 }
@@ -269,7 +277,7 @@ fun AgentMessage(
                                     } else {
                                         stringResource(Res.string.duration_sec_format, seconds.toInt())
                                     }
-                                    TwoColumnRow(label = "Тривалість", value = timeStr)
+                                    TwoColumnRow(label = stringResource(Res.string.label_duration), value = timeStr)
                                 }
 
                                 if (message.fullAnalysis != null) {
@@ -341,7 +349,7 @@ fun AgentMessage(
                     val errorText = when {
                         message.resId != null -> stringResource(message.resId)
                         message.text.isNotEmpty() -> message.text
-                        else -> "ШІ агент не зміг проаналізувати отримані дані"
+                        else -> stringResource(Res.string.analysis_failed_generic)
                     }
 
                     Column(
@@ -360,7 +368,7 @@ fun AgentMessage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = displayTitle.ifEmpty { "Аналіз перервано" },
+                                text = displayTitle.ifEmpty { stringResource(Res.string.analysis_interrupted) },
                                 style = typography.body1.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp

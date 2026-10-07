@@ -377,11 +377,11 @@
     <string name="label_statistics_screen">Statistics Screen</string>
 
     <string name="label_with_dtc">with DTC: %1$s</string>
-    <string name="label_for_pids">selected PIDs: %1$s</string>
+    <string name="label_for_pids">Selected PIDs: %1$s</string>
     <string name="label_start_analysis">Start analysis: %1$s</string>
     <string name="label_chosen_car">Chosen car: %1$s</string>
-    <string name="label_at_date">at date: %1$s</string>
-    <string name="label_with_time">with time: %1$s</string>
+    <string name="label_at_date">At date: %1$s</string>
+    <string name="label_with_time">With time: %1$s</string>
 
     <string name="msg_test_car_sessions_not_found">Test Car sessions not found</string>
     <string name="msg_no_history_found_for_car">No history found for this car</string>
@@ -800,4 +800,12 @@
     <string name="ad_loading">Loading advertisement...</string>
     <string name="ad_failed_to_open">Failed to open advertisement</string>
     <string name="ad_not_available">Advertisement is currently unavailable. Please try again later.</string>
+    <string name="results_ready">Results Ready</string>
+    <string name="analyzing">Analyzing...</string>
+    <string name="label_status_rating">Status / Rating</string>
+    <string name="label_car">Car</string>
+    <string name="label_used_pids">Used parameters (PIDs)</string>
+    <string name="label_duration">Duration</string>
+    <string name="analysis_interrupted">Analysis interrupted</string>
+    <string name="analysis_failed_generic">AI agent failed to analyze the received data</string>
 </resources>

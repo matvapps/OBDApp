@@ -8,6 +8,8 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.matvappstudio.brrrum.data.local.db.AppDatabase
 import com.matvappstudio.brrrum.data.local.db.ObdDatabase
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
+import com.matvappstudio.brrrum.data.remote.api.ApiKeyProvider
+import com.matvappstudio.brrrum.data.remote.api.DefaultApiKeyProvider
 import com.matvappstudio.brrrum.obd.ConnectionState
 import com.matvappstudio.brrrum.obd.ObdTransport
 import com.russhwolf.multiplatform.settings.NSUserDefaultsSettings
@@ -48,6 +50,7 @@ class IosAnalysisLauncher : AnalysisLauncher {
 }
 
 actual fun platformModule(): Module = module {
+    single<ApiKeyProvider> { DefaultApiKeyProvider("AQ.Ab8RN6LglWncnkLPDiwmRPNq0Pn6n8FjFdbaEqqPBJ0dGRNwdQ") }
     single<ObdTransport> { IosObdTransport() }
     single<AnalysisProgressReporter> { IosAnalysisProgressReporter() }
     

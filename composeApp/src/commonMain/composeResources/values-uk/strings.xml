@@ -738,4 +738,12 @@
     <string name="ad_loading">Завантаження реклами...</string>
     <string name="ad_failed_to_open">Не вдалося відкрити рекламу</string>
     <string name="ad_not_available">Реклама наразі недоступна. Спробуйте пізніше.</string>
+    <string name="results_ready">Результати готові</string>
+    <string name="analyzing">Аналіз...</string>
+    <string name="label_status_rating">Статус / Оцінка</string>
+    <string name="label_car">Автомобіль</string>
+    <string name="label_used_pids">Використані параметри (PIDs)</string>
+    <string name="label_duration">Тривалість</string>
+    <string name="analysis_interrupted">Аналіз перервано</string>
+    <string name="analysis_failed_generic">ШІ агент не зміг проаналізувати отримані дані</string>
 </resources>
