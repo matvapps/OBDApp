@@ -13,7 +13,7 @@ def computeVersionName() {
 ext {
     versionMajor = 1
     versionMinor = 2
-    versionPatch = 0
+    versionPatch = 1
     
     // Беремо номер з GitHub Actions, якщо він є, і додаємо до базового значення
     def autoBuild = System.getenv("GITHUB_RUN_NUMBER")
