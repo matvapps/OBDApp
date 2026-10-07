@@ -1,21 +1,105 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ============================================================================
+# R8 / ProGuard Configuration for Brrrum AI (OBDApp)
+# Optimization, Code Shrinking, Resource Shrinking & Obfuscation
+# ============================================================================
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# ----------------------------------------------------------------------------
+# General Optimization & Obfuscation Options
+# ----------------------------------------------------------------------------
+-optimizationpasses 5
+-allowaccessmodification
+-dontusemixedcaseclassnames
+-dontskipnonpubliclibraryclasses
+-verbose
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve line numbers and source files for Crashlytics stack trace de-obfuscation
+-keepattributes SourceFile,LineNumberTable,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,RuntimeVisibleTypeAnnotations,AnnotationDefault,EnclosingMethod,InnerClasses,Signature,Exceptions
+-renamesourcefileattribute SourceFile
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# ----------------------------------------------------------------------------
+# Kotlin & Coroutines
+# ----------------------------------------------------------------------------
+-keepclassmembers class * {
+    @kotlin.jvm.Volatile <fields>;
+}
+-keepnames class kotlinx.coroutines.internal.MainDispatcherFactory { *; }
+-keepnames class kotlinx.coroutines.CoroutineExceptionHandler { *; }
+-keepclassmembers class kotlinx.coroutines.** {
+    volatile <fields>;
+}
+-dontwarn kotlinx.coroutines.**
+
+# ----------------------------------------------------------------------------
+# Kotlinx Serialization
+# ----------------------------------------------------------------------------
+-keepattributes *Annotation*,ElementValuePairs
+-keep class **$$serializer { *; }
+-keepclassmembers class * {
+    *** Companion;
+}
+-keepnames class kotlinx.serialization.internal.** { *; }
+-dontwarn kotlinx.serialization.**
+
+# ----------------------------------------------------------------------------
+# App Data Models, Entities & OBD Data Classes
+# ----------------------------------------------------------------------------
+-keep class com.matvappstudio.brrrum.domain.model.** { *; }
+-keep class com.matvappstudio.brrrum.data.remote.** { *; }
+-keep class com.matvappstudio.brrrum.data.local.** { *; }
+-keep class com.matvappstudio.brrrum.obd.models.** { *; }
+-keep class com.matvappstudio.brrrum.presentation.features.presale.orchestrator.** { *; }
+
+# ----------------------------------------------------------------------------
+# Room Database
+# ----------------------------------------------------------------------------
+-keep class * extends androidx.room.RoomDatabase
+-keep class * extends androidx.room.Entity
+-keepclassmembers class * {
+    @androidx.room.* <fields>;
+    @androidx.room.* <methods>;
+}
+-dontwarn androidx.room.paging.**
+
+# ----------------------------------------------------------------------------
+# Ktor Client
+# ----------------------------------------------------------------------------
+-keep class io.ktor.** { *; }
+-dontwarn io.ktor.**
+
+# ----------------------------------------------------------------------------
+# Jetpack Compose
+# ----------------------------------------------------------------------------
+-keep class androidx.compose.ui.platform.AndroidComposeView { *; }
+-keepclassmembers class androidx.compose.foundation.lazy.layout.** { *; }
+-dontwarn androidx.compose.**
+
+# ----------------------------------------------------------------------------
+# Firebase (Auth, Analytics, Firestore, Crashlytics, Functions, Remote Config)
+# ----------------------------------------------------------------------------
+-dontwarn com.google.firebase.**
+
+# ----------------------------------------------------------------------------
+# Google Play Services, AdMob & Play Billing
+# ----------------------------------------------------------------------------
+-dontwarn com.google.android.gms.**
+-dontwarn com.android.billingclient.api.**
+
+# ----------------------------------------------------------------------------
+# Koin Dependency Injection
+# ----------------------------------------------------------------------------
+-keep class io.insert.koin.** { *; }
+-keepclassmembers class * {
+    @io.insert.koin.* *;
+}
+
+# ----------------------------------------------------------------------------
+# Napier Logging
+# ----------------------------------------------------------------------------
+-keep class io.github.aakira.napier.** { *; }
+
+# ----------------------------------------------------------------------------
+# WebView & Chart JS Support
+# ----------------------------------------------------------------------------
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
