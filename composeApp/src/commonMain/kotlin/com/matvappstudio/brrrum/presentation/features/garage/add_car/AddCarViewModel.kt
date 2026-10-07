@@ -11,6 +11,7 @@ import com.matvappstudio.brrrum.domain.repository.NhtsaRepository
 import com.matvappstudio.brrrum.presentation.Contract
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
+import com.matvappstudio.brrrum.utils.analytics.AnalyticsManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -159,6 +160,7 @@ class AddCarViewModel(
         val tier = monetizationRepository.getSubscriptionTier()
         if (enabled && tier == SubscriptionTier.STEEL) {
             _uiState.update { it.copy(showProUpgradeDialog = true) }
+            AnalyticsManager.logPaywallShown("professional_mode")
             return
         }
         _uiState.update { it.copy(isProfessionalMode = enabled) }
@@ -247,12 +249,14 @@ class AddCarViewModel(
                     return@launch
                 }
                 carsRepository.addCar(newCar)
+                AnalyticsManager.logCarAdded(newCar.make, newCar.model)
             } else {
                 if (newCar.id == -1L) {
                     prefs.defaultCar = newCar
                 } else {
                     carsRepository.updateCar(newCar)
                 }
+                AnalyticsManager.logCarAdded(newCar.make, newCar.model)
             }
             onSuccess()
         }

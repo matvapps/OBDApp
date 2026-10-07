@@ -93,6 +93,7 @@ kotlin {
             implementation("com.google.firebase:firebase-firestore-ktx")
             implementation("com.google.firebase:firebase-functions-ktx")
             implementation("com.google.firebase:firebase-config-ktx")
+            implementation("com.google.firebase:firebase-analytics-ktx")
             implementation("com.google.android.gms:play-services-ads:23.6.0")
             implementation("com.android.billingclient:billing-ktx:9.1.0")
             implementation("androidx.credentials:credentials:1.3.0")

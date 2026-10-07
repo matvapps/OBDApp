@@ -44,6 +44,7 @@ import brrrum.composeapp.generated.resources.presale_pdf_export_title
 import brrrum.composeapp.generated.resources.presale_pdf_light_print
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
 import com.matvappstudio.brrrum.data.remote.api.KmpGeminiRepo
+import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.presentation.components.AppAlertDialog
 import com.matvappstudio.brrrum.presentation.components.AppOrangeButton
 import com.matvappstudio.brrrum.presentation.components.AppTealButton
@@ -61,6 +62,7 @@ import com.matvappstudio.brrrum.presentation.theme.Montserrat
 import com.matvappstudio.brrrum.utils.DateTimeUtils
 import com.matvappstudio.brrrum.utils.FileUtils
 import com.matvappstudio.brrrum.utils.PlatformUtils
+import com.matvappstudio.brrrum.utils.analytics.AnalyticsManager
 import com.matvappstudio.brrrum.utils.rememberShareManager
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -77,6 +79,7 @@ fun FinalAiReportScreen(
 ) {
     val geminiRepo = koinInject<KmpGeminiRepo>()
     val prefs = koinInject<PrefsRepo>()
+    val faultsRepo = koinInject<FaultsRepository>()
     val scope = rememberCoroutineScope()
     val shareManager = rememberShareManager()
 
@@ -104,11 +107,15 @@ fun FinalAiReportScreen(
         isLoading = true
         errorMessage = null
         scope.launch {
-            val prompt = PreSaleAiPromptManager.buildPreSaleAiPrompt(reportData, prefs.language)
+            val dtcCodes = reportData.dtcScan?.faults?.map { it.code }?.filter { it.isNotBlank() }.orEmpty()
+            val knownFaults = if (dtcCodes.isNotEmpty()) faultsRepo.getFaults(dtcCodes) else emptyList()
+            val prompt = PreSaleAiPromptManager.buildPreSaleAiPrompt(reportData, prefs.language, knownFaults)
             when (val res = geminiRepo.analyze(prompt)) {
                 is KmpGeminiRepo.AnalysisResult.Success -> {
                     aiTextResult = res.text
                     isLoading = false
+                    val score = PreSaleAiPromptManager.calculateOverallScore(reportData)
+                    AnalyticsManager.logPreSaleReportGenerated(score)
                     try {
                         FileUtils.writeBytes(reportPath, res.text.encodeToByteArray())
                     } catch (e: Exception) {

@@ -89,7 +89,7 @@ val commonModule = module {
     single { KmpGeminiRepo(get()) }
     single { KmpObdReader(get(), get(named("appScope"))) }
     single { LocalAnalysisRunner(get()) }
-    single<AnalysisLauncher> { KmpAnalysisManager(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(named("appScope"))) }
+    single<AnalysisLauncher> { KmpAnalysisManager(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(named("appScope"))) }
     single { AiDecisionTree() }
     
     single<MonetizationRepository> { MonetizationRepositoryImpl(get(), get(), get()) }

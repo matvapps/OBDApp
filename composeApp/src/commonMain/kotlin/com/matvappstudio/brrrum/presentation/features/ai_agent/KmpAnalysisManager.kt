@@ -2,7 +2,6 @@ package com.matvappstudio.brrrum.presentation.features.ai_agent
 
 import brrrum.composeapp.generated.resources.Res
 import brrrum.composeapp.generated.resources.ai_agent_analysis_error
-import brrrum.composeapp.generated.resources.ai_agent_analysis_prompt_template
 import brrrum.composeapp.generated.resources.ai_agent_analysis_stopped
 import brrrum.composeapp.generated.resources.ai_agent_connection_lost
 import brrrum.composeapp.generated.resources.analysis_ai_thinking
@@ -72,15 +71,19 @@ import com.matvappstudio.brrrum.domain.model.AnalysisWorkflow
 import com.matvappstudio.brrrum.domain.model.MessageStatus
 import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
+import com.matvappstudio.brrrum.domain.repository.FaultsRepository
 import com.matvappstudio.brrrum.domain.repository.PidsRepository
 import com.matvappstudio.brrrum.obd.KmpObdReader
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.model.isLocalAnalysis
 import com.matvappstudio.brrrum.presentation.features.ai_agent.analysis.runner.LocalAnalysisRunner
+import com.matvappstudio.brrrum.presentation.features.ai_agent.manager.AiAgentAnalysisPromptManager
+import com.matvappstudio.brrrum.presentation.features.ai_agent.manager.AiAgentHtmlChartProcessor
 import com.matvappstudio.brrrum.presentation.features.presale.multianalysis.AnalysisStatus
 import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.AnalysisResultData
 import com.matvappstudio.brrrum.utils.PlatformUtils
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
+import com.matvappstudio.brrrum.utils.analytics.AnalyticsManager
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -110,6 +113,7 @@ class KmpAnalysisManager(
     private val carsRepo: CarsRepository,
     private val progressReporter: AnalysisProgressReporter,
     private val prefs: PrefsRepo,
+    private val faultsRepo: FaultsRepository,
     private val localAnalysisRunner: LocalAnalysisRunner = LocalAnalysisRunner(obdReader),
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) : AnalysisLauncher {
@@ -131,6 +135,7 @@ class KmpAnalysisManager(
     ) {
         Napier.d("AnalysisManager: Executing $workflow (id: $messageId, duration: $duration ms, sessionId: $sessionId, includeFreeze: $includeFreezeFrame)")
         stopAnalysis(messageId)
+        AnalyticsManager.logAnalysisOrTestStarted(workflow.name, !workflow.isLocalAnalysis())
         val job = scope.launch {
             try {
                 if (workflow.isLocalAnalysis()) {
@@ -146,6 +151,7 @@ class KmpAnalysisManager(
                         val finalMsg = if (resolvedMsg.startsWith("[RATING:")) resolvedMsg else "$ratingTag$resolvedMsg"
                         chatDao.updateMessage(messageId, finalMsg, null, MessageStatus.COMPLETED)
                         chatDao.updateAnalysisProgress(messageId, 100, 0)
+                        AnalyticsManager.logTestCompleted(workflow.name, localResult.status.name)
                     } finally {
                         obdReader.setExtraPids(emptyList())
                         obdReader.setDynamicPids(emptyList())
@@ -181,34 +187,30 @@ class KmpAnalysisManager(
                 _activeAnalysisProgress.update { it + (messageId to 1f) }
                 progressReporter.showProgress(messageId, getString(workflow.titleRes), 100, aiThinkingMsg)
 
-                val languageName = when (prefs.language) {
-                    "uk" -> "Ukrainian"
-                    "ru" -> "Russian"
-                    "es" -> "Spanish"
-                    "fr" -> "French"
-                    else -> "English"
+                val dtcCodes = mutableSetOf<String>()
+                rawData.filter { it.pid == "DTC" }.forEach { dtcCodes.add(it.value) }
+                rawData.filter { it.pid.startsWith("FREEZE_") }.forEach { dtcCodes.add(it.pid.removePrefix("FREEZE_")) }
+                selectedIds.orEmpty().forEach { id ->
+                    val clean = id.trim().uppercase()
+                    if (clean.matches(Regex("[PCBU][0-9A-F]{4}"))) {
+                        dtcCodes.add(clean)
+                    }
                 }
-                val sectionTitles = when (prefs.language) {
-                    "uk" -> "Підсумок; Якість і обмеження даних; Аналіз кодів несправностей; Аналіз датчиків і систем; Взаємозв’язки та діагностичні висновки; Пріоритетний план дій; Висновок"
-                    "ru" -> "Итог; Качество и ограничения данных; Анализ кодов неисправностей; Анализ датчиков и систем; Взаимосвязи и диагностические выводы; Приоритетный план действий; Заключение"
-                    "es" -> "Resumen ejecutivo; Calidad y limitaciones de los datos; Análisis de códigos de avería; Análisis de sensores y sistemas; Correlación y razonamiento diagnóstico; Plan de acción prioritario; Conclusión"
-                    "fr" -> "Résumé; Qualité et limites des données; Analyse des codes défaut; Analyse des capteurs et systèmes; Corrélation et raisonnement diagnostique; Plan d’action prioritaire; Conclusion"
-                    else -> "Executive Summary; Data Quality and Limitations; DTC Analysis; Sensor and System Analysis; Correlation and Diagnostic Reasoning; Prioritized Action Plan; Conclusion"
-                }
+                val knownFaults = if (dtcCodes.isNotEmpty()) faultsRepo.getFaults(dtcCodes.toList()) else emptyList()
 
-                val prompt = getString(
-                    Res.string.ai_agent_analysis_prompt_template,
-                    car?.make ?: "Unknown",
-                    car?.model ?: "Car",
-                    car?.engineInfo ?: "Unknown",
-                    dataString,
-                    languageName,
-                    sectionTitles
+                val prompt = AiAgentAnalysisPromptManager.buildAnalysisPrompt(
+                    workflow = workflow,
+                    car = car,
+                    rawData = rawData,
+                    pidMap = pidMap,
+                    knownFaults = knownFaults,
+                    userLanguage = prefs.language,
+                    selectedIds = selectedIds
                 )
                 
                 when (val result = geminiRepo.analyze(prompt)) {
                     is KmpGeminiRepo.AnalysisResult.Success -> {
-                        val resultText = result.text
+                        val resultText = AiAgentHtmlChartProcessor.processHtmlWithCharts(result.text, rawData, pidMap)
                         val finalSelectedIds = if (workflow.requiresDtc && workflow != AnalysisWorkflow.FULL) {
                             val codes = rawData.filter { it.pid == "DTC" }.map { it.value }.distinct()
                             if (codes.isEmpty()) selectedIds ?: emptyList() else codes
@@ -219,21 +221,25 @@ class KmpAnalysisManager(
                         completeAnalysis(messageId, resultText, finalSelectedIds, car?.let { "${it.make} ${it.model}" })
                         progressReporter.showCompleted(messageId, getString(workflow.titleRes))
                         ToastManager.show(getString(Res.string.analysis_completed_success), ToastType.SUCCESS)
+                        AnalyticsManager.logAnalysisCompleted(workflow.name, resultText.take(100), result.usageMetadata)
                     }
                     is KmpGeminiRepo.AnalysisResult.Failure -> {
                         Napier.e("AnalysisManager: Gemini analysis failed: ${result.error}")
                         val errorMsg = getString(Res.string.ai_agent_analysis_error)
                         failAnalysis(messageId, car?.let { "${it.make} ${it.model}" }, errorMsg)
                         progressReporter.showFailed(messageId, getString(workflow.titleRes), errorMsg)
+                        AnalyticsManager.logAnalysisFailed(workflow.name, result.error.toString())
                     }
                 }
             } catch (e: CancellationException) {
                 failAnalysis(messageId, null, getString(Res.string.ai_agent_analysis_stopped))
                 progressReporter.hideProgress(messageId)
+                AnalyticsManager.logAnalysisInterrupted(workflow.name, e.message ?: "User cancelled")
             } catch (e: Exception) {
                 val errorMsg = getString(Res.string.ai_agent_analysis_error)
                 failAnalysis(messageId, null, errorMsg)
                 progressReporter.showFailed(messageId, "Analysis", errorMsg)
+                AnalyticsManager.logAnalysisFailed(workflow.name, e.message ?: "Unknown error")
             } finally {
                 obdReader.setAdditionalPidCommands(emptyList())
             }

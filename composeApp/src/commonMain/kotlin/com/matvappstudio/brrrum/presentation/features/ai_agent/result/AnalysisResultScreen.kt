@@ -245,6 +245,64 @@ private fun wrapHtmlContent(title: String, timestamp: String, content: String, i
                     color: #FF0000;
                     font-weight: bold;
                 }
+                .status-badge {
+                    display: inline-block;
+                    padding: 6px 14px;
+                    border-radius: 20px;
+                    font-size: 13px;
+                    font-weight: bold;
+                    margin: 8px 0 16px 0;
+                }
+                .status-success {
+                    background-color: rgba(0, 255, 170, 0.15);
+                    color: #00FFAA;
+                    border: 1px solid #00FFAA;
+                }
+                .status-warning {
+                    background-color: rgba(255, 165, 0, 0.15);
+                    color: #FFA500;
+                    border: 1px solid #FFA500;
+                }
+                .status-error {
+                    background-color: rgba(255, 77, 77, 0.15);
+                    color: #FF4D4D;
+                    border: 1px solid #FF4D4D;
+                }
+                .score-badge-card {
+                    padding: 12px 16px;
+                    border-radius: 12px;
+                    font-size: 15px;
+                    font-weight: bold;
+                    margin: 12px 0 20px 0;
+                    display: inline-block;
+                }
+                .score-badge-card span {
+                    font-size: 18px;
+                    font-weight: 800;
+                }
+                .score-green {
+                    background-color: rgba(0, 255, 170, 0.12);
+                    color: #00FFAA;
+                    border: 1px solid rgba(0, 255, 170, 0.4);
+                }
+                .score-yellow {
+                    background-color: rgba(255, 165, 0, 0.12);
+                    color: #FFA500;
+                    border: 1px solid rgba(255, 165, 0, 0.4);
+                }
+                .score-red {
+                    background-color: rgba(255, 77, 77, 0.12);
+                    color: #FF4D4D;
+                    border: 1px solid rgba(255, 77, 77, 0.4);
+                }
+                .highlight-val {
+                    color: $accentColor;
+                    font-weight: bold;
+                }
+                .highlight-critical {
+                    color: #FF4D4D;
+                    font-weight: bold;
+                }
             </style>
             <script>
                 function notifyContentChanged() {

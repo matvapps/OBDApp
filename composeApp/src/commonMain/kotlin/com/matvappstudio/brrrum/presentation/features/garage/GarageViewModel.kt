@@ -7,6 +7,7 @@ import com.matvappstudio.brrrum.domain.model.CarEntity
 import com.matvappstudio.brrrum.domain.model.UserProfile
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
 import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
+import com.matvappstudio.brrrum.utils.analytics.AnalyticsManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +71,8 @@ class GarageViewModel(
     fun selectCar(carId: Long) {
         prefs.selectedCarId = carId
         _uiState.update { it.copy(selectedCarId = carId) }
+        val car = _uiState.value.cars.find { it.id == carId }
+        AnalyticsManager.logCarSelected(car?.name ?: "Car #$carId")
     }
 
     fun deleteCar(car: CarEntity) {

@@ -1,5 +1,6 @@
 package com.matvappstudio.brrrum.presentation.features.presale.final_summary.manager
 
+import com.matvappstudio.brrrum.obd.models.Fault
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_cold.ColdAnalysisType
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_motion.MotionAnalysisType
 import com.matvappstudio.brrrum.presentation.features.presale.dynamic_hot_stationary.StationaryHotAnalysisType
@@ -10,7 +11,11 @@ import com.matvappstudio.brrrum.presentation.features.presale.orchestrator.PreSa
 
 object PreSaleAiPromptManager {
 
-    fun buildPreSaleAiPrompt(data: PreSaleReportData, userLanguage: String): String {
+    fun buildPreSaleAiPrompt(
+        data: PreSaleReportData,
+        userLanguage: String,
+        knownFaults: List<Fault> = emptyList()
+    ): String {
         val languageName = when (userLanguage) {
             "uk" -> "Ukrainian"
             "ru" -> "Russian"
@@ -85,6 +90,57 @@ object PreSaleAiPromptManager {
                 }
             }
         } ?: sb.append("DTC Scan: Not performed\n")
+
+        if (knownFaults.isNotEmpty()) {
+            sb.append("\n=== LOCAL KNOWN DTC FAULT DATABASE KNOWLEDGE ===\n")
+            sb.append("The verified local OEM DTC database provided the following detailed knowledge for detected codes:\n")
+            knownFaults.forEach { f ->
+                val title = f.getTitle(userLanguage)
+                val desc = f.getDescription(userLanguage)
+                sb.append("• Code ${f.code}:\n")
+                sb.append("  - Title: $title\n")
+                if (desc.isNotBlank()) sb.append("  - Detailed Description: $desc\n")
+                if (!f.category.isNullOrBlank()) sb.append("  - Category: ${f.category}\n")
+                if (f.affectedComponents.isNotEmpty()) {
+                    sb.append("  - Affected Components: ${f.affectedComponents.joinToString(", ")}\n")
+                }
+                if (f.commonCauses.isNotEmpty()) {
+                    val causesStr = f.commonCauses.joinToString("; ") { cause ->
+                        val causeLabel = cause.label[userLanguage] ?: cause.label["en"] ?: cause.id
+                        val likelihood = cause.likelihood?.let { " (Likelihood: $it)" } ?: ""
+                        "$causeLabel$likelihood"
+                    }
+                    sb.append("  - Common Causes: $causesStr\n")
+                }
+                val symptoms = f.getSymptoms(userLanguage)
+                if (symptoms.isNotEmpty()) {
+                    sb.append("  - Symptoms: ${symptoms.joinToString("; ")}\n")
+                }
+                f.repair?.let { r ->
+                    val diff = r.difficulty?.let { "Difficulty: $it" } ?: ""
+                    val diy = r.diyPossible?.let { "DIY Possible: $it" } ?: ""
+                    val cost = formatCostUsd(r.estimatedCostEur)
+                    val hours = if (r.estimatedHours.isNotEmpty()) "Labor Hours: ${r.estimatedHours.joinToString("-")} hrs" else ""
+                    val repairDetails = listOf(diff, diy, cost, hours).filter { it.isNotBlank() }.joinToString(" | ")
+                    if (repairDetails.isNotBlank()) {
+                        sb.append("  - Repair Metadata: $repairDetails\n")
+                    }
+                }
+                f.flags?.let { flags ->
+                    val milStr = flags.mil?.let { "Check Engine Light (MIL): ${if (it) "ON" else "OFF"}" } ?: ""
+                    val emStr = flags.emissionsRelevant?.let { "Emissions Relevant: $it" } ?: ""
+                    val dcStr = flags.driveCycleRequired?.let { "Drive Cycle Required: $it" } ?: ""
+                    val flagDetails = listOf(milStr, emStr, dcStr).filter { it.isNotBlank() }.joinToString(" | ")
+                    if (flagDetails.isNotBlank()) {
+                        sb.append("  - System Flags: $flagDetails\n")
+                    }
+                }
+                if (f.relatedCodes.isNotEmpty()) {
+                    sb.append("  - Related DTC Codes: ${f.relatedCodes.joinToString(", ")}\n")
+                }
+            }
+            sb.append("INSTRUCTION FOR DTCs: Use this verified OEM fault database information directly in your DTC analysis, repair cost estimation (in $ USD), and buyer financial risk assessment in $languageName.\n")
+        }
 
         sb.append("\n=== TEST RESULTS & TIMESTAMPED PID SENSOR MEASUREMENTS ===\n")
 
@@ -339,5 +395,16 @@ Now generate the complete, authoritative, highly detailed HTML report in $langua
         }
 
         return score.coerceIn(0, 100)
+    }
+
+    private fun formatCostUsd(costEurList: List<Double>): String {
+        if (costEurList.isEmpty()) return ""
+        val min = costEurList.minOrNull() ?: return ""
+        val max = costEurList.maxOrNull() ?: min
+        return if (min == max) {
+            "Estimated Repair Cost: $${min.toInt()} USD"
+        } else {
+            "Estimated Repair Cost: $${min.toInt()} - $${max.toInt()} USD"
+        }
     }
 }

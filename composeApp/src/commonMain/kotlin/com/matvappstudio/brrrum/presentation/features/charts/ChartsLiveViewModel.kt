@@ -14,6 +14,7 @@ import com.matvappstudio.brrrum.obd.ObdSessionManager
 import com.matvappstudio.brrrum.obd.models.PidObj
 import com.matvappstudio.brrrum.presentation.theme.AppOrange
 import com.matvappstudio.brrrum.utils.PidUtility
+import com.matvappstudio.brrrum.utils.analytics.AnalyticsManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -188,6 +189,7 @@ class ChartsLiveViewModel(
                 return@launch
             }
             chartsRepository.addChart(title, pids)
+            AnalyticsManager.logAddChart(title, pids)
         }
     }
 

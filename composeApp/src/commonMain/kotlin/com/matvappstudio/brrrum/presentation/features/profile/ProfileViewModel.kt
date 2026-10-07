@@ -12,6 +12,7 @@ import com.matvappstudio.brrrum.domain.repository.AuthRepository
 import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.presentation.components.ads.AdManager
 import com.matvappstudio.brrrum.presentation.components.billing.BillingProvider
+import com.matvappstudio.brrrum.utils.analytics.AnalyticsManager
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +48,7 @@ class ProfileViewModel(
         viewModelScope.launch {
             monetizationRepository.userProfile.collect { profile ->
                 _uiState.update { it.copy(userProfile = profile) }
+                AnalyticsManager.userId = profile.uid
             }
         }
         viewModelScope.launch {
@@ -76,6 +78,7 @@ class ProfileViewModel(
 
     fun openTokenPacksSheet() {
         _uiState.update { it.copy(showTokenPacksSheet = true) }
+        AnalyticsManager.logPaywallShown("token_packs")
     }
 
     fun closeTokenPacksSheet() {
@@ -210,6 +213,7 @@ class ProfileViewModel(
 
     fun buyTokenPack(pack: TokenPack) {
         billingProvider.launchPurchaseFlow(pack.id, false)
+        AnalyticsManager.logTokenPurchased(pack.id)
         closeTokenPacksSheet()
     }
 
@@ -223,6 +227,7 @@ class ProfileViewModel(
         val period = uiState.value.selectedPeriod
         Napier.d("ProfileViewModel: upgradeSubscription tier=${tier.id}, period=${period.id}")
         billingProvider.launchPurchaseFlow(productId, true, period)
+        AnalyticsManager.logSubscriptionUpgraded(tier.id)
     }
 
     fun authenticateUser() {

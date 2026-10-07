@@ -22,10 +22,17 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
+@Serializable
+data class UsageMetadata(
+    val promptTokenCount: Int = 0,
+    val candidatesTokenCount: Int = 0,
+    val totalTokenCount: Int = 0
+)
+
 class KmpGeminiRepo(private val apiKeyProvider: ApiKeyProvider) {
 
     sealed interface AnalysisResult {
-        data class Success(val text: String) : AnalysisResult
+        data class Success(val text: String, val usageMetadata: UsageMetadata? = null) : AnalysisResult
         data class Failure(val error: AnalysisError) : AnalysisResult
     }
 
@@ -93,8 +100,8 @@ class KmpGeminiRepo(private val apiKeyProvider: ApiKeyProvider) {
                 val geminiResponse: GeminiResponse = response.body()
                 val text = geminiResponse.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
                 if (text != null) {
-                    Napier.d("Gemini: Success, received ${text.length} chars")
-                    AnalysisResult.Success(text)
+                    Napier.d("Gemini: Success, received ${text.length} chars, usage: ${geminiResponse.usageMetadata}")
+                    AnalysisResult.Success(text, geminiResponse.usageMetadata)
                 } else {
                     Napier.w("Gemini: Received empty response (no text in parts). Body: ${response.bodyAsText()}")
                     AnalysisResult.Failure(AnalysisError.EmptyResponse)
@@ -125,17 +132,21 @@ class KmpGeminiRepo(private val apiKeyProvider: ApiKeyProvider) {
     )
 
     @Serializable
-    private data class Content(val parts: List<Part>)
+    private data class Content(val parts: List<ContentPart>)
 
     @Serializable
-    private data class Part(val text: String)
+    private data class ContentPart(val text: String)
+
+    // Alias Part for backward compatibility if needed, but ContentPart is used
+    private typealias Part = ContentPart
 
     @Serializable
     private data class SafetySetting(val category: String, val threshold: String)
 
     @Serializable
     private data class GeminiResponse(
-        val candidates: List<Candidate>? = null
+        val candidates: List<Candidate>? = null,
+        val usageMetadata: UsageMetadata? = null
     )
 
     @Serializable

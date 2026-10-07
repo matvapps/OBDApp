@@ -12,6 +12,7 @@ import com.matvappstudio.brrrum.domain.model.MessageSender
 import com.matvappstudio.brrrum.domain.model.ObdDataPointEntity
 import com.matvappstudio.brrrum.domain.repository.CarsRepository
 import com.matvappstudio.brrrum.domain.repository.HistoryRepository
+import com.matvappstudio.brrrum.utils.analytics.AnalyticsManager
 import com.matvappstudio.brrrum.utils.DateTimeUtils
 import com.matvappstudio.brrrum.utils.PidUtility
 import com.matvappstudio.brrrum.utils.PlatformUtils
@@ -160,6 +161,8 @@ class ObdSessionManager(
                     )
                 }
                 is KmpObdReader.ObdData.Faults -> {
+                    val codes = data.codes.map { it.first }
+                    AnalyticsManager.logDtcScanned(codes.size, codes)
                     if (prefsRepo.isHistoryEnabled) {
                         data.codes.forEach { (code, status) ->
                             historyRepository.addFault(code, status)
@@ -167,6 +170,7 @@ class ObdSessionManager(
                     }
                 }
                 is KmpObdReader.ObdData.FreezeFrameData -> {
+                    AnalyticsManager.logFreezeFrameLoaded(data.dtc)
                     if (prefsRepo.isHistoryEnabled) {
                         historyRepository.addFault(data.dtc, freezeFrameData = data.pids)
                     }
@@ -200,8 +204,9 @@ class ObdSessionManager(
                     
                     // Show "Connected" message in chat
                     scope.launch {
-                        val carName = getCarName(carId)
+                        val (carName, isPro) = getCarDetails(carId)
                         val deviceName = obdReader.connectionState.value ?: getString(Res.string.label_adapter)
+                        AnalyticsManager.logObdConnected(deviceName, carName, isPro)
                         insertSystemMessage(
                             resId = Res.string.ai_agent_connected_status,
                             formatArgs = listOf(deviceName, carName)
@@ -224,16 +229,17 @@ class ObdSessionManager(
         }.launchIn(scope)
     }
 
-    private suspend fun getCarName(carId: Long): String {
+    private suspend fun getCarDetails(carId: Long): Pair<String, Boolean> {
         return if (carId != -1L) {
             try {
                 val car = carsRepo.getCarById(carId).first()
-                car?.name ?: getString(Res.string.car_label_default)
+                Pair(car?.name ?: getString(Res.string.car_label_default), car?.isProfessionalMode == true)
             } catch (_: Exception) {
-                getString(Res.string.car_label_default)
+                Pair(getString(Res.string.car_label_default), false)
             }
         } else {
-            getString(Res.string.label_default_profile)
+            val defCar = prefsRepo.defaultCar
+            Pair(getString(Res.string.label_default_profile), defCar?.isProfessionalMode == true)
         }
     }
 
