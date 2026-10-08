@@ -30,7 +30,8 @@ data class MarketOffer(
     val offerToken: String,
     val formattedPrice: String,
     val billingPeriod: String, // e.g. "P1M", "P3M"
-    val priceAmountMicros: Long
+    val priceAmountMicros: Long,
+    val priceCurrencyCode: String
 )
 
 @Serializable
