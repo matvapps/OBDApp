@@ -604,9 +604,6 @@
     <string name="btn_upgrade_subscription">Actualizar a %1$s (%2$s)</string>
     <string name="canceled_after_format">Cancelado después de: %1$s</string>
     <string name="subscription_active_format">Suscripción: %1$s (%2$s) • Renovación: %3$s</string>
-    <string name="tier_steel">Steel (Gratis)</string>
-    <string name="tier_silver">Silver</string>
-    <string name="tier_gold">Gold</string>
     <string name="ad_loading">Cargando anuncio...</string>
     <string name="ad_failed_to_open">No se pudo abrir el anuncio</string>
     <string name="ad_not_available">El anuncio no está disponible actualmente. Inténtalo de nuevo más tarde.</string>

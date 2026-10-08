@@ -52,6 +52,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -142,6 +143,7 @@ import com.matvappstudio.brrrum.presentation.theme.SteelGradient
 import com.matvappstudio.brrrum.presentation.theme.getAppTypography
 import com.matvappstudio.brrrum.utils.DateTimeUtils
 import com.matvappstudio.brrrum.utils.PlatformUtils
+import com.matvappstudio.brrrum.utils.PriceUtils
 import com.matvappstudio.brrrum.utils.ToastManager
 import com.matvappstudio.brrrum.utils.ToastType
 import kotlinx.coroutines.launch
@@ -279,7 +281,11 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         val periodName = uiState.selectedPeriod.getDisplayName()
                         AppTealButton(
-                            text = stringResource(Res.string.btn_upgrade_subscription, targetTier.getDisplayName(), periodName),
+                            text = stringResource(
+                                Res.string.btn_upgrade_subscription,
+                                targetTier.getDisplayName(),
+                                periodName
+                            ),
                             onClick = { viewModel.upgradeSubscription(targetTier) },
                             modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()
                                 .height(48.dp)
@@ -420,7 +426,9 @@ private fun UserHeaderCard(
                 Column {
                     Text(
                         text = if (profile.isAnonymous) stringResource(Res.string.guest_account)
-                        else (profile.displayName.takeIf { !it.isNullOrBlank() } ?: profile.email.takeIf { !it.isNullOrBlank() } ?: stringResource(Res.string.user)),
+                        else (profile.displayName.takeIf { !it.isNullOrBlank() }
+                            ?: profile.email.takeIf { !it.isNullOrBlank() }
+                            ?: stringResource(Res.string.user)),
                         style = MaterialTheme.typography.titleLarge,
                         color = AppWhite,
                         fontWeight = FontWeight.Bold,
@@ -429,7 +437,9 @@ private fun UserHeaderCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     if (!profile.isAnonymous)
                         Text(
-                            text = (profile.email.takeIf { !it.isNullOrBlank() } ?: stringResource(Res.string.authorized)),
+                            text = (profile.email.takeIf { !it.isNullOrBlank() } ?: stringResource(
+                                Res.string.authorized
+                            )),
                             style = MaterialTheme.typography.bodySmall,
                             color = AppTeal.copy(alpha = 0.7f),
                             fontFamily = Montserrat
@@ -446,7 +456,12 @@ private fun UserHeaderCard(
                             text = if (willNotRenew) {
                                 stringResource(Res.string.canceled_after_format, formattedDate)
                             } else {
-                                stringResource(Res.string.subscription_active_format, tier.getDisplayName(), profile.subscription.period.getDisplayName(), formattedDate)
+                                stringResource(
+                                    Res.string.subscription_active_format,
+                                    tier.getDisplayName(),
+                                    profile.subscription.period.getDisplayName(),
+                                    formattedDate
+                                )
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (willNotRenew) AppRed else AppWhite.copy(alpha = 0.7f),
@@ -567,7 +582,8 @@ private fun TokenBalanceCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             val today = remember { DateTimeUtils.getTodayDateString() }
-            val watchedToday = if (profile.lastAdWatchDate == today) profile.dailyAdWatchCount else 0
+            val watchedToday =
+                if (profile.lastAdWatchDate == today) profile.dailyAdWatchCount else 0
             val remainingToday = maxOf(0, 5 - watchedToday)
             val earnButtonText = if (remainingToday > 0)
                 "${stringResource(Res.string.btn_earn)} (+${Contract.AD_REWARD_TOKENS})"
@@ -879,6 +895,11 @@ private fun SubscriptionCardsRow(
                 if (tier == SubscriptionTier.SILVER) "silver_subscription" else if (tier == SubscriptionTier.GOLD) "gold_subscription" else ""
             val marketProd = marketProducts[productId]
             val periodIndex = SubscriptionPeriod.entries.indexOf(selectedPeriod)
+
+            val marketOfferFor1Month = marketProd?.offers?.find {
+                it.billingPeriod.equals("P1M", ignoreCase = true)
+            } ?: marketProd?.offers?.firstOrNull()
+
             val marketOffer = marketProd?.offers?.find { offer ->
                 offer.billingPeriod.equals(
                     "P${selectedPeriod.months}M",
@@ -900,7 +921,19 @@ private fun SubscriptionCardsRow(
                     SubscriptionPeriod.HALF_YEARLY -> "$41.99"
                 }
             }
+            val currencyCode = marketOffer?.priceCurrencyCode ?: "USD"
             val priceText = marketOffer?.formattedPrice ?: defaultPrice
+            val price = marketOffer?.priceAmountMicros ?: 0
+
+            val pricePerMonthText =
+                PriceUtils.formatPrice(price / selectedPeriod.months, currencyCode)
+            val basePricePerMonthText =
+                PriceUtils.formatPrice(
+                    marketOfferFor1Month?.priceAmountMicros ?: 0,
+                    currencyCode,
+                    true
+                )
+
 
             val tierAccent = when (tier) {
                 SubscriptionTier.STEEL -> AppTeal
@@ -992,6 +1025,37 @@ private fun SubscriptionCardsRow(
                         }
                     }
 
+                    if (selectedPeriod != SubscriptionPeriod.MONTHLY && tier != SubscriptionTier.STEEL) {
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(
+                                    SpanStyle(
+                                        textDecoration = TextDecoration.LineThrough,
+                                        color = AppWhite.copy(alpha = 0.5f)
+                                    )
+                                ) {
+                                    append(basePricePerMonthText)
+                                }
+                                append(" ")
+                                withStyle(
+                                    SpanStyle(
+                                        fontWeight = FontWeight.Bold,
+                                        color = tierAccent
+                                    )
+                                ) {
+                                    append(pricePerMonthText)
+                                }
+                                append(" per month")
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AppWhite.copy(alpha = 0.7f),
+                            fontFamily = Montserrat,
+                            maxLines = 1
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
@@ -1023,7 +1087,10 @@ private fun SubscriptionCardsRow(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = stringResource(Res.string.monthly_tokens_format, tier.monthlyTokens),
+                            text = stringResource(
+                                Res.string.monthly_tokens_format,
+                                tier.monthlyTokens
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = AppWhite,
                             fontWeight = FontWeight.SemiBold,
@@ -1080,7 +1147,9 @@ private fun SubscriptionCardsRow(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (tier.hasAds) stringResource(Res.string.with_ads) else stringResource(Res.string.ad_free),
+                            text = if (tier.hasAds) stringResource(Res.string.with_ads) else stringResource(
+                                Res.string.ad_free
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (tier.hasAds) AppRed.copy(alpha = 0.5f) else AppWhite.copy(
                                 alpha = 0.9f

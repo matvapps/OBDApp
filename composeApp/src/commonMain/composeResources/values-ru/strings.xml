@@ -587,9 +587,6 @@
     <string name="btn_upgrade_subscription">Обновить до %1$s (%2$s)</string>
     <string name="canceled_after_format">Отменено после: %1$s</string>
     <string name="subscription_active_format">Подписка: %1$s (%2$s) • Обновление: %3$s</string>
-    <string name="tier_steel">Steel (Бесплатно)</string>
-    <string name="tier_silver">Silver</string>
-    <string name="tier_gold">Gold</string>
     <string name="ad_loading">Загрузка рекламы...</string>
     <string name="ad_failed_to_open">Не удалось открыть рекламу</string>
     <string name="ad_not_available">Реклама в настоящее время недоступна. Попробуйте позже.</string>

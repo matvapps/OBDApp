@@ -40,7 +40,13 @@ fun AppSearchableDropdown(
     var expanded by remember { mutableStateOf(false) }
 
     val filteredSuggestions = remember(value, suggestions) {
-        if (value.isEmpty()) suggestions else suggestions.filter { it.contains(value, ignoreCase = true) }
+        val matches = if (value.isBlank()) {
+            suggestions
+        } else {
+            val query = value.trim()
+            suggestions.filter { it.contains(query, ignoreCase = true) }
+        }
+        matches.take(50)
     }
 
     Column(modifier = modifier) {
@@ -54,7 +60,7 @@ fun AppSearchableDropdown(
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { focusState ->
-                    if (focusState.isFocused && value.isNotEmpty()) {
+                    if (focusState.isFocused) {
                         expanded = true
                     }
                 }
@@ -69,7 +75,7 @@ fun AppSearchableDropdown(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp)
-                    .heightIn(max = 180.dp),
+                    .heightIn(max = 200.dp),
                 shape = RoundedCornerShape(12.dp),
                 color = Color(0xFF2C3735),
                 elevation = 6.dp
@@ -77,7 +83,7 @@ fun AppSearchableDropdown(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 180.dp)
+                        .heightIn(max = 200.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
                     filteredSuggestions.forEach { suggestion ->

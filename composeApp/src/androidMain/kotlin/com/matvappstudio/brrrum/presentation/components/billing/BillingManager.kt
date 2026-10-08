@@ -1,6 +1,5 @@
 package com.matvappstudio.brrrum.presentation.components.billing
 
-import android.app.Activity
 import android.content.Context
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
@@ -17,12 +16,9 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.google.android.gms.tasks.Task
 import com.google.firebase.functions.FirebaseFunctions
 import com.matvappstudio.brrrum.data.local.prefs.PrefsRepo
-import kotlinx.coroutines.tasks.await
 import com.matvappstudio.brrrum.domain.model.MarketOffer
 import com.matvappstudio.brrrum.domain.model.MarketProduct
 import com.matvappstudio.brrrum.domain.model.SubscriptionPeriod
-import com.matvappstudio.brrrum.domain.model.SubscriptionTier
-import com.matvappstudio.brrrum.domain.model.TransactionType
 import com.matvappstudio.brrrum.domain.repository.MonetizationRepository
 import com.matvappstudio.brrrum.presentation.components.ads.ActivityLifecycleTracker
 import com.matvappstudio.brrrum.utils.ToastManager
@@ -35,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 class BillingManager(
     private val context: Context,
@@ -86,7 +83,8 @@ class BillingManager(
                     offerToken = offer.offerToken,
                     formattedPrice = phase?.formattedPrice ?: "",
                     billingPeriod = phase?.billingPeriod ?: "P1M",
-                    priceAmountMicros = phase?.priceAmountMicros ?: 0L
+                    priceAmountMicros = phase?.priceAmountMicros ?: 0L,
+                    priceCurrencyCode = phase?.priceCurrencyCode ?: "USD"
                 )
             } ?: emptyList()
         } else {
@@ -96,7 +94,8 @@ class BillingManager(
                     offerToken = otp.offerToken ?: "",
                     formattedPrice = otp.formattedPrice,
                     billingPeriod = "P0D",
-                    priceAmountMicros = otp.priceAmountMicros
+                    priceAmountMicros = otp.priceAmountMicros,
+                    priceCurrencyCode = otp.priceCurrencyCode
                 )
             } ?: emptyList()
         }
