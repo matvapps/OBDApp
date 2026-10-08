@@ -79,12 +79,15 @@ class AddCarViewModel(
     val uiState: StateFlow<AddCarUiState> = _uiState.asStateFlow()
 
     private val popularMakes = listOf(
-        "Audi", "BMW", "BYD", "Chery", "Chevrolet", "Citroen", "Dacia",
-        "Fiat", "Ford", "Genesis", "Geely", "Great Wall", "Honda", "Hyundai",
-        "Infiniti", "Jaguar", "Jeep", "Kia", "Lada", "Land Rover", "Lexus",
-        "Mazda", "Mercedes-Benz", "Mini", "Mitsubishi", "Nissan", "Opel",
-        "Peugeot", "Porsche", "Renault", "Seat", "Skoda", "SsangYong",
-        "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo"
+        "Audi", "BMW", "Mercedes-Benz", "Volkswagen", "Toyota", "Honda",
+        "Hyundai", "Kia", "Nissan", "Ford", "Chevrolet", "Tesla",
+        "Renault", "Peugeot", "Skoda", "Volvo", "Mazda", "Lexus",
+        "Jeep", "Porsche", "Mitsubishi", "Subaru", "Suzuki", "Fiat",
+        "Opel", "Seat", "Citroen", "Alfa Romeo", "Land Rover", "Jaguar",
+        "Infiniti", "Genesis", "Chery", "BYD", "Geely", "Great Wall",
+        "Haval", "Cupra", "Dacia", "SsangYong", "Dodge", "RAM",
+        "Cadillac", "Chrysler", "Buick", "Lincoln", "Lada", "Mini",
+        "Aston Martin", "Bentley", "Ferrari", "Lamborghini", "Maserati", "McLaren", "Rolls-Royce"
     )
 
     fun initCar(car: CarEntity?) {
@@ -186,7 +189,11 @@ class AddCarViewModel(
             try {
                 val apiMakes = nhtsaRepository.getMakes()
                 if (apiMakes.isNotEmpty()) {
-                    val combinedMakes = (popularMakes + (apiMakes - popularMakes.toSet())).sorted()
+                    val popularSet = popularMakes.toSet()
+                    val otherMakes = apiMakes
+                        .filterNot { popularSet.contains(it) }
+                        .sorted()
+                    val combinedMakes = popularMakes + otherMakes
                     _uiState.update { it.copy(makes = combinedMakes) }
                 }
             } catch (e: Exception) {
