@@ -130,6 +130,11 @@ android {
     defaultConfig {
         minSdk = 24
     }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
     flavorDimensions += "default"
     productFlavors {
         create("dev") {
